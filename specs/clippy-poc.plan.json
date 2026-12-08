@@ -1,0 +1,149 @@
+{
+  "specification_document": "specs/clippy-poc.spec.md",
+  "design_document": "specs/clippy-poc.design.md",
+  "context_documents": [
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "purpose": "Defines the tech stack, project layout, security model and known risks that every task must comply with."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "objective": "A visitor can register, log in and log out of the web app, and a logged-in user lands on an authenticated `/` page that shows the clippings empty state.",
+      "status": "pending",
+      "stories_enabled": ["US-001", "US-002", "US-005"],
+      "acceptance_criteria_addressed": [
+        "AC-001", "AC-002", "AC-003", "AC-004", "AC-005", "AC-006", "AC-007", "AC-008", "AC-009", "AC-026"
+      ],
+      "completion_criteria": [
+        "Model specs prove emails are stored trimmed and lowercase, are unique case-insensitively (also enforced by a DB unique index), and that passwords under 8 characters or with a non-matching confirmation are rejected.",
+        "System specs (headless Chrome) cover: logged-out visit to `/` redirects to login, which links to sign-up; successful sign-up lands on `/` logged in; duplicate email in different case shows an 'already taken' error and creates no user; invalid email, short password and mismatched confirmation each show a field error and create no user.",
+        "System specs cover: successful login lands on `/` with the user's email and a 'Log out' button in the header; wrong password and unknown email show the same generic error on the login page; logging out lands on the login page and `/` then redirects to login.",
+        "A request spec shows the session cookie set at login is persistent (has an expiry), httponly and SameSite=Lax.",
+        "Logged-in `/` with no clippings shows an empty state that explains installing the Clippy extension and clipping via 'Clip to Clippy' in the right-click menu.",
+        "No password-reset routes, controllers, views or mailers exist (`bin/rails routes` lists none).",
+        "`bundle exec rspec`, `bin/rubocop` and `bin/brakeman --no-pager` pass in web/."
+      ],
+      "constraints": [
+        "Use the Rails 8 authentication generator (DB-backed sessions, has_secure_password) plus a hand-written sign-up, per docs/ARCHITECTURE.md.",
+        "Remove the generator's password-reset flow; it is out of scope.",
+        "HTML forms keep Rails' standard authenticity-token CSRF protection.",
+        "Use server-rendered ERB with Hotwire and Tailwind; no other frontend framework.",
+        "Do not edit web/db/schema.rb or web/Gemfile.lock by hand; produce them through migrations and bundler."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "TASK-002",
+      "objective": "`POST /api/v1/clippings` creates a clipping for the session's user only when the request comes from the configured Clippy extension origin, and rejects every other request with a distinguishable JSON error.",
+      "status": "pending",
+      "stories_enabled": ["US-003", "US-004"],
+      "acceptance_criteria_addressed": [
+        "AC-012", "AC-014", "AC-015", "AC-017", "AC-018", "AC-019", "AC-020"
+      ],
+      "completion_criteria": [
+        "A `clippings` table and `Clipping` model exist: each clipping belongs to one user and stores text, URL, optional title, host and clipped-at time.",
+        "Model specs prove: host is derived from the URL (e.g. `https://www.example.com/a/b` gives `www.example.com`); non-`http(s)` or malformed URLs are rejected; whitespace-only text is rejected; text over 50,000 characters after trimming is rejected while exactly 50,000 trimmed characters with surrounding whitespace is accepted; line breaks in text are stored unchanged.",
+        "Request specs prove: a valid request with the allowed Origin and a valid session returns 201 and stores the clipping with clipped-at set by the server; host or clipped-at values sent by the client are ignored; repeating the same request creates a second clipping.",
+        "Request specs prove: no session returns 401 JSON (not a redirect); a missing or different Origin (e.g. `https://evil.example` or another extension ID) returns 403 JSON and saves nothing even with a valid session; blank and too-long text each return 422 JSON with a distinct machine-readable error code; an invalid URL returns 422.",
+        "The web app fails at boot with a clear error when `CLIPPY_EXTENSION_ID` is not set; `web/.env.example` documents it and the CI workflow sets a value for tests.",
+        "`bundle exec rspec`, `bin/rubocop` and `bin/brakeman --no-pager` pass in web/."
+      ],
+      "constraints": [
+        "Follow docs/adrs/2026-11-06-extension-security.md: session-cookie auth, authenticity-token check skipped only for this API, Origin must equal `chrome-extension://<CLIPPY_EXTENSION_ID>`.",
+        "Follow docs/adrs/2026-11-06-use-rest-web-apis.md: RESTful JSON under `/api/v1`.",
+        "Clip rules (blank, length, URL scheme, host derivation, clipped-at) live in the `Clipping` model, not in the controller or the extension.",
+        "Clippings are always created through `Current.user.clippings`.",
+        "Keep the API error contract in specs/clippy-poc.design.md (201/401/403/422 with per-field error codes); the extension depends on it."
+      ],
+      "dependencies": ["TASK-001"]
+    },
+    {
+      "id": "TASK-003",
+      "objective": "With the extension loaded unpacked and the user logged in, choosing 'Clip to Clippy' on a text selection in an `http(s)` page saves a clipping with line breaks preserved and shows a self-clearing ✓ badge.",
+      "status": "pending",
+      "stories_enabled": ["US-003"],
+      "acceptance_criteria_addressed": ["AC-010", "AC-011", "AC-012", "AC-013", "AC-014"],
+      "completion_criteria": [
+        "manifest.json has a pinned `key` so the extension ID is stable; the private key is not committed; the resulting ID is documented so it can be set as `CLIPPY_EXTENSION_ID`.",
+        "The 'Clip to Clippy' context-menu item appears only for text selections on `http://` and `https://` pages.",
+        "Vitest unit tests cover the extension logic in lib/ (e.g. building the request from selection, URL and title, and the success outcome) with Chrome APIs stubbed; `pnpm test` passes in extensions/chrome/.",
+        "A manual end-to-end checklist is added to the repo and was executed with the results reported. It confirms: Chrome sends the session cookie and `Origin: chrome-extension://<id>` on the POST and the API returns 201; a multi-line selection is stored with line breaks; the ✓ badge clears by itself within a few seconds with no notification; clipping the same text twice gives two clippings; the menu is absent with no selection and on `chrome://`, `file://` and PDF-viewer pages; a selection inside an iframe is clipped.",
+        "If the manual check shows Chrome does not send the session cookie or the extension Origin, stop and report it instead of working around it, because the fallback changes an accepted ADR."
+      ],
+      "constraints": [
+        "Plain JavaScript ES modules with no build step and JSDoc `// @ts-check` (docs/adrs/2026-12-08-use-plain-javascript-for-extensions.md).",
+        "`clippy.js` stays the service-worker entry point; logic goes in `lib/`. The backend URL comes from `config.js`.",
+        "Call the API with `fetch` and `credentials: \"include\"`. The extension has no login or token of its own.",
+        "Read the selection from `info.frameId` with `scripting.executeScript` to keep line breaks, and fall back to `info.selectionText` when the frame cannot be scripted.",
+        "Do not send the host or clipped-at time; the server derives them.",
+        "Use `pnpm`; do not edit `pnpm-lock.yaml` by hand."
+      ],
+      "dependencies": ["TASK-002"]
+    },
+    {
+      "id": "TASK-004",
+      "objective": "When a clip cannot be saved, the extension shows a Chrome notification with the specific reason, and the 'not logged in' notification opens the web app's login page when clicked.",
+      "status": "pending",
+      "stories_enabled": ["US-004"],
+      "acceptance_criteria_addressed": ["AC-015", "AC-016", "AC-017", "AC-018", "AC-019"],
+      "completion_criteria": [
+        "Vitest unit tests prove each outcome maps to its own message: network failure → Clippy could not be reached; 401 → not logged in; 422 with the too-long code → selection too long; 422 with the blank code → no text to clip; any other status or error (including 403, 5xx and 422 with other codes) → clip could not be saved.",
+        "Unit tests prove that on failure no badge is shown, and that clicking a 'not logged in' notification opens the login page from `config.js`'s base URL in a new tab, while other notifications do not.",
+        "No retry or queueing happens after a failure.",
+        "The manual checklist from TASK-003 is extended with each failure case (logged out, server stopped, selection over 50,000 characters, whitespace-only selection), executed, and its results reported.",
+        "`pnpm test` passes in extensions/chrome/."
+      ],
+      "constraints": [
+        "Map responses using the API error contract from TASK-002; do not re-implement the blank or length rules in the extension.",
+        "Same extension constraints as TASK-003 (plain JS, logic in `lib/`, pnpm)."
+      ],
+      "dependencies": ["TASK-003"]
+    },
+    {
+      "id": "TASK-005",
+      "objective": "A logged-in user sees only their own clippings at `/` as cards, newest first, 20 per page, each showing safe text, a source link, the host and a relative clipped-at time.",
+      "status": "pending",
+      "stories_enabled": ["US-005"],
+      "acceptance_criteria_addressed": [
+        "AC-021", "AC-022", "AC-023", "AC-024", "AC-025", "AC-026", "AC-027", "AC-028"
+      ],
+      "completion_criteria": [
+        "System specs prove cards are ordered by clipped-at time, newest first, and another user's clippings never appear.",
+        "System specs prove a card shows the text, the page title linking to the source URL in a new tab with `rel=\"noopener noreferrer\"`, the host, and a relative time (e.g. '3 hours ago') whose exact date and time appears on hover (e.g. a title attribute).",
+        "System specs prove a clipping without a title uses its URL as the link text.",
+        "System specs prove text over 300 characters shows the first 300 characters and 'Show more', and activating it reveals the full text without navigating away; text of 300 characters or fewer shows no 'Show more'.",
+        "System specs prove that with 21+ clippings, page 1 shows the newest 20 with a control to older clippings, and the older page shows the rest with a control back to newer clippings.",
+        "System specs prove text and titles containing `<script>alert(1)</script>` render as literal text, with no script executed or HTML elements created.",
+        "Line breaks in clipping text are visible on the card.",
+        "The empty state from TASK-001 still shows when the user has no clippings.",
+        "`bundle exec rspec`, `bin/rubocop` and `bin/brakeman --no-pager` pass in web/."
+      ],
+      "constraints": [
+        "Scope every query through `Current.user.clippings`.",
+        "Never mark clipping text or titles as HTML-safe; rely on ERB escaping."
+      ],
+      "dependencies": ["TASK-002"]
+    },
+    {
+      "id": "TASK-006",
+      "objective": "A logged-in user can permanently delete one of their own clippings after confirming, and the card disappears without a full page reload.",
+      "status": "pending",
+      "stories_enabled": ["US-006"],
+      "acceptance_criteria_addressed": ["AC-029", "AC-030", "AC-031", "AC-032"],
+      "completion_criteria": [
+        "System specs prove clicking 'Delete' asks for confirmation; confirming removes the card without a full page reload and it stays gone after reload; cancelling leaves the clipping in the list and the database.",
+        "A request spec proves a delete request for another user's clipping id returns 404 and leaves that clipping in the database.",
+        "The deleted row is removed from the database (no soft delete).",
+        "`bundle exec rspec`, `bin/rubocop` and `bin/brakeman --no-pager` pass in web/."
+      ],
+      "constraints": [
+        "Delete is an HTML endpoint protected by Rails authenticity tokens, not part of the extension API.",
+        "Look up the clipping through `Current.user.clippings` so other users' clippings are not found.",
+        "Use Hotwire (Turbo/Stimulus) for in-place removal; no other frontend framework."
+      ],
+      "dependencies": ["TASK-005"]
+    }
+  ]
+}
