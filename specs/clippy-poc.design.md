@@ -119,10 +119,22 @@ and the existing permissions.
 
 | Status | When | Body |
 |--------|------|------|
-| `201` | created | the clipping |
-| `401` | no valid session | JSON error |
-| `403` | `Origin` is not `chrome-extension://<CLIPPY_EXTENSION_ID>` | JSON error |
-| `422` | validation failed | JSON errors with a machine-readable code per field (at least: text blank, text too long) |
+| `201` | created | `{ "id", "text", "url", "title", "host", "clipped_at" }` |
+| `400` | the `clipping` key is missing or empty | `{ "error": "bad_request" }` |
+| `401` | no valid session | `{ "error": "unauthenticated" }` |
+| `403` | `Origin` is not exactly `chrome-extension://<CLIPPY_EXTENSION_ID>` | `{ "error": "forbidden_origin" }` |
+| `422` | validation failed | `{ "errors": { "<field>": [ { "error": "<code>", ... } ] } }` |
+
+The `Origin` check runs before authentication, so a wrong origin gets `403` even without a session.
+
+`422` error codes (Rails `errors.details` style, extra keys such as `count` may appear):
+
+| Field | Code | When |
+|-------|------|------|
+| `text` | `blank` | missing, empty or whitespace only |
+| `text` | `too_long` | over 50,000 characters after trimming surrounding whitespace |
+| `url` | `blank` | missing or empty |
+| `url` | `invalid` | malformed, without a host, or not `http`/`https` |
 
 The client never sends the host or clipped-at time, and the server ignores them if it does.
 

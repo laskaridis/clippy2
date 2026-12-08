@@ -5,6 +5,8 @@ RSpec.describe User, type: :model do
     User.new(email_address:, password:, password_confirmation:)
   end
 
+  it { is_expected.to have_many(:clippings).dependent(:destroy) }
+
   describe "email address" do
     it "is stored trimmed and lowercase" do
       user = User.create!(email_address: "  Me@Example.COM ", password: "password")

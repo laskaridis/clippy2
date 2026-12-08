@@ -14,7 +14,7 @@ The application consists of a monorepo with two separate components:
 │                              • context menu "Clip to Clippy"    │
 │                              • badge / notifications            │
 │                                   │                             │
-│                                   │ POST /api/clippings (JSON)  │
+│                                   │ POST /api/v1/clippings JSON │
 │                                   │ + session cookie            │
 │                                   ▼                             │
 │  Web app tab ◄──── HTML (Hotwire) ── Rails app ── PostgreSQL    │
@@ -32,7 +32,7 @@ The application consists of a monorepo with two separate components:
 - **Security:** session cookies plus `Origin` whitelisting in the server side for the API. See [ADR: Extension security](adrs/2026-11-06-extension-security.md).
 - **Testing:** RSpec, plus Capybara system specs run in headless Chrome for the web app. Vitest for unit tests of the extension, plus manual end-to-end checklist in Chrome.
 - **CI/CD:** GitHub Actions.
-- **Web APIs:** RESTful JSON. See [ADR: REST for web APIs](adrs/2026-11-06-rest-web-apis.md).
+- **Web APIs:** RESTful JSON. See [ADR: REST for web APIs](adrs/2026-11-06-use-rest-web-apis.md).
 - **Methodology:** the web app follows [Twelve-Factor App](https://12factor./). See [ADR: Twelve-Factor App](adrs/2026-11-06-twelve-factor-app.md).
 
 ## Deliverables
@@ -78,7 +78,7 @@ clippy2/
 
 ## Security
 
-- **CSRF:** HTML forms use Rails' standard authenticity tokens. Backend API endpoints validate the `Origin` against `Origin: chrome-estension://<EXTENSION_ID>`.
+- **CSRF:** HTML forms use Rails' standard authenticity tokens. Backend API endpoints validate the `Origin` against `Origin: chrome-extension://<EXTENSION_ID>`.
 - **Session cookies:** signed, `secure`, `httponly`, `SameSite=Lax` (generator default). Chrome treats extension requests to hosts in `host_permissions` as same-site for cookie purposes, so the cookie is sent.
 - **XSS:** clip text and titles come from arbitrary web pages and are always HTML-escaped (AC-028). Source links use `rel="noopener noreferrer"` and only `http(s)` URLs are accepted, so no `javascript:` links get through.
 - **Authorization:** every clipping query is scoped through `Current.user.clippings` (AC-027, AC-032).

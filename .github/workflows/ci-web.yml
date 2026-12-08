@@ -26,6 +26,8 @@ jobs:
       POSTGRES_USER: clippy
       POSTGRES_PASSWORD: clippy_ci
       DATABASE_HOST: localhost
+      # Dummy extension ID: the app refuses to boot without one
+      CLIPPY_EXTENSION_ID: abcdefghijklmnopabcdefghijklmnop
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
