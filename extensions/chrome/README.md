@@ -1,0 +1,78 @@
+# Clippy Chrome extension
+
+Adds a "Clip to Clippy" context-menu item that saves the selected text to the Clippy web app, using the web app's
+session cookie (see [extension security ADR](../../docs/adrs/2026-11-06-extension-security.md)).
+
+## Extension ID
+
+The ID is pinned by the public `key` in `manifest.json`:
+
+```
+gllcimlannaajggkaenonkfkloncnaee
+```
+
+The web app only accepts clips with `Origin: chrome-extension://<CLIPPY_EXTENSION_ID>`, so set it in `web/.env`:
+
+```
+CLIPPY_EXTENSION_ID=gllcimlannaajggkaenonkfkloncnaee
+```
+
+`web/.env.example` already holds this value. The ID is public, not a secret.
+
+### Regenerating the key
+
+Only needed to change the ID. The private key `clippy-key.pem` is git-ignored and must never be committed.
+
+```sh
+cd extensions/chrome
+openssl genrsa -out clippy-key.pem 2048
+# Public key for the manifest "key" field
+openssl rsa -in clippy-key.pem -pubout -outform DER | base64 | tr -d '\n'
+# Extension ID: first 32 hex chars of the SHA-256 of the DER public key, mapped 0-f to a-p
+openssl rsa -in clippy-key.pem -pubout -outform DER | shasum -a 256 | head -c 32 | tr 0-9a-f a-p
+```
+
+Then update `key` in `manifest.json`, this README and `CLIPPY_EXTENSION_ID` in `web/.env` and `web/.env.example`.
+
+## Loading it in Chrome
+
+1. Start the web app on `http://localhost:3000` with `CLIPPY_EXTENSION_ID` set.
+2. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick `extensions/chrome/`.
+3. Check the card shows the ID above. Chrome may warn that the folder contains a key file. It is harmless locally.
+4. Log in to the web app in the same Chrome profile.
+
+## Tests
+
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+```
+
+## Manual end-to-end checklist
+
+Run in Chrome with the extension loaded and the web app running. Inspect requests in the service worker DevTools
+(`chrome://extensions` > Clippy > "service worker"). Fill in Result (pass or fail) and Notes.
+
+If check 4 fails (no `Cookie`, or `Origin` is not `chrome-extension://<id>`), STOP and escalate. Do not work around it,
+because the fallback (a bearer token) changes an accepted ADR.
+
+Date: \
+Chrome version: \
+Tester:
+
+| # | Check | Result | Notes |
+|---|-------|--------|-------|
+| 1 | Remove and load the extension again. The ID stays the same and equals the ID above. | | |
+| 2 | `git status --ignored` lists `clippy-key.pem` as ignored, and `git log --all -- '*.pem'` is empty. | | |
+| 3 | `CLIPPY_EXTENSION_ID` in `web/.env` equals the ID above. | | |
+| 4 | Logged in, clip on an `https://` page. The POST sends `Cookie` and the extension `Origin`, and gets `201`. | | |
+| 5 | "Clip to Clippy" is shown when right-clicking a selection on an `http://` page and on an `https://` page. | | |
+| 6 | A multi-line selection is stored with its line breaks. | | |
+| 7 | The saved clipping has the page's URL and title, the host from the URL and the time of the clip. | | |
+| 8 | After a clip, the icon shows a ✓ badge that clears by itself within a few seconds. | | |
+| 9 | No notification is shown after a successful clip. | | |
+| 10 | Clipping the same text from the same page twice gives two clippings. | | |
+| 11 | The menu item is absent when right-clicking with no selection. | | |
+| 12 | The menu item is absent on `chrome://` pages, `file://` pages and in the PDF viewer. | | |
+| 13 | A selection inside a same-origin iframe is clipped, with line breaks. | | |
+| 14 | A selection inside a cross-origin iframe is clipped (through the fallback, line breaks may be lost). | | |
