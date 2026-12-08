@@ -63,6 +63,7 @@ require "capybara/selenium/driver"
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeWildcardStorageResetWorkaround)
 
 RSpec.configure do |config|
+  config.include ActiveSupport::Testing::TimeHelpers
   config.before(:each, type: :system) { driven_by :headless_chrome }
   # Remove this line if you're not using ActiveRecord or ActiveRecord fixtures
   config.fixture_paths = [
