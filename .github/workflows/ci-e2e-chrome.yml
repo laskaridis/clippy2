@@ -1,0 +1,51 @@
+name: CI e2e (chrome)
+
+on:
+  push:
+    paths: ["extensions/chrome/**", "web/**", ".github/workflows/ci-e2e-chrome.yml"]
+  pull_request:
+    paths: ["extensions/chrome/**", "web/**", ".github/workflows/ci-e2e-chrome.yml"]
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extensions/chrome
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: clippy
+          POSTGRES_PASSWORD: clippy_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U clippy" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      CI: true
+      POSTGRES_USER: clippy
+      POSTGRES_PASSWORD: clippy_ci
+      DATABASE_HOST: localhost
+      # The real extension ID, pinned by the key in manifest.json, so the app accepts the extension's Origin
+      CLIPPY_EXTENSION_ID: gllcimlannaajggkaenonkfkloncnaee
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: web
+      - run: bin/rails tailwindcss:build
+        working-directory: web
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: extensions/chrome/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Playwright starts the web app (see webServer in playwright.config.js)
+      - run: pnpm test:e2e

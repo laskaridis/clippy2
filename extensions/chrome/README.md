@@ -48,7 +48,25 @@ pnpm install --frozen-lockfile
 pnpm test
 ```
 
+### End-to-end tests
+
+`e2e/` drives Chromium with the real extension against the real web app, using Playwright. Playwright starts the web
+app on port 3000 in development (`bin/rails db:prepare && bin/rails server`) with `CLIPPY_EXTENSION_ID` set, or
+reuses one already running there outside CI, which must have the same ID. Postgres must be running.
+
+```sh
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+The native context menu and notification clicks cannot be automated, so the tests load a copy of the extension with a
+blank `e2e.html` page and call the extension's own `clipSelection` and `handleNotificationClick` there, with the real
+Chrome APIs. Test pages are served by Playwright, so the web app needs no test-only routes.
+
 ## Manual end-to-end checklist
+
+`pnpm test:e2e` automates checks 1, 4, 6, 8, 9, 10, 13, 14, 15 and 18, and partly 16 (the click handler, not a real
+click), 17 (the message, not the absence of a retry) and 19 (the message, not the menu). The rest are manual only.
 
 Run in Chrome with the extension loaded and the web app running. Inspect requests in the service worker DevTools
 (`chrome://extensions` > Clippy > "service worker"). Fill in Result (pass or fail) and Notes.
