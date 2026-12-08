@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Clippy",
+  "version": "0.1.0",
+  "description": "Clip selected text to Clippy.",
+  "permissions": ["contextMenus", "scripting", "notifications"],
+  "host_permissions": ["http://localhost:3000/*"],
+  "background": {
+    "service_worker": "clippy.js",
+    "type": "module"
+  },
+  "icons": {
+    "128": "icons/icon-128.png"
+  }
+}

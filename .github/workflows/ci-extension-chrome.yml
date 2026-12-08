@@ -1,0 +1,26 @@
+name: CI extension (chrome)
+
+on:
+  push:
+    paths: ["extensions/chrome/**", ".github/workflows/ci-extension-chrome.yml"]
+  pull_request:
+    paths: ["extensions/chrome/**", ".github/workflows/ci-extension-chrome.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extensions/chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: extensions/chrome/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test

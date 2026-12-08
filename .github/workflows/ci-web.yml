@@ -1,0 +1,40 @@
+name: CI web
+
+on:
+  push:
+    paths: ["web/**", ".github/workflows/ci-web.yml", ".tool-versions"]
+  pull_request:
+    paths: ["web/**", ".github/workflows/ci-web.yml", ".tool-versions"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: clippy
+          POSTGRES_PASSWORD: clippy_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U clippy" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      RAILS_ENV: test
+      POSTGRES_USER: clippy
+      POSTGRES_PASSWORD: clippy_ci
+      DATABASE_HOST: localhost
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: web
+      - run: bin/rubocop
+      - run: bin/brakeman --no-pager
+      - run: bin/rails db:create db:schema:load
+      - run: bin/rails tailwindcss:build
+      - run: bundle exec rspec
