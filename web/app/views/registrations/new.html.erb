@@ -1,0 +1,43 @@
+<div class="mx-auto md:w-2/3 w-full">
+  <h1 class="font-bold text-4xl">Sign up</h1>
+
+  <%= form_with model: @user, url: registration_path, html: { novalidate: true }, class: "contents" do |form| %>
+    <% field_class = "block shadow-sm rounded-md border border-gray-400 focus:outline-blue-600 px-3 py-2 mt-2 w-full" %>
+    <% error_class = "mt-1 text-sm text-red-600" %>
+
+    <div class="my-5">
+      <%= form.label :email_address, "Email" %>
+      <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username",
+            class: field_class %>
+      <% @user.errors.full_messages_for(:email_address).each do |message| %>
+        <p class="<%= error_class %>"><%= message %></p>
+      <% end %>
+    </div>
+
+    <div class="my-5">
+      <%= form.label :password %>
+      <%= form.password_field :password, required: true, autocomplete: "new-password", maxlength: 72,
+            class: field_class %>
+      <% @user.errors.full_messages_for(:password).each do |message| %>
+        <p class="<%= error_class %>"><%= message %></p>
+      <% end %>
+    </div>
+
+    <div class="my-5">
+      <%= form.label :password_confirmation %>
+      <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", maxlength: 72,
+            class: field_class %>
+      <% @user.errors.full_messages_for(:password_confirmation).each do |message| %>
+        <p class="<%= error_class %>"><%= message %></p>
+      <% end %>
+    </div>
+
+    <div class="sm:flex sm:items-center sm:gap-4">
+      <%= form.submit "Sign up", class: "w-full sm:w-auto text-center rounded-md px-3.5 py-2.5 bg-blue-600 " \
+            "hover:bg-blue-500 text-white inline-block font-medium cursor-pointer" %>
+      <div class="mt-4 text-sm text-gray-500 sm:mt-0">
+        <%= link_to "Log in", new_session_path, class: "text-gray-700 underline hover:no-underline" %>
+      </div>
+    </div>
+  <% end %>
+</div>

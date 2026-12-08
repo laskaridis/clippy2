@@ -45,8 +45,22 @@ Capybara.register_driver :headless_chrome do |app|
   options = Selenium::WebDriver::Chrome::Options.new
   options.add_argument("--headless=new")
   options.add_argument("--window-size=1400,1400")
+  # Chrome's leaked-password warning (the specs use weak passwords) otherwise blocks clicks and flakes login specs
+  options.add_preference("profile.password_manager_leak_detection", false)
   Capybara::Selenium::Driver.new(app, browser: :chrome, options: options)
 end
+
+# Capybara 3.40 resets Chrome by clearing storage for origin "*", which recent Chrome rejects as an invalid URL.
+# Clear all browser cookies instead so sessions still do not leak between examples. Remove once Capybara is fixed.
+module ChromeWildcardStorageResetWorkaround
+  def execute_cdp(cmd, params = {})
+    return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super("Network.clearBrowserCookies")
+  end
+end
+require "capybara/selenium/driver"
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeWildcardStorageResetWorkaround)
 
 RSpec.configure do |config|
   config.before(:each, type: :system) { driven_by :headless_chrome }

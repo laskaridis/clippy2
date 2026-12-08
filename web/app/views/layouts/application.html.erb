@@ -24,8 +24,21 @@
   </head>
 
   <body>
+    <% if authenticated? %>
+      <header class="flex items-center justify-end gap-4 px-5 py-3 border-b border-gray-200">
+        <span id="current_user_email"><%= Current.user.email_address %></span>
+        <%= button_to "Log out", session_path, method: :delete,
+              class: "rounded-md px-3 py-1.5 bg-gray-100 hover:bg-gray-200 font-medium cursor-pointer" %>
+      </header>
+    <% end %>
+
     <main class="container mx-auto mt-28 px-5 flex">
-      <%= yield %>
+      <div class="w-full">
+        <% flash.each do |type, message| %>
+          <p id="<%= type %>" class="py-2 px-3 mb-5 bg-gray-50 font-medium rounded-lg inline-block"><%= message %></p>
+        <% end %>
+        <%= yield %>
+      </div>
     </main>
   </body>
 </html>
