@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
   resource :session, only: %i[ new create destroy ]
   resource :registration, only: %i[ new create ]
+  resources :clippings, only: :destroy
 
   namespace :api do
     namespace :v1 do

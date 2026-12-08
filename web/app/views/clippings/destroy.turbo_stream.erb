@@ -1,0 +1,4 @@
+<%= turbo_stream.remove @clipping %>
+<% unless @any_clippings %>
+  <%= turbo_stream.replace "clippings", partial: "clippings/empty_state" %>
+<% end %>
