@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { LOGIN_URL } from "../config.js";
 import { CLIP_MENU_ITEM_ID } from "../lib/menu.js";
 
 function buildChromeGlobalStub() {
@@ -15,6 +16,12 @@ function buildChromeGlobalStub() {
       },
       scripting: { executeScript: vi.fn().mockResolvedValue([{ result: "selected text" }]) },
       action: { setBadgeText: vi.fn().mockResolvedValue(undefined), setBadgeBackgroundColor: vi.fn() },
+      notifications: {
+        onClicked: captureListener("notificationClicked"),
+        create: vi.fn().mockResolvedValue(""),
+        clear: vi.fn().mockResolvedValue(true),
+      },
+      tabs: { create: vi.fn().mockResolvedValue({}) },
     },
   };
 }
@@ -45,6 +52,21 @@ describe("clippy.js service worker", () => {
 
     expect(fetch).toHaveBeenCalledOnce();
   });
+
+  test("passes chrome.notifications to clipping, so failures are notified", async () => {
+    fetch.mockResolvedValue(new Response("{}", { status: 500 }));
+
+    await stub.listeners.clicked({ menuItemId: CLIP_MENU_ITEM_ID, frameId: 0 }, { id: 1, url: "https://a.b/" });
+
+    expect(stub.chrome.notifications.create).toHaveBeenCalledOnce();
+  });
+
+  test("listens for notification clicks as soon as the worker starts, and opens tabs through chrome.tabs", async () => {
+    await stub.listeners.notificationClicked("clippy-unauthenticated-1");
+
+    expect(stub.chrome.tabs.create).toHaveBeenCalledWith({ url: LOGIN_URL });
+    expect(stub.chrome.notifications.clear).toHaveBeenCalledWith("clippy-unauthenticated-1");
+  });
 });
 
 describe("lib modules", () => {
@@ -55,5 +77,6 @@ describe("lib modules", () => {
     await expect(import("../lib/clip.js")).resolves.toBeDefined();
     await expect(import("../lib/menu.js")).resolves.toBeDefined();
     await expect(import("../lib/badge.js")).resolves.toBeDefined();
+    await expect(import("../lib/notify.js")).resolves.toBeDefined();
   });
 });

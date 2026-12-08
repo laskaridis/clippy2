@@ -76,3 +76,8 @@ Tester:
 | 12 | The menu item is absent on `chrome://` pages, `file://` pages and in the PDF viewer. | | |
 | 13 | A selection inside a same-origin iframe is clipped, with line breaks. | | |
 | 14 | A selection inside a cross-origin iframe is clipped (through the fallback, line breaks may be lost). | | |
+| 15 | Logged out, clip a selection. A "not logged in" notification is shown, no badge, and nothing is saved. | | |
+| 16 | Clicking the "not logged in" notification opens the web app's login page in a new tab. | | |
+| 17 | Server stopped, clip. "Could not be reached" is shown. After a restart no clipping appears (no retry). | | |
+| 18 | Clip a selection over 50,000 characters. "The selection is too long to clip" is shown and nothing is saved. | | |
+| 19 | Clip a whitespace-only selection (e.g. only line breaks). "No text to clip" is shown. Note it if no menu. | | |
