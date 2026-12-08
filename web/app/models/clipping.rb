@@ -1,5 +1,6 @@
 class Clipping < ApplicationRecord
   MAXIMUM_TEXT_LENGTH = 50_000
+  PREVIEW_LENGTH = 300
   ALLOWED_URL_SCHEMES = %w[ http https ].freeze
   SURROUNDING_WHITESPACE = /\A[[:space:]]+|[[:space:]]+\z/
 
