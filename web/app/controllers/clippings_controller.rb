@@ -14,6 +14,17 @@ class ClippingsController < ApplicationController
     @clippings = clippings.first(PER_PAGE)
   end
 
+  def destroy
+    @clipping = Current.user.clippings.find(params[:id])
+    @clipping.destroy!
+    @any_clippings = Current.user.clippings.exists?
+
+    respond_to do |format|
+      format.turbo_stream
+      format.html { redirect_to root_path, status: :see_other }
+    end
+  end
+
   private
     def requested_page
       params[:page].to_i.clamp(1, MAXIMUM_PAGE)

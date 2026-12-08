@@ -17,5 +17,7 @@
     <span><%= clipping.host %></span>
     <%= tag.time "#{time_ago_in_words(clipping.clipped_at)} ago", datetime: clipping.clipped_at.utc.iso8601,
           title: clipping.clipped_at.utc.strftime("%-d %b %Y, %H:%M UTC") %>
+    <%= button_to "Delete", clipping, method: :delete, class: "font-medium underline cursor-pointer",
+          form_class: "ml-auto", form: { data: { turbo_confirm: "Delete this clipping? This cannot be undone." } } %>
   </div>
 </article>
