@@ -83,7 +83,7 @@ clippy2/
 - **XSS:** clip text and titles come from arbitrary web pages and are always HTML-escaped (AC-028). Source links use `rel="noopener noreferrer"` and only `http(s)` URLs are accepted, so no `javascript:` links get through.
 - **Authorization:** every clipping query is scoped through `Current.user.clippings` (AC-027, AC-032).
 - **Account enumeration:** the login error message is generic (AC-007).
-- **Secrets:** come only from env vars (Twelve-Factor III), so no Rails credentials or `master.key` are used. The extension private key (`*.pem`) and `.env` files are git-ignored. Only `.env.example`, which holds no real values, is committed.
+- **Secrets:** come only from env vars (Twelve-Factor III), so no Rails credentials or `master.key` are used. The extension private key (`*.pem`) and `.env` files are git-ignored. Only `.env.example`, which holds no secrets, is committed.
 
 ## Deployment
 

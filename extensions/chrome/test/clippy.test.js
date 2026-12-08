@@ -1,0 +1,59 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { CLIP_MENU_ITEM_ID } from "../lib/menu.js";
+
+function buildChromeGlobalStub() {
+  const listeners = {};
+  const captureListener = (name) => ({ addListener: vi.fn((listener) => (listeners[name] = listener)) });
+  return {
+    listeners,
+    chrome: {
+      runtime: { onInstalled: captureListener("installed") },
+      contextMenus: {
+        onClicked: captureListener("clicked"),
+        removeAll: vi.fn().mockResolvedValue(undefined),
+        create: vi.fn(),
+      },
+      scripting: { executeScript: vi.fn().mockResolvedValue([{ result: "selected text" }]) },
+      action: { setBadgeText: vi.fn().mockResolvedValue(undefined), setBadgeBackgroundColor: vi.fn() },
+    },
+  };
+}
+
+describe("clippy.js service worker", () => {
+  let stub;
+
+  beforeEach(async () => {
+    vi.resetModules();
+    stub = buildChromeGlobalStub();
+    vi.stubGlobal("chrome", stub.chrome);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 201 })));
+    await import("../clippy.js");
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("registers the menu item when the extension is installed or updated", async () => {
+    expect(stub.chrome.contextMenus.create).not.toHaveBeenCalled();
+
+    await stub.listeners.installed({ reason: "install" });
+
+    expect(stub.chrome.contextMenus.create).toHaveBeenCalledWith(expect.objectContaining({ id: CLIP_MENU_ITEM_ID }));
+  });
+
+  test("listens for menu clicks as soon as the worker starts, so clicks that wake it are handled", async () => {
+    await stub.listeners.clicked({ menuItemId: CLIP_MENU_ITEM_ID, frameId: 0 }, { id: 1, url: "https://a.b/" });
+
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+});
+
+describe("lib modules", () => {
+  test("import without a global chrome, so their dependencies are injected", async () => {
+    vi.resetModules();
+    expect(globalThis.chrome).toBeUndefined();
+
+    await expect(import("../lib/clip.js")).resolves.toBeDefined();
+    await expect(import("../lib/menu.js")).resolves.toBeDefined();
+    await expect(import("../lib/badge.js")).resolves.toBeDefined();
+  });
+});
