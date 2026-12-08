@@ -1,0 +1,21 @@
+<article id="<%= dom_id(clipping) %>" class="rounded-lg border border-gray-200 p-5">
+  <% if clipping.text.length > Clipping::PREVIEW_LENGTH %>
+    <div data-controller="show-more">
+      <p class="whitespace-pre-line" data-show-more-target="preview"><%=
+        clipping.text.first(Clipping::PREVIEW_LENGTH) %>…</p>
+      <p class="whitespace-pre-line" data-show-more-target="full" hidden><%= clipping.text %></p>
+      <button type="button" class="mt-2 font-medium underline cursor-pointer" data-show-more-target="button"
+              data-action="show-more#reveal">Show more</button>
+    </div>
+  <% else %>
+    <p class="whitespace-pre-line"><%= clipping.text %></p>
+  <% end %>
+
+  <div class="mt-3 flex flex-wrap gap-x-3 text-sm text-gray-600">
+    <%= link_to clipping.title.presence || clipping.url, clipping.url, target: "_blank", rel: "noopener noreferrer",
+          class: "font-medium text-gray-900 underline" %>
+    <span><%= clipping.host %></span>
+    <%= tag.time "#{time_ago_in_words(clipping.clipped_at)} ago", datetime: clipping.clipped_at.utc.iso8601,
+          title: clipping.clipped_at.utc.strftime("%-d %b %Y, %H:%M UTC") %>
+  </div>
+</article>
