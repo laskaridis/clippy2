@@ -1,0 +1,11 @@
+# Virtual envs
+.venv/
+
+# Environment variables
+.envrc
+.env
+
+# Agent files
+.claude/
+.agents/
+skills-lock.json

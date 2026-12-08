@@ -1,0 +1,105 @@
+# Clippy Architecture
+
+The application consists of a monorepo with two separate components:
+- A monolithic rails Web application
+- One (or more) browser extensions
+
+## Overview
+
+```
+┌──────────────────────────── Chrome ─────────────────────────────┐
+│                                                                 │
+│  Web page ──(selection)──► Clippy extension (MV3)               │
+│                              service worker                     │
+│                              • context menu "Clip to Clippy"    │
+│                              • badge / notifications            │
+│                                   │                             │
+│                                   │ POST /api/clippings (JSON)  │
+│                                   │ + session cookie            │
+│                                   ▼                             │
+│  Web app tab ◄──── HTML (Hotwire) ── Rails app ── PostgreSQL    │
+│                     localhost:3000      (web/)     (Docker)     │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Tech stack
+
+- **Web app & backend:** Ruby on Rails 8.x. See [ADR: Rails monolith](adrs/2026-11-06-rails-monolith.md).
+- **Frontend:** server-rendered ERB views with Hotwire (Turbo, Stimulus). Tailwind CSS via `tailwindcss-rails`.
+- **Authentication:** Rails 8 authentication generator (`has_secure_password`/bcrypt, DB-backed sessions) plus a hand-written sign-up.
+- **Database:** PostgreSQL 16. See [ADR: PostgreSQL](adrs/2026-11-06-postgresql-persistence.md).
+- **Browser extension:** Chrome Manifest V3 in plain JavaScript, Node ≥ 22 and pnpm.
+- **Security:** session cookies plus `Origin` whitelisting in the server side for the API. See [ADR: Extension security](adrs/2026-11-06-extension-security.md).
+- **Testing:** RSpec, plus Capybara system specs run in headless Chrome for the web app. Vitest for unit tests of the extension, plus manual end-to-end checklist in Chrome.
+- **CI/CD:** GitHub Actions.
+- **Web APIs:** RESTful JSON. See [ADR: REST for web APIs](adrs/2026-11-06-rest-web-apis.md).
+- **Methodology:** the web app follows [Twelve-Factor App](https://12factor./). See [ADR: Twelve-Factor App](adrs/2026-11-06-twelve-factor-app.md).
+
+## Deliverables
+
+There are two independently built and released deliverables in this monorepo:
+
+- **web/**: a Ruby on Rails app. It serves the web app (register, log in, list and delete clippings) and a REST-ful API the extension uses to manage clippings.
+- **extensions/chrome/**: a Chrome Manifest V3 extension in plain JavaScript that captures selected text and sends it to the Rails app. Chrome is the first target browser. Extensions for other browsers, if added later, will live next to it under `extensions/<browser>/`.
+
+## Project layout
+
+```
+clippy2/
+├── .github/
+│   └── workflows/                  # GitHub Actions CI/CD workflows
+│       ├── ci-web.yml              # CI for web/
+│       └── ci-extension-chrome.yml # CI for extensions/chrome/
+├── docs/                           # All project documentation goes here
+│   └── adrs/                       # Architecture Decision Records
+│       ├── TEMPLATE.md
+│       └── ...
+├── specs/                      # feature specifications
+├── deploy/                     # All deployment scripts go here
+│   └── local/                  # Deployement scripts for local environment
+│       └── docker-compose.yml  # Local service dependencies (i.e. PostgreSQL). 
+├── web/                        # Monolithic rails app
+│   ├── app/controllers/
+│   ├── app/models/
+│   ├── spec/                              
+│   ├── Procfile.dev                       
+│   └── .env.example                       
+└── extensions/                 # Browser extension apps
+    └── chrome/                 # Chrome browser extension app
+        ├── manifest.json
+        ├── package.json      
+        ├── pnpm-lock.yaml    
+        ├── config.js         
+        ├── clippy.js           # Service worker
+        ├── lib/                # Extension logic
+        ├── test/               # Unit tests
+        └── icons/              # Assets
+```
+
+## Security
+
+- **CSRF:** HTML forms use Rails' standard authenticity tokens. Backend API endpoints validate the `Origin` against `Origin: chrome-estension://<EXTENSION_ID>`.
+- **Session cookies:** signed, `secure`, `httponly`, `SameSite=Lax` (generator default). Chrome treats extension requests to hosts in `host_permissions` as same-site for cookie purposes, so the cookie is sent.
+- **XSS:** clip text and titles come from arbitrary web pages and are always HTML-escaped (AC-028). Source links use `rel="noopener noreferrer"` and only `http(s)` URLs are accepted, so no `javascript:` links get through.
+- **Authorization:** every clipping query is scoped through `Current.user.clippings` (AC-027, AC-032).
+- **Account enumeration:** the login error message is generic (AC-007).
+- **Secrets:** come only from env vars (Twelve-Factor III), so no Rails credentials or `master.key` are used. The extension private key (`*.pem`) and `.env` files are git-ignored. Only `.env.example`, which holds no real values, is committed.
+
+## Deployment
+
+## Local (`deploy/local`)
+
+- Use docker compose to deploy external services the application depends.
+- Use `.env` for environment variables used by the web app.
+
+## CI/CD
+
+- Use GitHub Actions 
+- Pipelines:
+  * A release pipeline that runs on every  (TBD)
+  * A release pipleine for the chrome extension (TBD)
+
+## Risks (verify early)
+
+- **Cookie + Origin behaviour from the MV3 service worker.** Confirm with a quick spike that Chrome sends the `SameSite=Lax` session cookie and an `Origin: chrome-extension://<id>` header on the `fetch` POST to `localhost:3000`. If either is not true, fall back to D5's alternative (bearer token issued to the extension).
+- **Selection inside iframes and cross-origin frames.** Run `executeScript` against `info.frameId`. If a frame is not scriptable, fall back to `info.selectionText`, which loses line breaks.
