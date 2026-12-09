@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Clippings list", type: :request do
+RSpec.describe "Clippings list" do
   let!(:me) { User.create!(email_address: "me@example.com", password: "password") }
 
   before do

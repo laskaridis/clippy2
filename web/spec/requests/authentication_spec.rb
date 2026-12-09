@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Authentication", type: :request do
+RSpec.describe "Authentication" do
   let!(:user) { User.create!(email_address: "me@example.com", password: "password") }
 
   def log_in(email_address: "me@example.com", password: "password")

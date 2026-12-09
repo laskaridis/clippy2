@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "POST /api/v1/clippings", type: :request do
+RSpec.describe "POST /api/v1/clippings" do
   let!(:user) { User.create!(email_address: "me@example.com", password: "password") }
   let(:extension_origin) { "chrome-extension://#{ENV.fetch("CLIPPY_EXTENSION_ID")}" }
   let(:valid_clipping) { { text: "Some text", url: "https://www.example.com/a/b", title: "A page" } }
@@ -33,9 +33,10 @@ RSpec.describe "POST /api/v1/clippings", type: :request do
     end
 
     context "when clipped" do
-      around { |example| freeze_time { example.run } }
-
-      before { clip }
+      before do
+        freeze_time
+        clip
+      end
 
       it("responds with 201") { expect(response).to have_http_status(:created) }
 

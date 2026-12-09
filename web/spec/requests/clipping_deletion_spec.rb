@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Deleting a clipping", type: :request do
+RSpec.describe "Deleting a clipping" do
   let!(:me) { User.create!(email_address: "me@example.com", password: "password") }
   let(:someone_else) { User.create!(email_address: "other@example.com", password: "password") }
 

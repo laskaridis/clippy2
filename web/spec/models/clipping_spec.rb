@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe Clipping, type: :model do
+RSpec.describe Clipping do
   let(:user) { User.create!(email_address: "me@example.com", password: "password") }
 
   def build_clipping(**attributes)

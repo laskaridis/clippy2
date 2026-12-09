@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe User, type: :model do
+RSpec.describe User do
   def build_user(email_address: "me@example.com", password: "password", password_confirmation: password)
     described_class.new(email_address:, password:, password_confirmation:)
   end

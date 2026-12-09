@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Registration", :aggregate_failures, type: :system do
+RSpec.describe "Registration", :aggregate_failures do
   def sign_up(email_address:, password: "password", password_confirmation: password)
     visit new_registration_path
     fill_in "Email", with: email_address

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Listing clippings", :aggregate_failures, type: :system do
+RSpec.describe "Listing clippings", :aggregate_failures do
   let!(:me) { User.create!(email_address: "me@example.com", password: "password") }
   let(:someone_else) { User.create!(email_address: "other@example.com", password: "password") }
 

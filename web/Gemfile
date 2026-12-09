@@ -53,6 +53,7 @@ group :development, :test do
   gem "rubocop-rails-omakase", require: false
   gem "rubocop-rspec", require: false
   gem "rubocop-capybara", require: false
+  gem "rubocop-rspec_rails", require: false
 
   # Code smell detector for Ruby [https://github.com/troessner/reek]
   gem "reek", require: false
