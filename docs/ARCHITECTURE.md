@@ -15,6 +15,7 @@ The application consists of a monorepo with two separate components:
 │                              • badge / notifications            │
 │                              side panel (toolbar icon)          │
 │                              • "Log in" when logged out         │
+│                              • last clip failure                │
 │                                   │                             │
 │                                   │ POST /api/v1/clippings JSON │
 │                                   │ GET /api/v1/session         │

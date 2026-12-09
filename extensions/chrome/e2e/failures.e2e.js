@@ -1,3 +1,4 @@
+import { BADGE_CLEAR_DELAY_MS } from "../config.js";
 import {
   API_URL,
   badgeText,
@@ -13,7 +14,7 @@ import {
 const NOT_LOGGED_IN = "You are not logged in to Clippy. Click here to log in.";
 
 /**
- * Clips `text` and checks that exactly one notification with `message` is shown, and no badge.
+ * Clips `text` and checks that exactly one notification with `message` is shown, and a ! badge.
  * @param {import("@playwright/test").BrowserContext} context
  * @param {import("@playwright/test").Page} extensionPage
  * @param {string} text
@@ -26,7 +27,7 @@ async function expectFailure(context, extensionPage, text, message) {
 
   expect(notifications.map((notification) => notification.message)).toEqual([message]);
   expect(await shownNotificationIds(extensionPage)).toEqual([notifications[0].id]);
-  expect(await badgeText(extensionPage, tabId)).toBe("");
+  expect(await badgeText(extensionPage, tabId)).toBe("!");
   return notifications[0].id;
 }
 
@@ -66,4 +67,18 @@ test("an unreachable web app shows the could not be reached notification", async
   await context.route(API_URL, (route) => route.abort("connectionrefused"));
 
   await expectFailure(context, extensionPage, "Some text", "Clippy could not be reached.");
+});
+
+test("the ! badge stays until the next clip on the tab is saved", async ({ context, extensionPage }) => {
+  await logIn(context);
+  await context.route(API_URL, (route) => route.abort("connectionrefused"));
+  await openSelection(context, "Some text");
+  const { tabId } = await clip(extensionPage, { selectionText: "Some text" });
+  await extensionPage.waitForTimeout(BADGE_CLEAR_DELAY_MS + 500);
+  expect(await badgeText(extensionPage, tabId)).toBe("!");
+
+  await context.unroute(API_URL);
+  await clip(extensionPage, { selectionText: "Some text" });
+
+  expect(await badgeText(extensionPage, tabId)).toBe("✓");
 });

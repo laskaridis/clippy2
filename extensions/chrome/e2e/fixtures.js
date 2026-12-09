@@ -131,6 +131,7 @@ export function clip(extensionPage, { selectionText, frameUrl }) {
       const deps = {
         scripting: chrome.scripting,
         action: chrome.action,
+        storage: chrome.storage.session,
         fetch: fetch.bind(globalThis),
         notifications: {
           create: (id, options) => {

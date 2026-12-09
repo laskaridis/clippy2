@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { LOGIN_URL } from "../config.js";
 import { clipSelection } from "../lib/clip.js";
 import { CLIP_MENU_ITEM_ID } from "../lib/menu.js";
-import { handleNotificationClick } from "../lib/notify.js";
+import { describeFailureReason, FailureReason, handleNotificationClick } from "../lib/notify.js";
 
 function buildChromeStub() {
   return {
@@ -14,8 +14,9 @@ function buildChromeStub() {
 async function findNotificationIdForFailedClip(responseStatus) {
   const deps = {
     scripting: { executeScript: vi.fn().mockResolvedValue([{ result: "selected text" }]) },
-    action: { setBadgeText: vi.fn(), setBadgeBackgroundColor: vi.fn() },
+    action: { setBadgeText: vi.fn(), setBadgeBackgroundColor: vi.fn(), getBadgeText: vi.fn() },
     notifications: { create: vi.fn().mockResolvedValue("") },
+    storage: { set: vi.fn(), remove: vi.fn() },
     fetch: vi.fn().mockResolvedValue(new Response("{}", { status: responseStatus })),
   };
   await clipSelection(deps, { menuItemId: CLIP_MENU_ITEM_ID, frameId: 0 }, { id: 1, url: "https://a.b/" });
@@ -67,6 +68,18 @@ describe("handleNotificationClick", () => {
 
     expect(deps.tabs.create).not.toHaveBeenCalled();
     expect(deps.notifications.clear).not.toHaveBeenCalled();
+  });
+});
+
+describe("describeFailureReason", () => {
+  test.each([
+    [FailureReason.Unreachable, "Clippy could not be reached."],
+    [FailureReason.Unauthenticated, "You are not logged in to Clippy."],
+    [FailureReason.TooLong, "The selection is too long to clip."],
+    [FailureReason.Blank, "There is no text to clip."],
+    [FailureReason.Failed, "The clip could not be saved."],
+  ])("describes %s without asking for a click", (reason, text) => {
+    expect(describeFailureReason(reason)).toBe(text);
   });
 });
 

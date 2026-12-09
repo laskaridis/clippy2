@@ -15,7 +15,12 @@ function buildChromeGlobalStub() {
         create: vi.fn(),
       },
       scripting: { executeScript: vi.fn().mockResolvedValue([{ result: "selected text" }]) },
-      action: { setBadgeText: vi.fn().mockResolvedValue(undefined), setBadgeBackgroundColor: vi.fn() },
+      action: {
+        setBadgeText: vi.fn().mockResolvedValue(undefined),
+        setBadgeBackgroundColor: vi.fn(),
+        getBadgeText: vi.fn().mockResolvedValue(""),
+      },
+      storage: { session: { set: vi.fn().mockResolvedValue(undefined), remove: vi.fn().mockResolvedValue(undefined) } },
       notifications: {
         onClicked: captureListener("notificationClicked"),
         create: vi.fn().mockResolvedValue(""),
@@ -66,6 +71,14 @@ describe("clippy.js service worker", () => {
     expect(stub.chrome.notifications.create).toHaveBeenCalledOnce();
   });
 
+  test("remembers a failure in session storage, so the side panel can show it", async () => {
+    fetch.mockResolvedValue(new Response("{}", { status: 500 }));
+
+    await stub.listeners.clicked({ menuItemId: CLIP_MENU_ITEM_ID, frameId: 0 }, { id: 1, url: "https://a.b/" });
+
+    expect(stub.chrome.storage.session.set).toHaveBeenCalledWith({ lastClipFailure: "failed" });
+  });
+
   test("listens for notification clicks as soon as the worker starts, and opens tabs through chrome.tabs", async () => {
     await stub.listeners.notificationClicked("clippy-unauthenticated-1");
 
@@ -84,5 +97,6 @@ describe("lib modules", () => {
     await expect(import("../lib/badge.js")).resolves.toBeDefined();
     await expect(import("../lib/notify.js")).resolves.toBeDefined();
     await expect(import("../lib/session.js")).resolves.toBeDefined();
+    await expect(import("../lib/last-failure.js")).resolves.toBeDefined();
   });
 });
