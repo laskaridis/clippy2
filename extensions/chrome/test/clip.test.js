@@ -49,6 +49,28 @@ describe("clipSelection", () => {
       );
     });
 
+    test("injects a function that returns the page's selection as text", async () => {
+      const deps = buildChromeStub();
+      vi.stubGlobal("getSelection", () => ({ toString: () => "page selection" }));
+
+      await clipSelection(deps, buildClickInfo(), TAB);
+
+      const [{ func }] = deps.scripting.executeScript.mock.calls[0];
+      const selection = func();
+      vi.unstubAllGlobals();
+      expect(selection).toBe("page selection");
+    });
+
+    test("reads the selection from the top frame when the click names no frame", async () => {
+      const deps = buildChromeStub();
+
+      await clipSelection(deps, buildClickInfo({ frameId: undefined }), TAB);
+
+      expect(deps.scripting.executeScript).toHaveBeenCalledWith(
+        expect.objectContaining({ target: { tabId: 7, frameIds: [0] } }),
+      );
+    });
+
     test("keeps line breaks and surrounding whitespace of the page selection", async () => {
       const deps = buildChromeStub({ pageSelection: "  first line\nsecond line\n" });
 

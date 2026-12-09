@@ -63,6 +63,12 @@ describe("clippy.js service worker", () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
+  test("ignores menu clicks that come with no tab", async () => {
+    await stub.listeners.clicked({ menuItemId: CLIP_MENU_ITEM_ID, frameId: 0 }, undefined);
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   test("passes chrome.notifications to clipping, so failures are notified", async () => {
     fetch.mockResolvedValue(new Response("{}", { status: 500 }));
 
