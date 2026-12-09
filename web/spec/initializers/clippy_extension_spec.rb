@@ -5,16 +5,16 @@ RSpec.describe ClippyExtension do
     it "is the chrome-extension origin of the configured extension ID" do
       env = { "CLIPPY_EXTENSION_ID" => "abcdefghijklmnopabcdefghijklmnop" }
 
-      expect(ClippyExtension.allowed_origin(env)).to eq("chrome-extension://abcdefghijklmnopabcdefghijklmnop")
+      expect(described_class.allowed_origin(env)).to eq("chrome-extension://abcdefghijklmnopabcdefghijklmnop")
     end
 
     it "raises a clear error when CLIPPY_EXTENSION_ID is missing" do
-      expect { ClippyExtension.allowed_origin({}) }
+      expect { described_class.allowed_origin({}) }
         .to raise_error(ClippyExtension::MissingExtensionIdError, /CLIPPY_EXTENSION_ID/)
     end
 
     it "raises a clear error when CLIPPY_EXTENSION_ID is blank" do
-      expect { ClippyExtension.allowed_origin({ "CLIPPY_EXTENSION_ID" => " " }) }
+      expect { described_class.allowed_origin({ "CLIPPY_EXTENSION_ID" => " " }) }
         .to raise_error(ClippyExtension::MissingExtensionIdError, /CLIPPY_EXTENSION_ID/)
     end
   end

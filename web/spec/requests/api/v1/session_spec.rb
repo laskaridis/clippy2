@@ -1,7 +1,8 @@
 require "rails_helper"
 
 RSpec.describe "GET /api/v1/session", type: :request do
-  let!(:user) { User.create!(email_address: "me@example.com", password: "password") }
+  before { User.create!(email_address: "me@example.com", password: "password") }
+
   let(:extension_origin) { "chrome-extension://#{ENV.fetch("CLIPPY_EXTENSION_ID")}" }
 
   def log_in
@@ -18,14 +19,24 @@ RSpec.describe "GET /api/v1/session", type: :request do
     response.parsed_body
   end
 
+  shared_examples "an unauthenticated JSON response" do
+    it("responds with 401, not a redirect") { expect(response).to have_http_status(:unauthorized) }
+    it("explains why in JSON") { expect(json).to eq("error" => "unauthenticated") }
+  end
+
+  shared_examples "a forbidden origin JSON response" do
+    it("responds with 403, not a redirect") { expect(response).to have_http_status(:forbidden) }
+    it("explains why in JSON") { expect(json).to eq("error" => "forbidden_origin") }
+  end
+
   context "with a valid session and the extension's Origin" do
     before { log_in }
 
-    it "returns 204 with an empty body" do
-      check_session
+    context "when checked" do
+      before { check_session }
 
-      expect(response).to have_http_status(:no_content)
-      expect(response.body).to be_empty
+      it("responds with 204") { expect(response).to have_http_status(:no_content) }
+      it("returns an empty body") { expect(response.body).to be_empty }
     end
 
     context "when forgery protection is enabled" do
@@ -48,23 +59,20 @@ RSpec.describe "GET /api/v1/session", type: :request do
     end
   end
 
-  context "without a valid session" do
-    it "returns 401 JSON, not a redirect, when there is no session cookie" do
-      check_session
+  context "without a session cookie" do
+    before { check_session }
 
-      expect(response).to have_http_status(:unauthorized)
-      expect(json).to eq("error" => "unauthenticated")
-    end
+    it_behaves_like "an unauthenticated JSON response"
+  end
 
-    it "returns 401 JSON after logging out" do
+  context "when logged out" do
+    before do
       log_in
       delete session_path
-
       check_session
-
-      expect(response).to have_http_status(:unauthorized)
-      expect(json).to eq("error" => "unauthenticated")
     end
+
+    it_behaves_like "an unauthenticated JSON response"
   end
 
   # Chrome sends no Origin on a GET from the extension, because host_permissions bypass CORS.
@@ -77,15 +85,14 @@ RSpec.describe "GET /api/v1/session", type: :request do
       expect(response).to have_http_status(:no_content)
     end
 
-    it "returns 401 JSON, not a redirect, without a session" do
-      check_session(origin: nil)
+    context "without a session" do
+      before { check_session(origin: nil) }
 
-      expect(response).to have_http_status(:unauthorized)
-      expect(json).to eq("error" => "unauthenticated")
+      it_behaves_like "an unauthenticated JSON response"
     end
   end
 
-  context "from an origin other than the extension" do
+  context "with an Origin other than the extension's" do
     before { log_in }
 
     [
@@ -96,21 +103,21 @@ RSpec.describe "GET /api/v1/session", type: :request do
       "chrome-extension://#{ENV.fetch("CLIPPY_EXTENSION_ID")}.evil.example",
       "null"
     ].each do |origin|
-      it "returns 403 JSON, not a redirect, for Origin #{origin.inspect}" do
-        check_session(origin:)
+      context "with Origin #{origin.inspect}" do
+        before { check_session(origin:) }
 
-        expect(response).to have_http_status(:forbidden)
-        expect(json).to eq("error" => "forbidden_origin")
+        it_behaves_like "a forbidden origin JSON response"
       end
     end
 
-    it "checks the Origin before the session" do
-      delete session_path
+    # The Origin is checked before the session.
+    context "without a session either" do
+      before do
+        delete session_path
+        check_session(origin: "https://evil.example")
+      end
 
-      check_session(origin: "https://evil.example")
-
-      expect(response).to have_http_status(:forbidden)
-      expect(json).to eq("error" => "forbidden_origin")
+      it_behaves_like "a forbidden origin JSON response"
     end
   end
 end

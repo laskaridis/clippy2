@@ -37,19 +37,17 @@ RSpec.describe Clipping, type: :model do
   end
 
   describe "URL" do
-    it "accepts http and https" do
-      expect(build_clipping(url: "http://example.com/")).to be_valid
-      expect(build_clipping(url: "https://example.com/")).to be_valid
-    end
-
-    %w[ ftp://example.com/file javascript:alert(1) file:///etc/passwd chrome://settings ].each do |url|
-      it "rejects the non-http(s) URL #{url}" do
-        expect(error_codes(build_clipping(url:), :url)).to include(:invalid)
+    %w[ http https ].each do |scheme|
+      it "accepts #{scheme}" do
+        expect(build_clipping(url: "#{scheme}://example.com/")).to be_valid
       end
     end
 
-    [ "http://exa mple.com", "https://", "http:/path-only", "not a url" ].each do |url|
-      it "rejects the malformed or hostless URL #{url.inspect}" do
+    [
+      "ftp://example.com/file", "javascript:alert(1)", "file:///etc/passwd", "chrome://settings",
+      "http://exa mple.com", "https://", "http:/path-only", "not a url"
+    ].each do |url|
+      it "rejects the non-http(s), malformed or hostless URL #{url.inspect}" do
         expect(error_codes(build_clipping(url:), :url)).to include(:invalid)
       end
     end
@@ -82,8 +80,11 @@ RSpec.describe Clipping, type: :model do
       expect(error_codes(build_clipping(text: " #{"a" * 50_001} "), :text)).to eq([ :too_long ])
     end
 
-    it "counts multibyte characters as single characters" do
+    it "accepts 50,000 multibyte characters" do
       expect(build_clipping(text: "é" * 50_000)).to be_valid
+    end
+
+    it "rejects 50,001 multibyte characters as too long" do
       expect(error_codes(build_clipping(text: "é" * 50_001), :text)).to eq([ :too_long ])
     end
 

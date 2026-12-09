@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Logging in and out", type: :system do
+RSpec.describe "Logging in and out", :aggregate_failures, type: :system do
   before { User.create!(email_address: "me@example.com", password: "password") }
 
   def log_in(email_address: "me@example.com", password: "password")
@@ -21,10 +21,7 @@ RSpec.describe "Logging in and out", type: :system do
     log_in
 
     expect(page).to have_current_path(root_path)
-    within("header") do
-      expect(page).to have_text("me@example.com")
-      expect(page).to have_button("Log out")
-    end
+    within("header") { expect(page).to have_text("me@example.com").and have_button("Log out") }
   end
 
   it "accepts the email in any case and with surrounding whitespace" do

@@ -19,40 +19,54 @@ RSpec.describe "Deleting a clipping", type: :request do
   context "when logged in" do
     before { log_in }
 
-    it "permanently removes my clipping" do
-      clipping = create_clipping
+    context "when deleting my clipping" do
+      let!(:clipping) { create_clipping }
 
-      expect { delete_clipping(clipping.id) }.to change(Clipping, :count).by(-1)
-      expect(Clipping.exists?(clipping.id)).to be(false)
-      expect(response).to redirect_to(root_path)
-      expect(response).to have_http_status(:see_other)
+      before { delete_clipping(clipping.id) }
+
+      it("permanently removes it") { expect(Clipping.exists?(clipping.id)).to be(false) }
+      it("redirects to /") { expect(response).to redirect_to(root_path) }
+      it("redirects with 303 See Other") { expect(response).to have_http_status(:see_other) }
     end
 
-    it "removes the card in place when other clippings remain" do
-      create_clipping
-      clipping = create_clipping
+    context "when deleting with a Turbo Stream request and other clippings remain" do
+      let!(:clipping) { create_clipping }
 
-      delete clipping_path(clipping), as: :turbo_stream
+      before do
+        create_clipping
+        delete clipping_path(clipping), as: :turbo_stream
+      end
 
-      expect(response.media_type).to eq(Mime[:turbo_stream].to_s)
-      expect(response.body).to include(%(<turbo-stream action="remove" target="clipping_#{clipping.id}">))
-      expect(response.body).not_to include("empty_state")
+      it("responds with a Turbo Stream") { expect(response.media_type).to eq(Mime[:turbo_stream].to_s) }
+
+      it "removes the card in place" do
+        expect(response.body).to include(%(<turbo-stream action="remove" target="clipping_#{clipping.id}">))
+      end
+
+      it("does not show the empty state") { expect(response.body).not_to include("empty_state") }
     end
 
-    it "replaces the list with the empty state when the last clipping is deleted" do
-      clipping = create_clipping
+    context "when deleting the last clipping with a Turbo Stream request" do
+      let!(:clipping) { create_clipping }
 
-      delete clipping_path(clipping), as: :turbo_stream
+      before { delete clipping_path(clipping), as: :turbo_stream }
 
-      expect(response.body).to include(%(<turbo-stream action="remove" target="clipping_#{clipping.id}">))
-      expect(response.body).to match(/<turbo-stream action="replace" target="clippings">.*id="empty_state"/m)
+      it "removes the card in place" do
+        expect(response.body).to include(%(<turbo-stream action="remove" target="clipping_#{clipping.id}">))
+      end
+
+      it "replaces the list with the empty state" do
+        expect(response.body).to match(/<turbo-stream action="replace" target="clippings">.*id="empty_state"/m)
+      end
     end
 
-    it "returns not found for another user's clipping and keeps it" do
-      theirs = create_clipping(user: someone_else)
+    context "when deleting another user's clipping" do
+      let!(:theirs) { create_clipping(user: someone_else) }
 
-      expect { delete_clipping(theirs.id) }.not_to change(Clipping, :count)
-      expect(response).to have_http_status(:not_found)
+      before { delete_clipping(theirs.id) }
+
+      it("returns not found") { expect(response).to have_http_status(:not_found) }
+      it("keeps it") { expect(Clipping.exists?(theirs.id)).to be(true) }
     end
 
     it "returns not found for a clipping that does not exist" do
@@ -71,11 +85,13 @@ RSpec.describe "Deleting a clipping", type: :request do
     end
   end
 
-  it "redirects to login and keeps the clipping when logged out" do
-    clipping = create_clipping
+  context "when logged out" do
+    let!(:clipping) { create_clipping }
 
-    expect { delete_clipping(clipping.id) }.not_to change(Clipping, :count)
-    expect(response).to redirect_to(new_session_path)
+    before { delete_clipping(clipping.id) }
+
+    it("redirects to login") { expect(response).to redirect_to(new_session_path) }
+    it("keeps the clipping") { expect(Clipping.exists?(clipping.id)).to be(true) }
   end
 
   describe "CSRF protection" do
@@ -87,12 +103,16 @@ RSpec.describe "Deleting a clipping", type: :request do
       ActionController::Base.allow_forgery_protection = false
     end
 
-    it "rejects a delete without an authenticity token and keeps the clipping" do
-      log_in
-      clipping = create_clipping
+    context "with a delete without an authenticity token" do
+      let!(:clipping) { create_clipping }
 
-      expect { with_forgery_protection { delete_clipping(clipping.id) } }.not_to change(Clipping, :count)
-      expect(response).to have_http_status(:unprocessable_content)
+      before do
+        log_in
+        with_forgery_protection { delete_clipping(clipping.id) }
+      end
+
+      it("rejects it") { expect(response).to have_http_status(:unprocessable_content) }
+      it("keeps the clipping") { expect(Clipping.exists?(clipping.id)).to be(true) }
     end
   end
 end
