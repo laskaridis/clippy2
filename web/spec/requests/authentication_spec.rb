@@ -41,6 +41,19 @@ RSpec.describe "Authentication", type: :request do
       it("does not start a session") { expect(Session.count).to eq(0) }
       it("does not set a session cookie") { expect(session_cookie_header).to be_nil }
     end
+
+    context "with more than 10 attempts within 3 minutes" do
+      # The test environment caches nothing, so the rate limit's counter is stubbed past its limit.
+      before do
+        allow(SessionsController.cache_store).to receive(:increment).and_return(11)
+        log_in
+      end
+
+      it("does not start a session") { expect(Session.count).to eq(0) }
+
+      it("sends the user back to the login page") { expect(response).to redirect_to(new_session_path) }
+      it("tells the user to try again later") { expect(flash[:alert]).to eq("Try again later.") }
+    end
   end
 
   describe "logging out" do
