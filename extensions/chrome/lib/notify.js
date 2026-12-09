@@ -13,6 +13,7 @@ export const FailureReason = Object.freeze({
   Failed: "failed",
 });
 
+/** @type {Readonly<Record<FailureReason, string>>} */
 const FAILURE_DESCRIPTIONS = Object.freeze({
   [FailureReason.Unreachable]: "Clippy could not be reached.",
   [FailureReason.Unauthenticated]: "You are not logged in to Clippy.",

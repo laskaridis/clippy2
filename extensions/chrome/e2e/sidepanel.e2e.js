@@ -57,6 +57,8 @@ test("clicking Close closes the panel", async ({ context, serviceWorker }) => {
   const panel = await openPanel(context, serviceWorker);
 
   await Promise.all([panel.waitForEvent("close"), panel.getByRole("button", { name: "Close" }).click()]);
+
+  expect(panel.isClosed()).toBe(true);
 });
 
 test.describe("logged out", () => {

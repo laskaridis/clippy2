@@ -161,11 +161,19 @@ describe("clipSelection", () => {
       // A plain function, because vi.fn observes returned promises and would hide an unhandled rejection.
       deps.action.setBadgeText = () => Promise.reject(new Error("No tab with id: 7"));
       deps.action.getBadgeText = () => Promise.reject(new Error("No tab with id: 7"));
+      const unhandledRejection = vi.fn();
+      process.on("unhandledRejection", unhandledRejection);
 
-      vi.advanceTimersByTime(BADGE_CLEAR_DELAY_MS);
-      // Give Node a real turn so an unhandled rejection would be reported against this test.
-      vi.useRealTimers();
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      try {
+        vi.advanceTimersByTime(BADGE_CLEAR_DELAY_MS);
+        // Give Node a real turn so an unhandled rejection is reported before checking.
+        vi.useRealTimers();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      } finally {
+        process.off("unhandledRejection", unhandledRejection);
+      }
+
+      expect(unhandledRejection).not.toHaveBeenCalled();
     });
 
     test("forgets the last clip failure after saving", async () => {
@@ -197,17 +205,30 @@ describe("clipSelection", () => {
 
     // [label, status, body, reason, message]
     const FAILURES = [
-      ["401 unauthenticated", 401, JSON.stringify({ error: "unauthenticated" }), "unauthenticated",
-        NOT_LOGGED_IN],
+      ["401 unauthenticated", 401, JSON.stringify({ error: "unauthenticated" }), "unauthenticated", NOT_LOGGED_IN],
       ["401 with a non-JSON body", 401, "<html>Login</html>", "unauthenticated", NOT_LOGGED_IN],
-      ["422 text too_long", 422, validationErrors({ text: [{ error: "too_long", count: 50000 }] }), "too_long",
-        TOO_LONG],
-      ["422 text too_long with a url error", 422,
+      [
+        "422 text too_long",
+        422,
+        validationErrors({ text: [{ error: "too_long", count: 50000 }] }),
+        "too_long",
+        TOO_LONG,
+      ],
+      [
+        "422 text too_long with a url error",
+        422,
         validationErrors({ text: [{ error: "too_long", count: 50000 }], url: [{ error: "invalid" }] }),
-        "too_long", TOO_LONG],
+        "too_long",
+        TOO_LONG,
+      ],
       ["422 text blank", 422, validationErrors({ text: [{ error: "blank" }] }), "blank", BLANK],
-      ["422 text blank with a url error", 422,
-        validationErrors({ url: [{ error: "blank" }], text: [{ error: "blank" }] }), "blank", BLANK],
+      [
+        "422 text blank with a url error",
+        422,
+        validationErrors({ url: [{ error: "blank" }], text: [{ error: "blank" }] }),
+        "blank",
+        BLANK,
+      ],
       ["403 forbidden origin", 403, JSON.stringify({ error: "forbidden_origin" }), "failed", NOT_SAVED],
       ["400 bad request", 400, JSON.stringify({ error: "bad_request" }), "failed", NOT_SAVED],
       ["404", 404, "Not Found", "failed", NOT_SAVED],
@@ -222,9 +243,9 @@ describe("clipSelection", () => {
       ["422 JSON null", 422, "null", "failed", NOT_SAVED],
       ["422 text errors not an array", 422, validationErrors({ text: "too_long" }), "failed", NOT_SAVED],
       ["422 text error entries not objects", 422, validationErrors({ text: ["too_long", null] }), "failed", NOT_SAVED],
-    ];
+    ].map(([label, status, body, reason, message]) => ({ label, status, body, reason, message }));
 
-    test.each(FAILURES)("reports %s as its failure reason", async (_label, status, body, reason) => {
+    test.each(FAILURES)("reports $label as its failure reason", async ({ status, body, reason }) => {
       const deps = buildChromeStub({ responseStatus: status, responseBody: body });
 
       const outcome = await clipSelection(deps, buildClickInfo(), TAB);
@@ -232,19 +253,18 @@ describe("clipSelection", () => {
       expect(outcome).toEqual({ saved: false, reason });
     });
 
-    test.each(FAILURES)("notifies once about %s", async (_label, status, body, reason, message) => {
+    test.each(FAILURES)("notifies once about $label", async ({ status, body, reason, message }) => {
       const deps = buildChromeStub({ responseStatus: status, responseBody: body });
 
       await clipSelection(deps, buildClickInfo(), TAB);
 
-      expect(deps.notifications.create).toHaveBeenCalledOnce();
-      expect(deps.notifications.create).toHaveBeenCalledWith(
+      expect(deps.notifications.create).toHaveBeenCalledExactlyOnceWith(
         expect.stringMatching(new RegExp(`^clippy-${reason}-.+`)),
         { type: "basic", title: "Clippy", iconUrl: "icons/icon-128.png", message },
       );
     });
 
-    test.each(FAILURES)("remembers %s as the last clip failure", async (_label, status, body, reason) => {
+    test.each(FAILURES)("remembers $label as the last clip failure", async ({ status, body, reason }) => {
       const deps = buildChromeStub({ responseStatus: status, responseBody: body });
 
       await clipSelection(deps, buildClickInfo(), TAB);
@@ -293,8 +313,7 @@ describe("clipSelection", () => {
       const outcome = await clipSelection(deps, buildClickInfo(), TAB);
 
       expect(outcome).toEqual({ saved: false, reason: "unreachable" });
-      expect(deps.notifications.create).toHaveBeenCalledOnce();
-      expect(deps.notifications.create).toHaveBeenCalledWith(
+      expect(deps.notifications.create).toHaveBeenCalledExactlyOnceWith(
         expect.stringMatching(/^clippy-unreachable-.+/),
         expect.objectContaining({ message: UNREACHABLE }),
       );

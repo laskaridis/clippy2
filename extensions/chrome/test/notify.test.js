@@ -30,8 +30,7 @@ describe("handleNotificationClick", () => {
 
     await handleNotificationClick(deps, notificationId);
 
-    expect(deps.tabs.create).toHaveBeenCalledOnce();
-    expect(deps.tabs.create).toHaveBeenCalledWith({ url: LOGIN_URL });
+    expect(deps.tabs.create).toHaveBeenCalledExactlyOnceWith({ url: LOGIN_URL });
     expect(deps.notifications.clear).toHaveBeenCalledWith(notificationId);
   });
 

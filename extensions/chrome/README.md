@@ -55,6 +55,9 @@ pnpm install --frozen-lockfile
 pnpm test
 ```
 
+To run every check CI runs (lint, formatting, type check, dependency audit and unit tests), run `make chrome:check`
+from the repository root.
+
 ### End-to-end tests
 
 `e2e/` drives Chromium with the real extension against the real web app, using Playwright. Playwright starts the web
