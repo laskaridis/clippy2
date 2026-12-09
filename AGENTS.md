@@ -17,3 +17,7 @@
   * General purpose env variables for tooling go to `HOME/.env` and `HOME/.envrc`
     and are managed by `direnv`.
 
+## Commands
+
+- Use `make web:check` to run all pre-commit checks for `web/`.
+

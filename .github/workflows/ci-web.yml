@@ -2,9 +2,9 @@ name: CI web
 
 on:
   push:
-    paths: ["web/**", ".github/workflows/ci-web.yml", ".tool-versions"]
+    paths: ["web/**", ".github/workflows/ci-web.yml", ".tool-versions", "Makefile"]
   pull_request:
-    paths: ["web/**", ".github/workflows/ci-web.yml", ".tool-versions"]
+    paths: ["web/**", ".github/workflows/ci-web.yml", ".tool-versions", "Makefile"]
 
 jobs:
   test:
@@ -35,9 +35,7 @@ jobs:
           ruby-version: "3.4"
           bundler-cache: true
           working-directory: web
-      - run: bin/rubocop
-      - run: bundle exec reek app lib config spec
-      - run: bin/brakeman --no-pager
       - run: bin/rails db:create db:schema:load
       - run: bin/rails tailwindcss:build
-      - run: bundle exec rspec
+      - run: make web:check
+        working-directory: .
