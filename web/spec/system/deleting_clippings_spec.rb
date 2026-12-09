@@ -7,12 +7,16 @@ RSpec.describe "Deleting clippings", :aggregate_failures, type: :system do
 
   # A full page reload discards window state, so a marker that survives a delete proves the update happened in place.
   def log_in_and_mark_window
+    log_in
+    page.execute_script("window.pageMarker = true")
+  end
+
+  def log_in
     visit new_session_path
     fill_in "Email", with: "me@example.com"
     fill_in "Password", with: "password"
     click_button "Log in"
     expect(page).to have_button("Log out")
-    page.execute_script("window.pageMarker = true")
   end
 
   def create_clipping(text, clipped_at: Time.current)

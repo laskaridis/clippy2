@@ -3,13 +3,13 @@ require "rails_helper"
 RSpec.describe Clipping, type: :model do
   let(:user) { User.create!(email_address: "me@example.com", password: "password") }
 
-  def build_clipping(text: "Some text", url: "https://www.example.com/a/b", title: "A page", **attributes)
-    user.clippings.build(text:, url:, title:, **attributes)
+  def build_clipping(**attributes)
+    user.clippings.build({ text: "Some text", url: "https://www.example.com/a/b", title: "A page" }.merge(attributes))
   end
 
-  def error_codes(clipping, attribute)
-    clipping.validate
-    clipping.errors.details[attribute].pluck(:error)
+  # The validation error codes on the attribute of a clipping built with the given attributes.
+  def error_codes(attribute, **attributes)
+    build_clipping(**attributes).tap(&:validate).errors.details[attribute].pluck(:error)
   end
 
   it { is_expected.to belong_to(:user) }
@@ -48,28 +48,28 @@ RSpec.describe Clipping, type: :model do
       "http://exa mple.com", "https://", "http:/path-only", "not a url"
     ].each do |url|
       it "rejects the non-http(s), malformed or hostless URL #{url.inspect}" do
-        expect(error_codes(build_clipping(url:), :url)).to include(:invalid)
+        expect(error_codes(:url, url:)).to include(:invalid)
       end
     end
 
     it "rejects a blank URL" do
-      expect(error_codes(build_clipping(url: ""), :url)).to include(:blank)
+      expect(error_codes(:url, url: "")).to include(:blank)
     end
 
     it "rejects a missing URL" do
-      expect(error_codes(build_clipping(url: nil), :url)).to include(:blank)
+      expect(error_codes(:url, url: nil)).to include(:blank)
     end
   end
 
   describe "text" do
     [ "", "   ", "\t\t", "\n\r\n", " \t\n " ].each do |text|
       it "rejects the whitespace-only text #{text.inspect} as blank" do
-        expect(error_codes(build_clipping(text:), :text)).to eq([ :blank ])
+        expect(error_codes(:text, text:)).to eq([ :blank ])
       end
     end
 
     it "rejects missing text as blank" do
-      expect(error_codes(build_clipping(text: nil), :text)).to eq([ :blank ])
+      expect(error_codes(:text, text: nil)).to eq([ :blank ])
     end
 
     it "accepts exactly 50,000 characters after trimming surrounding whitespace" do
@@ -77,7 +77,7 @@ RSpec.describe Clipping, type: :model do
     end
 
     it "rejects 50,001 characters after trimming as too long" do
-      expect(error_codes(build_clipping(text: " #{"a" * 50_001} "), :text)).to eq([ :too_long ])
+      expect(error_codes(:text, text: " #{"a" * 50_001} ")).to eq([ :too_long ])
     end
 
     it "accepts 50,000 multibyte characters" do
@@ -85,7 +85,7 @@ RSpec.describe Clipping, type: :model do
     end
 
     it "rejects 50,001 multibyte characters as too long" do
-      expect(error_codes(build_clipping(text: "é" * 50_001), :text)).to eq([ :too_long ])
+      expect(error_codes(:text, text: "é" * 50_001)).to eq([ :too_long ])
     end
 
     it "is stored as given, untrimmed and with line breaks unchanged" do

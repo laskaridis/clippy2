@@ -7,8 +7,9 @@ class Api::V1::BaseController < ApplicationController
   private
     # Chrome sends no Origin on the extension's GET requests, so safe requests may omit it but not send a foreign one.
     def require_extension_origin
-      return if request.origin == Rails.configuration.x.clippy_extension_origin
-      return if request.origin.nil? && (request.get? || request.head?)
+      origin = request.origin
+      return if origin == Rails.configuration.x.clippy_extension_origin
+      return if origin.nil? && (request.get? || request.head?)
 
       render json: { error: "forbidden_origin" }, status: :forbidden
     end

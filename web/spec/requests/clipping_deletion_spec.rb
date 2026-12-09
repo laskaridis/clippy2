@@ -95,21 +95,17 @@ RSpec.describe "Deleting a clipping", type: :request do
   end
 
   describe "CSRF protection" do
-    # Logging in needs no token, so forgery protection is switched on only around the delete.
-    def with_forgery_protection
-      ActionController::Base.allow_forgery_protection = true
-      yield
-    ensure
-      ActionController::Base.allow_forgery_protection = false
-    end
-
     context "with a delete without an authenticity token" do
       let!(:clipping) { create_clipping }
 
+      # Logging in needs no token, so forgery protection is switched on only for the delete.
       before do
         log_in
-        with_forgery_protection { delete_clipping(clipping.id) }
+        ActionController::Base.allow_forgery_protection = true
+        delete_clipping(clipping.id)
       end
+
+      after { ActionController::Base.allow_forgery_protection = false }
 
       it("rejects it") { expect(response).to have_http_status(:unprocessable_content) }
       it("keeps the clipping") { expect(Clipping.exists?(clipping.id)).to be(true) }
