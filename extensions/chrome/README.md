@@ -3,6 +3,9 @@
 Adds a "Clip to Clippy" context-menu item that saves the selected text to the Clippy web app, using the web app's
 session cookie (see [extension security ADR](../../docs/adrs/2026-11-06-extension-security.md)).
 
+Clicking the toolbar icon opens a side panel. Logged out, it shows a "Log in" button that opens the web app's login
+page in a new tab. Logged in, it shows nothing yet. The panel checks again whenever the user returns to it.
+
 ## Extension ID
 
 The ID is pinned by the public `key` in `manifest.json`:
@@ -61,12 +64,15 @@ pnpm test:e2e
 
 The native context menu and notification clicks cannot be automated, so the tests load a copy of the extension with a
 blank `e2e.html` page and call the extension's own `clipSelection` and `handleNotificationClick` there, with the real
-Chrome APIs. Test pages are served by Playwright, so the web app needs no test-only routes.
+Chrome APIs. The real side panel cannot be opened either, so the tests open `sidepanel.html` in a tab. Test pages are
+served by Playwright, so the web app needs no test-only routes.
 
 ## Manual end-to-end checklist
 
 `pnpm test:e2e` automates checks 1, 4, 6, 8, 9, 10, 13, 14, 15 and 18, and partly 16 (the click handler, not a real
-click), 17 (the message, not the absence of a retry) and 19 (the message, not the menu). The rest are manual only.
+click), 17 (the message, not the absence of a retry), 19 (the message, not the menu), 20 (the panel settings, not a
+real click), 21 (the Close button closing its page, not the real panel) and 22 (each step, in a tab instead of the real
+panel). The rest are manual only.
 
 Run in Chrome with the extension loaded and the web app running. Inspect requests in the service worker DevTools
 (`chrome://extensions` > Clippy > "service worker"). Fill in Result (pass or fail) and Notes.
@@ -99,3 +105,6 @@ Tester:
 | 17 | Server stopped, clip. "Could not be reached" is shown. After a restart no clipping appears (no retry). | | |
 | 18 | Clip a selection over 50,000 characters. "The selection is too long to clip" is shown and nothing is saved. | | |
 | 19 | Clip a whitespace-only selection (e.g. only line breaks). "No text to clip" is shown. Note it if no menu. | | |
+| 20 | Click the Clippy toolbar icon. The side panel opens next to the page. | | |
+| 21 | Click X at the top right of the side panel. It closes. Clicking the icon again reopens it. | | |
+| 22 | Logged out, open the panel, click "Log in", log in in the new tab, click back into the panel. No button. | | |

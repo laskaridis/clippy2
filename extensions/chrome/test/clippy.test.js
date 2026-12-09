@@ -22,6 +22,7 @@ function buildChromeGlobalStub() {
         clear: vi.fn().mockResolvedValue(true),
       },
       tabs: { create: vi.fn().mockResolvedValue({}) },
+      sidePanel: { setPanelBehavior: vi.fn().mockResolvedValue(undefined) },
     },
   };
 }
@@ -38,6 +39,10 @@ describe("clippy.js service worker", () => {
   });
 
   afterEach(() => vi.unstubAllGlobals());
+
+  test("opens the side panel when the toolbar icon is clicked", () => {
+    expect(stub.chrome.sidePanel.setPanelBehavior).toHaveBeenCalledWith({ openPanelOnActionClick: true });
+  });
 
   test("registers the menu item when the extension is installed or updated", async () => {
     expect(stub.chrome.contextMenus.create).not.toHaveBeenCalled();
@@ -78,5 +83,6 @@ describe("lib modules", () => {
     await expect(import("../lib/menu.js")).resolves.toBeDefined();
     await expect(import("../lib/badge.js")).resolves.toBeDefined();
     await expect(import("../lib/notify.js")).resolves.toBeDefined();
+    await expect(import("../lib/session.js")).resolves.toBeDefined();
   });
 });

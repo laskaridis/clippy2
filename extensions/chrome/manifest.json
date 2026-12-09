@@ -4,11 +4,14 @@
   "version": "0.1.0",
   "description": "Clip selected text to Clippy.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtnYFlWgUU2qMoII5/wn7YnvYj6AoeAeP0HFD+NuUvDMAgkaH3kngnsB+r5++hpJWYtYewRypnGviNKTdXY8hwUZ5n7amJQURcBV6hVpwpB2f7hOVpWiH6+yRZPoZn2Hg0bH7vMNMHnZU7k5btB+N1pbTjjWnfpb2WoordHiTaAEGBVY1/r99w9i/IjuQvvZalmwgDP2kVGJUoYSmyp5D+oKu+WnxCaWpf38RX7rGnQJ+MS2sZ0VdQqX2GUXezUrD/5kboJPKlMkLwXTjlffeBCHyCwWXRjXYB85rzKvpOqAHKVY6HKOhvSyCiFA2/kqeN4gUC6UNMxV3byMXzLNXiQIDAQAB",
-  "permissions": ["contextMenus", "scripting", "activeTab", "notifications"],
+  "permissions": ["contextMenus", "scripting", "activeTab", "notifications", "sidePanel"],
   "host_permissions": ["http://localhost:3000/*"],
   "background": {
     "service_worker": "clippy.js",
     "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
   },
   "action": {
     "default_icon": {

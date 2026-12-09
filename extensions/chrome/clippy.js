@@ -4,6 +4,8 @@ import { clipSelection } from "./lib/clip.js";
 import { registerClipMenu } from "./lib/menu.js";
 import { handleNotificationClick } from "./lib/notify.js";
 
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(console.error);
+
 chrome.runtime.onInstalled.addListener(() => registerClipMenu(chrome.contextMenus));
 
 // Registered synchronously at the top level so a click that wakes the service worker is not missed.
