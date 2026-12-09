@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "GET /api/v1/session", type: :request do
+RSpec.describe "GET /api/v1/session" do
   before { User.create!(email_address: "me@example.com", password: "password") }
 
   let(:extension_origin) { "chrome-extension://#{ENV.fetch("CLIPPY_EXTENSION_ID")}" }

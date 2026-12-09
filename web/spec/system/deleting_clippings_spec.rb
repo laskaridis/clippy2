@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Deleting clippings", :aggregate_failures, type: :system do
+RSpec.describe "Deleting clippings", :aggregate_failures do
   let(:confirmation) { "Delete this clipping? This cannot be undone." }
 
   let!(:me) { User.create!(email_address: "me@example.com", password: "password") }
