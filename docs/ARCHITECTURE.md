@@ -13,8 +13,11 @@ The application consists of a monorepo with two separate components:
 │                              service worker                     │
 │                              • context menu "Clip to Clippy"    │
 │                              • badge / notifications            │
+│                              side panel (toolbar icon)          │
+│                              • "Log in" when logged out         │
 │                                   │                             │
 │                                   │ POST /api/v1/clippings JSON │
+│                                   │ GET /api/v1/session         │
 │                                   │ + session cookie            │
 │                                   ▼                             │
 │  Web app tab ◄──── HTML (Hotwire) ── Rails app ── PostgreSQL    │
@@ -79,6 +82,7 @@ clippy2/
 ## Security
 
 - **CSRF:** HTML forms use Rails' standard authenticity tokens. Backend API endpoints validate the `Origin` against `Origin: chrome-extension://<EXTENSION_ID>`.
+  GET and HEAD may omit it, because Chrome does not send it on the extension's GET requests.
 - **Session cookies:** signed, `secure`, `httponly`, `SameSite=Lax` (generator default). Chrome treats extension requests to hosts in `host_permissions` as same-site for cookie purposes, so the cookie is sent.
 - **XSS:** clip text and titles come from arbitrary web pages and are always HTML-escaped (AC-028). Source links use `rel="noopener noreferrer"` and only `http(s)` URLs are accepted, so no `javascript:` links get through.
 - **Authorization:** every clipping query is scoped through `Current.user.clippings` (AC-027, AC-032).

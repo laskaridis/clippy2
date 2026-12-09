@@ -67,7 +67,7 @@ whitespace only, or longer than 50,000 characters after trimming, cannot be clip
 ### Browser Extension
 
 The Clippy Chrome extension, the channel used to clip. It has no login of its own and relies on the user's
-[session](#session).
+[session](#session). Its side panel, opened from the toolbar icon, offers to log in when the user is logged out.
 
 ### Web App
 
@@ -75,7 +75,8 @@ The Clippy website used to register, log in and out, and view or delete clipping
 
 ### Web API
 
-The Clippy API that the Browser Extension uses to create clippings. It accepts clips only from the Clippy extension.
+The Clippy API that the Browser Extension uses to create clippings and to check whether the user is logged in. It
+accepts clips only from the Clippy extension.
 
 ## Open terminology questions
 

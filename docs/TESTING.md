@@ -11,5 +11,6 @@
 - Use Playwright for end-to-end testing (`pnpm test:e2e`, tests in `e2e/*.e2e.js`). They drive Chromium with the
   real extension against the real web app. See
   [extensions/chrome/README.md](../extensions/chrome/README.md#end-to-end-tests).
-- Check what cannot be automated (the native context menu, real notification clicks) manually with the checklist
+- Check what cannot be automated (the native context menu, real notification clicks, the real side panel opening and
+  closing) manually with the checklist
   in [extensions/chrome/README.md](../extensions/chrome/README.md#manual-end-to-end-checklist).
