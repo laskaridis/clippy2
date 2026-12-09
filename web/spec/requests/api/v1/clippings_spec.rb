@@ -19,42 +19,60 @@ RSpec.describe "POST /api/v1/clippings", type: :request do
     response.parsed_body
   end
 
+  shared_examples "a rejected clip" do |status, body|
+    it("responds with #{status}, not a redirect") { expect(response).to have_http_status(status) }
+    it("explains why in JSON") { expect(json).to eq(body) }
+    it("saves nothing") { expect(Clipping.count).to eq(0) }
+  end
+
   context "with a valid session and the extension's Origin" do
     before { log_in }
 
-    it "creates the clipping for the session's user and returns it" do
-      freeze_time do
-        expect { clip }.to change { user.clippings.count }.by(1)
+    it "creates a clipping for the session's user" do
+      expect { clip }.to change { user.clippings.count }.by(1)
+    end
 
-        expect(response).to have_http_status(:created)
-        clipping = user.clippings.last
-        expect(clipping).to have_attributes(
+    context "when clipped" do
+      around { |example| freeze_time { example.run } }
+
+      before { clip }
+
+      it("responds with 201") { expect(response).to have_http_status(:created) }
+
+      it "saves the clipping with the host and the time set by the server" do
+        expect(user.clippings.last).to have_attributes(
           text: "Some text", url: "https://www.example.com/a/b", title: "A page", host: "www.example.com",
           clipped_at: Time.current
         )
-        expect(json).to eq(
-          "id" => clipping.id, "text" => "Some text", "url" => "https://www.example.com/a/b", "title" => "A page",
-          "host" => "www.example.com", "clipped_at" => Time.current.as_json
-        )
+      end
+
+      it "returns the created clipping" do
+        expect(json).to eq(valid_clipping.stringify_keys.merge(
+          "id" => user.clippings.last.id, "host" => "www.example.com", "clipped_at" => Time.current.as_json
+        ))
       end
     end
 
-    it "ignores host, clipped-at time and user sent by the client" do
-      other_user = User.create!(email_address: "other@example.com", password: "password")
+    context "when the client sends host, clipped-at time and user" do
+      let(:other_user) { User.create!(email_address: "other@example.com", password: "password") }
 
-      clip(valid_clipping.merge(host: "evil.example", clipped_at: "2001-01-01T00:00:00Z", user_id: other_user.id))
+      before do
+        clip(valid_clipping.merge(host: "evil.example", clipped_at: "2001-01-01T00:00:00Z", user_id: other_user.id))
+      end
 
-      clipping = user.clippings.last
-      expect(clipping.host).to eq("www.example.com")
-      expect(clipping.clipped_at).to be_within(1.minute).of(Time.current)
-      expect(other_user.clippings).to be_empty
+      it "ignores host and clipped-at time" do
+        expect(user.clippings.last)
+          .to have_attributes(host: "www.example.com", clipped_at: be_within(1.minute).of(Time.current))
+      end
+
+      it("ignores the user") { expect(other_user.clippings).to be_empty }
     end
 
-    it "accepts a clipping without a title" do
-      clip(valid_clipping.except(:title))
+    context "without a title" do
+      before { clip(valid_clipping.except(:title)) }
 
-      expect(response).to have_http_status(:created)
-      expect(user.clippings.last.title).to be_nil
+      it("responds with 201") { expect(response).to have_http_status(:created) }
+      it("saves the clipping without a title") { expect(user.clippings.last.title).to be_nil }
     end
 
     it "keeps line breaks in the text" do
@@ -83,31 +101,27 @@ RSpec.describe "POST /api/v1/clippings", type: :request do
         ActionController::Base.allow_forgery_protection = true
 
         expect { clip }.to change { user.clippings.count }.by(1)
-        expect(response).to have_http_status(:created)
       end
     end
   end
 
-  context "without a valid session" do
-    it "returns 401 JSON, not a redirect, when there is no session cookie" do
-      expect { clip }.not_to change(Clipping, :count)
+  context "without a session cookie" do
+    before { clip }
 
-      expect(response).to have_http_status(:unauthorized)
-      expect(json).to eq("error" => "unauthenticated")
-    end
-
-    it "returns 401 JSON after logging out" do
-      log_in
-      delete session_path
-
-      expect { clip }.not_to change(Clipping, :count)
-
-      expect(response).to have_http_status(:unauthorized)
-      expect(json).to eq("error" => "unauthenticated")
-    end
+    it_behaves_like "a rejected clip", :unauthorized, "error" => "unauthenticated"
   end
 
-  context "from an origin other than the extension" do
+  context "when logged out" do
+    before do
+      log_in
+      delete session_path
+      clip
+    end
+
+    it_behaves_like "a rejected clip", :unauthorized, "error" => "unauthenticated"
+  end
+
+  context "with an Origin other than the extension's" do
     before { log_in }
 
     [
@@ -119,11 +133,10 @@ RSpec.describe "POST /api/v1/clippings", type: :request do
       "chrome-extension://#{ENV.fetch("CLIPPY_EXTENSION_ID")}.evil.example",
       "null"
     ].each do |origin|
-      it "returns 403 JSON and saves nothing for Origin #{origin.inspect}" do
-        expect { clip(origin:) }.not_to change(Clipping, :count)
+      context "with Origin #{origin.inspect}" do
+        before { clip(origin:) }
 
-        expect(response).to have_http_status(:forbidden)
-        expect(json).to eq("error" => "forbidden_origin")
+        it_behaves_like "a rejected clip", :forbidden, "error" => "forbidden_origin"
       end
     end
 
@@ -139,39 +152,35 @@ RSpec.describe "POST /api/v1/clippings", type: :request do
   context "with an invalid clipping" do
     before { log_in }
 
-    it "returns 422 with the blank code for whitespace-only text" do
-      expect { clip(valid_clipping.merge(text: " \n\t ")) }.not_to change(Clipping, :count)
+    context "with whitespace-only text" do
+      before { clip(valid_clipping.merge(text: " \n\t ")) }
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(json).to eq("errors" => { "text" => [ { "error" => "blank" } ] })
+      it_behaves_like "a rejected clip", :unprocessable_content, "errors" => { "text" => [ { "error" => "blank" } ] }
     end
 
-    it "returns 422 with the too_long code for text over 50,000 characters" do
-      expect { clip(valid_clipping.merge(text: "a" * 50_001)) }.not_to change(Clipping, :count)
+    context "with text over 50,000 characters" do
+      before { clip(valid_clipping.merge(text: "a" * 50_001)) }
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(json.dig("errors", "text")).to eq([ { "error" => "too_long", "count" => 50_000 } ])
+      it_behaves_like "a rejected clip", :unprocessable_content,
+                      "errors" => { "text" => [ { "error" => "too_long", "count" => 50_000 } ] }
     end
 
-    it "returns 422 with the invalid code for a non-http(s) URL" do
-      expect { clip(valid_clipping.merge(url: "javascript:alert(1)")) }.not_to change(Clipping, :count)
+    context "with a non-http(s) URL" do
+      before { clip(valid_clipping.merge(url: "javascript:alert(1)")) }
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(json).to eq("errors" => { "url" => [ { "error" => "invalid" } ] })
+      it_behaves_like "a rejected clip", :unprocessable_content, "errors" => { "url" => [ { "error" => "invalid" } ] }
     end
 
-    it "returns 422 with the blank code for a missing URL" do
-      expect { clip(valid_clipping.except(:url)) }.not_to change(Clipping, :count)
+    context "without a URL" do
+      before { clip(valid_clipping.except(:url)) }
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(json).to eq("errors" => { "url" => [ { "error" => "blank" } ] })
+      it_behaves_like "a rejected clip", :unprocessable_content, "errors" => { "url" => [ { "error" => "blank" } ] }
     end
 
-    it "returns 400 JSON when the clipping key is missing" do
-      expect { clip(body: {}) }.not_to change(Clipping, :count)
+    context "without the clipping key" do
+      before { clip(body: {}) }
 
-      expect(response).to have_http_status(:bad_request)
-      expect(json).to eq("error" => "bad_request")
+      it_behaves_like "a rejected clip", :bad_request, "error" => "bad_request"
     end
   end
 end

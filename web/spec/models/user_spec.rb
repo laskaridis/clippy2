@@ -9,21 +9,22 @@ RSpec.describe User, type: :model do
 
   describe "email address" do
     it "is stored trimmed and lowercase" do
-      user = User.create!(email_address: "  Me@Example.COM ", password: "password")
+      user = described_class.create!(email_address: "  Me@Example.COM ", password: "password")
 
       expect(user.reload.email_address).to eq("me@example.com")
     end
 
     it "is unique regardless of case" do
-      User.create!(email_address: "me@example.com", password: "password")
+      described_class.create!(email_address: "me@example.com", password: "password")
       user = build_user(email_address: "ME@example.com")
 
-      expect(user).not_to be_valid
+      user.validate
+
       expect(user.errors[:email_address]).to include("has already been taken")
     end
 
     it "is unique at the database level even when validations are bypassed" do
-      User.create!(email_address: "me@example.com", password: "password")
+      described_class.create!(email_address: "me@example.com", password: "password")
       duplicate = build_user(email_address: "me@example.com")
 
       expect { duplicate.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
@@ -39,8 +40,11 @@ RSpec.describe User, type: :model do
   end
 
   describe "password" do
-    it "must be at least 8 characters" do
+    it "rejects 7 characters" do
       expect(build_user(password: "a" * 7)).not_to be_valid
+    end
+
+    it "accepts 8 characters" do
       expect(build_user(password: "a" * 8)).to be_valid
     end
 
@@ -54,16 +58,16 @@ RSpec.describe User, type: :model do
   end
 
   describe ".authenticate_by" do
-    before { User.create!(email_address: "me@example.com", password: "password") }
+    before { described_class.create!(email_address: "me@example.com", password: "password") }
 
     it "finds the user by email regardless of case and surrounding whitespace" do
-      user = User.authenticate_by(email_address: " ME@Example.com ", password: "password")
+      user = described_class.authenticate_by(email_address: " ME@Example.com ", password: "password")
 
       expect(user&.email_address).to eq("me@example.com")
     end
 
     it "returns nil for a wrong password" do
-      expect(User.authenticate_by(email_address: "me@example.com", password: "wrong-password")).to be_nil
+      expect(described_class.authenticate_by(email_address: "me@example.com", password: "wrong-password")).to be_nil
     end
   end
 end

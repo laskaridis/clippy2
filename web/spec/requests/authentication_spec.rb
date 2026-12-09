@@ -35,24 +35,29 @@ RSpec.describe "Authentication", type: :request do
       expect { log_in }.to change { user.sessions.count }.by(1)
     end
 
-    it "does not start a session when the credentials are wrong" do
-      expect { log_in(password: "wrong-password") }.not_to change(Session, :count)
-      expect(session_cookie_header).to be_nil
+    context "with wrong credentials" do
+      before { log_in(password: "wrong-password") }
+
+      it("does not start a session") { expect(Session.count).to eq(0) }
+      it("does not set a session cookie") { expect(session_cookie_header).to be_nil }
     end
   end
 
   describe "logging out" do
-    it "ends the session so that / requires logging in again" do
-      log_in
+    before { log_in }
 
+    it "ends the session" do
       expect { delete session_path }.to change(Session, :count).by(-1)
+    end
+
+    it "requires logging in again to visit /" do
+      delete session_path
 
       get root_path
       expect(response).to redirect_to(new_session_path)
     end
 
     it "does not accept the session cookie from before logging out" do
-      log_in
       session_id_before_logout = cookies[:session_id]
       delete session_path
 
@@ -71,18 +76,22 @@ RSpec.describe "Authentication", type: :request do
       ActionController::Base.allow_forgery_protection = false
     end
 
-    it "rejects a login without an authenticity token" do
-      expect { log_in }.not_to change(Session, :count)
-      expect(response).to have_http_status(:unprocessable_content)
+    context "with a login without an authenticity token" do
+      before { log_in }
+
+      it("rejects it") { expect(response).to have_http_status(:unprocessable_content) }
+      it("does not start a session") { expect(Session.count).to eq(0) }
     end
 
-    it "rejects a sign-up without an authenticity token" do
-      expect {
+    context "with a sign-up without an authenticity token" do
+      before do
         post registration_path, params: {
           user: { email_address: "new@example.com", password: "password", password_confirmation: "password" }
         }
-      }.not_to change(User, :count)
-      expect(response).to have_http_status(:unprocessable_content)
+      end
+
+      it("rejects it") { expect(response).to have_http_status(:unprocessable_content) }
+      it("does not create the user") { expect(User.exists?(email_address: "new@example.com")).to be(false) }
     end
   end
 
