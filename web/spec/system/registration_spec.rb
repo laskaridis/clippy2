@@ -38,7 +38,7 @@ RSpec.describe "Registration", :aggregate_failures, type: :system do
     sign_up(email_address: "ME@example.com")
 
     expect(page).to have_text("Email address has already been taken")
-    expect(page).not_to have_button("Log out")
+    expect(page).to have_no_button("Log out")
     expect(User.count).to eq(1)
   end
 

@@ -9,6 +9,7 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
 plugins:
   - rubocop-rspec
+  - rubocop-capybara
 
 AllCops:
   NewCops: enable
