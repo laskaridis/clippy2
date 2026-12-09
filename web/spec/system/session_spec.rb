@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Logging in and out", :aggregate_failures, type: :system do
+RSpec.describe "Logging in and out", :aggregate_failures do
   before { User.create!(email_address: "me@example.com", password: "password") }
 
   def log_in(email_address: "me@example.com", password: "password")

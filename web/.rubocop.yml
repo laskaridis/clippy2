@@ -9,12 +9,35 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
 plugins:
   - rubocop-rspec
+  - rubocop-rspec_rails
 
 AllCops:
   NewCops: enable
 
 # Omakase disables the Rails department. Re-enable it.
 Rails:
+  Enabled: true
+
+# Enable every rspec-rails cop explicitly, not only through NewCops.
+RSpecRails/AvoidSetupHook:
+  Enabled: true
+RSpecRails/FileFixture:
+  Enabled: true
+RSpecRails/HaveHttpStatus:
+  Enabled: true
+RSpecRails/HttpStatus:
+  Enabled: true
+RSpecRails/HttpStatusNameConsistency:
+  Enabled: true
+RSpecRails/InferredSpecType:
+  Enabled: true
+RSpecRails/MinitestAssertions:
+  Enabled: true
+RSpecRails/NegationBeValid:
+  Enabled: true
+RSpecRails/ReceivePerformLater:
+  Enabled: true
+RSpecRails/TravelAround:
   Enabled: true
 
 Metrics/CyclomaticComplexity:
