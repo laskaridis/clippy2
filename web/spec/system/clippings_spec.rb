@@ -12,14 +12,16 @@ RSpec.describe "Listing clippings", :aggregate_failures, type: :system do
     expect(page).to have_button("Log out")
   end
 
-  def create_clipping(user: me, clipped_at: Time.current, text: "Some clipped text", url: "https://example.com/page",
-                      title: "Example page")
-    travel_to(clipped_at) { user.clippings.create!(text:, url:, title:) }
+  def create_clipping(user: me, clipped_at: Time.current, **attributes)
+    attributes = { text: "Some clipped text", url: "https://example.com/page", title: "Example page" }.merge(attributes)
+    travel_to(clipped_at) { user.clippings.create!(attributes) }
   end
 
   # Creates clippings named "Clip 01", "Clip 02", ..., each one minute newer than the previous.
   def create_numbered_clippings(count, user: me)
-    count.times { |i| create_clipping(user:, text: format("Clip %02d", i + 1), clipped_at: (count - i).minutes.ago) }
+    count.times do |index|
+      create_clipping(user:, text: format("Clip %02d", index + 1), clipped_at: (count - index).minutes.ago)
+    end
   end
 
   def card_names
@@ -27,7 +29,7 @@ RSpec.describe "Listing clippings", :aggregate_failures, type: :system do
   end
 
   def clip_names(numbers)
-    numbers.map { |i| format("Clip %02d", i) }
+    numbers.map { |number| format("Clip %02d", number) }
   end
 
   def card_names_on_first_two_pages

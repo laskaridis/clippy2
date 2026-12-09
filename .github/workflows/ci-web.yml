@@ -36,6 +36,7 @@ jobs:
           bundler-cache: true
           working-directory: web
       - run: bin/rubocop
+      - run: bundle exec reek app lib config spec
       - run: bin/brakeman --no-pager
       - run: bin/rails db:create db:schema:load
       - run: bin/rails tailwindcss:build

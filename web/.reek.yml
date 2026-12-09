@@ -1,0 +1,22 @@
+---
+detectors:
+  # Rails classes are documented by their conventions, so a comment on every class adds noise.
+  IrresponsibleModule:
+    enabled: false
+  # An absent Origin header is a meaningful state here, not a missing null object.
+  NilCheck:
+    exclude:
+      - "Api::V1::BaseController#require_extension_origin"
+  # Overrides Capybara's execute_cdp, so its signature is fixed by the library.
+  ControlParameter:
+    exclude:
+      - "ChromeWildcardStorageResetWorkaround#execute_cdp"
+
+directories:
+  # Controllers hand data to views through instance variables set in actions.
+  "app/controllers":
+    InstanceVariableAssumption:
+      enabled: false
+    # Private helpers commonly read request-scoped state such as Current.
+    UtilityFunction:
+      public_methods_only: true

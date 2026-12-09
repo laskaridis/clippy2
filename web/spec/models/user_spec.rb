@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe User, type: :model do
   def build_user(email_address: "me@example.com", password: "password", password_confirmation: password)
-    User.new(email_address:, password:, password_confirmation:)
+    described_class.new(email_address:, password:, password_confirmation:)
   end
 
   it { is_expected.to have_many(:clippings).dependent(:destroy) }
