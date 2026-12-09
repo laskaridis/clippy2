@@ -13,13 +13,24 @@ export const FailureReason = Object.freeze({
   Failed: "failed",
 });
 
-const FAILURE_MESSAGES = Object.freeze({
+const FAILURE_DESCRIPTIONS = Object.freeze({
   [FailureReason.Unreachable]: "Clippy could not be reached.",
-  [FailureReason.Unauthenticated]: "You are not logged in to Clippy. Click here to log in.",
+  [FailureReason.Unauthenticated]: "You are not logged in to Clippy.",
   [FailureReason.TooLong]: "The selection is too long to clip.",
   [FailureReason.Blank]: "There is no text to clip.",
   [FailureReason.Failed]: "The clip could not be saved.",
 });
+
+// Only this notification has a click action (handleNotificationClick).
+const LOG_IN_HINT = " Click here to log in.";
+
+/**
+ * Says why a clip was not saved, without telling the user to click anything.
+ * @param {FailureReason} reason
+ */
+export function describeFailureReason(reason) {
+  return FAILURE_DESCRIPTIONS[reason];
+}
 
 /**
  * @param {Pick<typeof chrome.notifications, "create">} notifications
@@ -32,7 +43,7 @@ export async function showFailureNotification(notifications, reason) {
     type: "basic",
     title: "Clippy",
     iconUrl: "icons/icon-128.png",
-    message: FAILURE_MESSAGES[reason],
+    message: buildNotificationMessage(reason),
   });
 }
 
@@ -46,6 +57,12 @@ export async function handleNotificationClick(deps, notificationId) {
 
   await deps.tabs.create({ url: LOGIN_URL });
   await deps.notifications.clear(notificationId);
+}
+
+/** @param {FailureReason} reason */
+function buildNotificationMessage(reason) {
+  const description = describeFailureReason(reason);
+  return reason === FailureReason.Unauthenticated ? description + LOG_IN_HINT : description;
 }
 
 /** @param {string} notificationId */

@@ -1,9 +1,10 @@
 // The real side panel cannot be opened from the toolbar by Playwright, so these tests open the panel's page in a tab.
 // Its fetch, cookies and chrome.tabs behave the same there.
-import { BASE_URL, expect, logIn, test } from "./fixtures.js";
+import { API_URL, BASE_URL, clip, expect, logIn, openSelection, test } from "./fixtures.js";
 
 const SESSION_URL = `${BASE_URL}/api/v1/session`;
 const UNREACHABLE = "Clippy could not be reached.";
+const LAST_CLIP_NOT_SAVED = "Your last clip was not saved.";
 
 /**
  * Opens the side panel page and waits for its first session check to be answered.
@@ -166,5 +167,63 @@ test.describe("web app unreachable", () => {
 
     await expect(logInButton(panel)).toBeVisible();
     await expect(panel.getByText(UNREACHABLE)).toBeHidden();
+  });
+});
+
+test.describe("last clip failure", () => {
+  /**
+   * @param {import("@playwright/test").BrowserContext} context
+   * @param {import("@playwright/test").Page} extensionPage
+   */
+  async function clipSomeText(context, extensionPage) {
+    await openSelection(context, "Some text");
+    return clip(extensionPage, { selectionText: "Some text" });
+  }
+
+  test("an open panel shows a failed clip as it happens, without asking for a click", async ({
+    context,
+    serviceWorker,
+    extensionPage,
+  }) => {
+    const panel = await openPanel(context, serviceWorker);
+    await expect(panel.getByText(LAST_CLIP_NOT_SAVED)).toBeHidden();
+
+    await clipSomeText(context, extensionPage);
+
+    const failure = panel.getByRole("alert");
+    await expect(failure).toContainText(LAST_CLIP_NOT_SAVED);
+    await expect(failure).toContainText("You are not logged in to Clippy.");
+    await expect(failure).not.toContainText("Click here");
+    await expect(logInButton(panel)).toBeVisible();
+  });
+
+  test("a panel opened after a failed clip shows it above its other content", async ({
+    context,
+    serviceWorker,
+    extensionPage,
+  }) => {
+    await logIn(context);
+    await context.route(API_URL, (route) => route.abort("connectionrefused"));
+    await clipSomeText(context, extensionPage);
+
+    const panel = await openPanel(context, serviceWorker);
+
+    const failure = panel.getByRole("alert");
+    await expect(failure).toContainText(LAST_CLIP_NOT_SAVED);
+    await expect(failure).toContainText(UNREACHABLE);
+    const failureBox = await failure.boundingBox();
+    const mainBox = await panel.locator("main").boundingBox();
+    expect(failureBox.y).toBeLessThan(mainBox.y);
+  });
+
+  test("a saved clip removes the failure from an open panel", async ({ context, serviceWorker, extensionPage }) => {
+    await clipSomeText(context, extensionPage);
+    const panel = await openPanel(context, serviceWorker);
+    await expect(panel.getByText(LAST_CLIP_NOT_SAVED)).toBeVisible();
+
+    await logIn(context);
+    await clip(extensionPage, { selectionText: "Some text" });
+
+    await expect(panel.getByText(LAST_CLIP_NOT_SAVED)).toBeHidden();
   });
 });

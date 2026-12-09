@@ -15,6 +15,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     scripting: chrome.scripting,
     action: chrome.action,
     notifications: chrome.notifications,
+    storage: chrome.storage.session,
     fetch: fetch.bind(globalThis),
   };
   return clipSelection(deps, info, tab);

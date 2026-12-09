@@ -6,6 +6,10 @@ session cookie (see [extension security ADR](../../docs/adrs/2026-11-06-extensio
 Clicking the toolbar icon opens a side panel. Logged out, it shows a "Log in" button that opens the web app's login
 page in a new tab. Logged in, it shows nothing yet. The panel checks again whenever the user returns to it.
 
+A failed clip is reported three ways, because the OS may block Chrome's notifications: a notification, a red `!` badge
+on the tab's icon, and "Your last clip was not saved." with the reason at the top of the side panel. The badge stays
+until the next clip on that tab or until the panel is opened. The panel message goes away after the next saved clip.
+
 ## Extension ID
 
 The ID is pinned by the public `key` in `manifest.json`:
@@ -71,8 +75,9 @@ served by Playwright, so the web app needs no test-only routes.
 
 `pnpm test:e2e` automates checks 1, 4, 6, 8, 9, 10, 13, 14, 15 and 18, and partly 16 (the click handler, not a real
 click), 17 (the message, not the absence of a retry), 19 (the message, not the menu), 20 (the panel settings, not a
-real click), 21 (the Close button closing its page, not the real panel) and 22 (each step, in a tab instead of the real
-panel). The rest are manual only.
+real click), 21 (the Close button closing its page, not the real panel), 22 (each step, in a tab instead of the real
+panel), 24 (the message, not the badge clearing) and 25 (in a tab instead of the real panel). The rest are manual
+only.
 
 Run in Chrome with the extension loaded and the web app running. Inspect requests in the service worker DevTools
 (`chrome://extensions` > Clippy > "service worker"). Fill in Result (pass or fail) and Notes.
@@ -100,7 +105,7 @@ Tester:
 | 12 | The menu item is absent on `chrome://` pages, `file://` pages and in the PDF viewer. | | |
 | 13 | A selection inside a same-origin iframe is clipped, with line breaks. | | |
 | 14 | A selection inside a cross-origin iframe is clipped (through the fallback, line breaks may be lost). | | |
-| 15 | Logged out, clip a selection. A "not logged in" notification is shown, no badge, and nothing is saved. | | |
+| 15 | Logged out, clip a selection. A "not logged in" notification and a red `!` badge show. Nothing is saved. | | |
 | 16 | Clicking the "not logged in" notification opens the web app's login page in a new tab. | | |
 | 17 | Server stopped, clip. "Could not be reached" is shown. After a restart no clipping appears (no retry). | | |
 | 18 | Clip a selection over 50,000 characters. "The selection is too long to clip" is shown and nothing is saved. | | |
@@ -108,3 +113,6 @@ Tester:
 | 20 | Click the Clippy toolbar icon. The side panel opens next to the page. | | |
 | 21 | Click X at the top right of the side panel. It closes. Clicking the icon again reopens it. | | |
 | 22 | Logged out, open the panel, click "Log in", log in in the new tab, click back into the panel. No button. | | |
+| 23 | Block Chrome's notifications in the OS settings, fail a clip. The icon shows a red `!` that does not clear. | | |
+| 24 | After a failed clip, open the panel. It shows "Your last clip was not saved." and why. The `!` clears. | | |
+| 25 | Panel open, fail a clip, then save one on the same tab. The message comes and goes, `!` becomes ✓. | | |

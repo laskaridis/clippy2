@@ -1,14 +1,16 @@
 // @ts-check
 import { BASE_URL } from "../config.js";
-import { showSuccessBadge } from "./badge.js";
+import { showFailureBadge, showSuccessBadge } from "./badge.js";
+import { forgetLastClipFailure, saveLastClipFailure } from "./last-failure.js";
 import { CLIP_MENU_ITEM_ID } from "./menu.js";
 import { FailureReason, showFailureNotification } from "./notify.js";
 
 /**
  * @typedef {object} ClipDependencies
  * @property {Pick<typeof chrome.scripting, "executeScript">} scripting
- * @property {Pick<typeof chrome.action, "setBadgeText" | "setBadgeBackgroundColor">} action
+ * @property {import("./badge.js").BadgeAction} action
  * @property {Pick<typeof chrome.notifications, "create">} notifications
+ * @property {Pick<chrome.storage.StorageArea, "set" | "remove">} storage the side panel reads the last failure there
  * @property {typeof fetch} fetch
  *
  * @typedef {{ saved: true } | { saved: false, reason: FailureReason }} ClipOutcome
@@ -27,9 +29,14 @@ export async function clipSelection(deps, info, tab) {
   const text = await readSelectedText(deps.scripting, info, tab.id);
   const outcome = await createClipping(deps.fetch, { text, url: tab.url, title: tab.title });
   if (outcome.saved) {
-    await showSuccessBadge(deps.action, tab.id);
+    await Promise.all([showSuccessBadge(deps.action, tab.id), forgetLastClipFailure(deps.storage)]);
   } else {
-    await showFailureNotification(deps.notifications, outcome.reason);
+    // Each channel is reported independently, because notifications may be blocked by the OS.
+    await Promise.all([
+      showFailureNotification(deps.notifications, outcome.reason),
+      showFailureBadge(deps.action, tab.id),
+      saveLastClipFailure(deps.storage, outcome.reason),
+    ]);
   }
   return outcome;
 }

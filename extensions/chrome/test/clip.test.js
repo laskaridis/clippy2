@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BADGE_CLEAR_DELAY_MS, BASE_URL } from "../config.js";
 import { clipSelection } from "../lib/clip.js";
+import { LAST_CLIP_FAILURE_KEY } from "../lib/last-failure.js";
 import { CLIP_MENU_ITEM_ID } from "../lib/menu.js";
 
 const TAB = { id: 7, url: "https://example.com/article", title: "An article" };
@@ -15,8 +16,10 @@ function buildChromeStub({ pageSelection = "selected text", responseStatus = 201
     action: {
       setBadgeText: vi.fn().mockResolvedValue(undefined),
       setBadgeBackgroundColor: vi.fn().mockResolvedValue(undefined),
+      getBadgeText: vi.fn().mockResolvedValue("✓"),
     },
     notifications: { create: vi.fn().mockResolvedValue("") },
+    storage: { set: vi.fn().mockResolvedValue(undefined), remove: vi.fn().mockResolvedValue(undefined) },
     fetch: vi.fn().mockResolvedValue(new Response(responseBody, { status: responseStatus })),
   };
 }
@@ -144,10 +147,10 @@ describe("clipSelection", () => {
       const deps = buildChromeStub({ responseStatus: 201 });
       await clipSelection(deps, buildClickInfo(), TAB);
 
-      vi.advanceTimersByTime(BADGE_CLEAR_DELAY_MS - 1);
+      await vi.advanceTimersByTimeAsync(BADGE_CLEAR_DELAY_MS - 1);
       expect(deps.action.setBadgeText).not.toHaveBeenCalledWith({ tabId: 7, text: "" });
 
-      vi.advanceTimersByTime(1);
+      await vi.advanceTimersByTimeAsync(1);
       expect(deps.action.setBadgeText).toHaveBeenCalledWith({ tabId: 7, text: "" });
       expect(BADGE_CLEAR_DELAY_MS).toBe(3000);
     });
@@ -157,11 +160,21 @@ describe("clipSelection", () => {
       await clipSelection(deps, buildClickInfo(), TAB);
       // A plain function, because vi.fn observes returned promises and would hide an unhandled rejection.
       deps.action.setBadgeText = () => Promise.reject(new Error("No tab with id: 7"));
+      deps.action.getBadgeText = () => Promise.reject(new Error("No tab with id: 7"));
 
       vi.advanceTimersByTime(BADGE_CLEAR_DELAY_MS);
       // Give Node a real turn so an unhandled rejection would be reported against this test.
       vi.useRealTimers();
       await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    test("forgets the last clip failure after saving", async () => {
+      const deps = buildChromeStub({ responseStatus: 201 });
+
+      await clipSelection(deps, buildClickInfo(), TAB);
+
+      expect(deps.storage.remove).toHaveBeenCalledWith(LAST_CLIP_FAILURE_KEY);
+      expect(deps.storage.set).not.toHaveBeenCalled();
     });
 
     test("shows no notification after saving", async () => {
@@ -219,7 +232,7 @@ describe("clipSelection", () => {
       expect(outcome).toEqual({ saved: false, reason });
     });
 
-    test.each(FAILURES)("notifies once about %s, without a badge", async (_label, status, body, reason, message) => {
+    test.each(FAILURES)("notifies once about %s", async (_label, status, body, reason, message) => {
       const deps = buildChromeStub({ responseStatus: status, responseBody: body });
 
       await clipSelection(deps, buildClickInfo(), TAB);
@@ -229,10 +242,51 @@ describe("clipSelection", () => {
         expect.stringMatching(new RegExp(`^clippy-${reason}-.+`)),
         { type: "basic", title: "Clippy", iconUrl: "icons/icon-128.png", message },
       );
-      expect(deps.action.setBadgeText).not.toHaveBeenCalled();
     });
 
-    test("notifies once that Clippy could not be reached when the request fails, without a badge", async () => {
+    test.each(FAILURES)("remembers %s as the last clip failure", async (_label, status, body, reason) => {
+      const deps = buildChromeStub({ responseStatus: status, responseBody: body });
+
+      await clipSelection(deps, buildClickInfo(), TAB);
+
+      expect(deps.storage.set).toHaveBeenCalledWith({ [LAST_CLIP_FAILURE_KEY]: reason });
+      expect(deps.storage.remove).not.toHaveBeenCalled();
+    });
+
+    test("shows a red ! badge on the clicked tab that stays, in case notifications are blocked", async () => {
+      vi.useFakeTimers();
+      try {
+        const deps = buildChromeStub({ responseStatus: 500 });
+
+        await clipSelection(deps, buildClickInfo(), TAB);
+        await vi.advanceTimersByTimeAsync(10 * BADGE_CLEAR_DELAY_MS);
+
+        expect(deps.action.setBadgeText).toHaveBeenCalledWith({ tabId: 7, text: "!" });
+        expect(deps.action.setBadgeBackgroundColor).toHaveBeenCalledWith({ tabId: 7, color: "#c62828" });
+        expect(deps.action.setBadgeText).not.toHaveBeenCalledWith({ tabId: 7, text: "" });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    test("keeps the ! badge when a ✓ from an earlier clip would have cleared", async () => {
+      vi.useFakeTimers();
+      try {
+        const deps = buildChromeStub({ responseStatus: 201 });
+        await clipSelection(deps, buildClickInfo(), TAB);
+        deps.fetch.mockResolvedValue(new Response("{}", { status: 500 }));
+        await clipSelection(deps, buildClickInfo(), TAB);
+        deps.action.getBadgeText.mockResolvedValue("!");
+
+        await vi.advanceTimersByTimeAsync(BADGE_CLEAR_DELAY_MS);
+
+        expect(deps.action.setBadgeText).not.toHaveBeenCalledWith({ tabId: 7, text: "" });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    test("notifies once that Clippy could not be reached when the request fails", async () => {
       const deps = buildChromeStub();
       deps.fetch.mockRejectedValue(new TypeError("Failed to fetch"));
 
@@ -244,7 +298,7 @@ describe("clipSelection", () => {
         expect.stringMatching(/^clippy-unreachable-.+/),
         expect.objectContaining({ message: UNREACHABLE }),
       );
-      expect(deps.action.setBadgeText).not.toHaveBeenCalled();
+      expect(deps.action.setBadgeText).toHaveBeenCalledWith({ tabId: 7, text: "!" });
     });
 
     test("gives every notification its own id, so a new failure does not replace an earlier one", async () => {
