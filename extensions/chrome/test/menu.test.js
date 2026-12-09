@@ -11,8 +11,7 @@ describe("registerClipMenu", () => {
 
     await registerClipMenu(contextMenus);
 
-    expect(contextMenus.create).toHaveBeenCalledOnce();
-    expect(contextMenus.create).toHaveBeenCalledWith({
+    expect(contextMenus.create).toHaveBeenCalledExactlyOnceWith({
       id: CLIP_MENU_ITEM_ID,
       title: "Clip to Clippy",
       contexts: ["selection"],
@@ -25,7 +24,8 @@ describe("registerClipMenu", () => {
 
     await registerClipMenu(contextMenus);
 
-    expect(contextMenus.removeAll.mock.invocationCallOrder[0])
-      .toBeLessThan(contextMenus.create.mock.invocationCallOrder[0]);
+    expect(contextMenus.removeAll.mock.invocationCallOrder[0]).toBeLessThan(
+      contextMenus.create.mock.invocationCallOrder[0],
+    );
   });
 });

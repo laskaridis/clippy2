@@ -8,3 +8,13 @@ web\:check:
 	cd web && bin/bundler-audit
 	cd web && bin/importmap audit
 	cd web && bundle exec rspec
+
+.PHONY: chrome\:check
+
+# Runs every verification check for the Chrome extension, except the end-to-end tests, which need the web app.
+chrome\:check:
+	cd extensions/chrome && pnpm lint
+	cd extensions/chrome && pnpm format:check
+	cd extensions/chrome && pnpm typecheck
+	cd extensions/chrome && pnpm audit
+	cd extensions/chrome && pnpm test

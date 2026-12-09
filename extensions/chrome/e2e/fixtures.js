@@ -80,10 +80,10 @@ function page(route) {
 export async function logIn(context) {
   const page = await context.newPage();
   await page.goto(`${BASE_URL}/registration/new`);
-  await page.fill("#user_email_address", `e2e-${crypto.randomUUID()}@example.com`);
-  await page.fill("#user_password", "e2e-password");
-  await page.fill("#user_password_confirmation", "e2e-password");
-  await page.click("input[type=submit]");
+  await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
+  await page.getByLabel("Password", { exact: true }).fill("e2e-password");
+  await page.getByLabel("Password confirmation").fill("e2e-password");
+  await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page).toHaveURL(`${BASE_URL}/`);
   await page.close();
 }

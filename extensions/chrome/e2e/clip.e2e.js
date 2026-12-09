@@ -26,10 +26,7 @@ test("a multi-line selection is saved with its line breaks", async ({ context, e
   expect(await savedTexts(context)).toEqual([MULTI_LINE_TEXT]);
 });
 
-test("a saved clip shows a ✓ badge that clears by itself, and no notification", async ({
-  context,
-  extensionPage,
-}) => {
+test("a saved clip shows a ✓ badge that clears by itself, and no notification", async ({ context, extensionPage }) => {
   await openSelection(context, MULTI_LINE_TEXT);
 
   const { tabId, notifications } = await clip(extensionPage, { selectionText: SELECTION_TEXT });

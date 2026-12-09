@@ -1,0 +1,17 @@
+{
+  // Type-checks the plain JavaScript through its JSDoc annotations. Nothing is compiled.
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "target": "es2023",
+    "module": "nodenext",
+    "lib": ["es2023", "dom"],
+    "types": ["chrome"],
+    "skipLibCheck": true
+  },
+  // Tests use partial stubs of the chrome APIs, so only the extension itself is type-checked.
+  "include": ["*.js", "lib"],
+  "exclude": ["eslint.config.js", "playwright.config.js"]
+}

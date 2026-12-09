@@ -15,12 +15,11 @@ const NOT_LOGGED_IN = "You are not logged in to Clippy. Click here to log in.";
 
 /**
  * Clips `text` and checks that exactly one notification with `message` is shown, and a ! badge.
- * @param {import("@playwright/test").BrowserContext} context
- * @param {import("@playwright/test").Page} extensionPage
+ * @param {{ context: import("@playwright/test").BrowserContext, extensionPage: import("@playwright/test").Page }} fixtures
  * @param {string} text
  * @param {string} message
  */
-async function expectFailure(context, extensionPage, text, message) {
+async function expectFailure({ context, extensionPage }, text, message) {
   await openSelection(context, text);
 
   const { tabId, notifications } = await clip(extensionPage, { selectionText: text.trim() });
@@ -32,11 +31,11 @@ async function expectFailure(context, extensionPage, text, message) {
 }
 
 test("logged out, a clip shows the not logged in notification", async ({ context, extensionPage }) => {
-  await expectFailure(context, extensionPage, "Some text", NOT_LOGGED_IN);
+  await expectFailure({ context, extensionPage }, "Some text", NOT_LOGGED_IN);
 });
 
 test("clicking the not logged in notification opens the login page", async ({ context, extensionPage }) => {
-  const id = await expectFailure(context, extensionPage, "Some text", NOT_LOGGED_IN);
+  const id = await expectFailure({ context, extensionPage }, "Some text", NOT_LOGGED_IN);
 
   // A real notification click cannot be automated, so call the handler clippy.js registers for it.
   const [loginPage] = await Promise.all([
@@ -53,20 +52,20 @@ test("clicking the not logged in notification opens the login page", async ({ co
 test("a selection over 50,000 characters shows the too long notification", async ({ context, extensionPage }) => {
   await logIn(context);
 
-  await expectFailure(context, extensionPage, "a".repeat(50_001), "The selection is too long to clip.");
+  await expectFailure({ context, extensionPage }, "a".repeat(50_001), "The selection is too long to clip.");
 });
 
 test("a whitespace-only selection shows the no text notification", async ({ context, extensionPage }) => {
   await logIn(context);
 
-  await expectFailure(context, extensionPage, "\n \n\n", "There is no text to clip.");
+  await expectFailure({ context, extensionPage }, "\n \n\n", "There is no text to clip.");
 });
 
 test("an unreachable web app shows the could not be reached notification", async ({ context, extensionPage }) => {
   await logIn(context);
   await context.route(API_URL, (route) => route.abort("connectionrefused"));
 
-  await expectFailure(context, extensionPage, "Some text", "Clippy could not be reached.");
+  await expectFailure({ context, extensionPage }, "Some text", "Clippy could not be reached.");
 });
 
 test("the ! badge stays until the next clip on the tab is saved", async ({ context, extensionPage }) => {

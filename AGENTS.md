@@ -20,4 +20,5 @@
 ## Commands
 
 - Use `make web:check` to run all pre-commit checks for `web/`.
+- Use `make chrome:check` to run all pre-commit checks for `extensions/chrome`.
 

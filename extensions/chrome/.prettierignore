@@ -1,0 +1,3 @@
+pnpm-lock.yaml
+# Prettier pads Markdown tables past the 120-character line limit.
+*.md
