@@ -10,6 +10,13 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 plugins:
   - rubocop-rspec
 
+AllCops:
+  NewCops: enable
+
+# Omakase disables the Rails department. Re-enable it.
+Rails:
+  Enabled: true
+
 Metrics/CyclomaticComplexity:
   Enabled: true
   Max: 7

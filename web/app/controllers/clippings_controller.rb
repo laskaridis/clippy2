@@ -16,7 +16,7 @@ class ClippingsController < ApplicationController
   end
 
   def destroy
-    @clipping = user_clippings.find(params[:id]).destroy!
+    @clipping = user_clippings.find(params.expect(:id)).destroy!
 
     respond_to do |format|
       format.turbo_stream

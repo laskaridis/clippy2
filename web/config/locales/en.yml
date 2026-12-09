@@ -29,3 +29,7 @@
 
 en:
   hello: "Hello world"
+  sessions:
+    create:
+      invalid_credentials: "Invalid email or password."
+      rate_limited: "Try again later."
