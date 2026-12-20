@@ -1,5 +1,12 @@
 {
   "skills": {
+    "create-pr": {
+      "commit": "aaacf826be7647dd6767efb0b42eea0d4b12cdf4",
+      "computedHash": "c7958583eaf44d849f587fc74bd36e816b9ecf00c3a2961b52a4893adb04ea59",
+      "skillPath": "skills/create-pr/SKILL.md",
+      "source": "laskaridis/skills",
+      "sourceType": "github"
+    },
     "ddd": {
       "commit": "c06338b4de28cd2cf39986f689eb3b6aad1ac986",
       "computedHash": "d39fbe342020e5672d7fad86e4096d72df2c89cc36dff8e8b5c445d874bcd3f9",
