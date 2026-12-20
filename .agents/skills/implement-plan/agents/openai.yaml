@@ -1,0 +1,6 @@
+interface:
+  display_name: "Implement Plan"
+  short_description: "Implement every pending task of a plan and open one pull request"
+  default_prompt: "Use $implement-plan to implement this task plan and open a pull request."
+policy:
+  allow_implicit_invocation: false

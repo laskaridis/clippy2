@@ -1,0 +1,3 @@
+interface:
+  display_name: "Plan Implementation"
+  short_description: "Convert a specification into a prioritised task plan."
