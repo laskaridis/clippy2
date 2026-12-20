@@ -6,7 +6,6 @@
 .env
 
 # Agent files
-.claude/
-.agents/
-skills-lock.json
+.claude/settings.local.json
+.claude/worktrees/
 .worktreeinclude
