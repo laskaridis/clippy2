@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Plan"
+  short_description: "Assess whether a task plan is ready to be implemented by coding agents"
+  default_prompt: "Use $verify-plan to assess whether this task plan is actionable."

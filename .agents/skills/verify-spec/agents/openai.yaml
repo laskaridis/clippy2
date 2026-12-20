@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Specification"
+  short_description: "Assess whether a specification is ready to be planned and implemented"
+  default_prompt: "Use $verify-spec to assess whether this specification is actionable."
