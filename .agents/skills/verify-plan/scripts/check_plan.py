@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic checks for a task plan produced by the `plan` skill.
+"""Deterministic checks for a task plan produced by the `create-plan` skill.
 
 Covers checklist conditions 1 (well formed), 2 (resolvable references) and
 9 (dependency validity and cycles). Paths in the plan are resolved against the
