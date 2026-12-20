@@ -29,29 +29,15 @@
       "sourceType": "github"
     },
     "implement-task": {
-      "commit": "e047a027d921ffb6cc5920b5b05362708fc2bb0a",
-      "computedHash": "8c0f07571e1fbf407ecb2895a705cf2752618bc8dd560e5c596c5bbcf1b2f927",
+      "commit": "aaacf826be7647dd6767efb0b42eea0d4b12cdf4",
+      "computedHash": "34130d7cf783691cb81ef9049b3312c8e60b19ba7813d923840a8bde06791563",
       "skillPath": "skills/implement-task/SKILL.md",
       "source": "laskaridis/skills",
       "sourceType": "github"
     },
-    "plan": {
-      "commit": "59694050777624d5b942a94a6fdd069328ebfcd2",
-      "computedHash": "1756a28e1828f365770e0b582b2de1dc41345ad8651f1a188cfc3dc4adbc52c4",
-      "skillPath": "skills/plan/SKILL.md",
-      "source": "laskaridis/skills",
-      "sourceType": "github"
-    },
-    "specify": {
-      "commit": "59694050777624d5b942a94a6fdd069328ebfcd2",
-      "computedHash": "c46062e42f1a9305fa5af8032b50fbbf98fd11e09d1338a74d476d867e5cf5a8",
-      "skillPath": "skills/specify/SKILL.md",
-      "source": "laskaridis/skills",
-      "sourceType": "github"
-    },
     "tdd": {
-      "commit": "59694050777624d5b942a94a6fdd069328ebfcd2",
-      "computedHash": "6b29d5ee285feb139e3b3a60754ea79bb4b3e8fc776e9b62b3c1dc1eb0ed218a",
+      "commit": "aaacf826be7647dd6767efb0b42eea0d4b12cdf4",
+      "computedHash": "acdce5451e48f278345b64ddfd404cab2c42ba24444e834bb54a200eeb2df0d2",
       "skillPath": "skills/tdd/SKILL.md",
       "source": "laskaridis/skills",
       "sourceType": "github"
@@ -64,15 +50,15 @@
       "sourceType": "github"
     },
     "verify-plan": {
-      "commit": "caff125fdcaf8f60c0054568153500fb02f03037",
-      "computedHash": "285cce5391a49210215746262e82a3cd5b60459ef44269f367fa7307e16d1173",
+      "commit": "aaacf826be7647dd6767efb0b42eea0d4b12cdf4",
+      "computedHash": "37ec6b4fd10c49f5908a8a79e6aefbcabd38f69e2336bb7455af18f5d4e57514",
       "skillPath": "skills/verify-plan/SKILL.md",
       "source": "laskaridis/skills",
       "sourceType": "github"
     },
     "verify-spec": {
-      "commit": "caff125fdcaf8f60c0054568153500fb02f03037",
-      "computedHash": "e41102f24c5fcb693185cf835160a629359f5606ec9849d22ecbb4b4586be40f",
+      "commit": "aaacf826be7647dd6767efb0b42eea0d4b12cdf4",
+      "computedHash": "99408ee304799533fe3427608bdb4433aad68462acbb579abefb21d088d9e8e7",
       "skillPath": "skills/verify-spec/SKILL.md",
       "source": "laskaridis/skills",
       "sourceType": "github"

@@ -1,6 +1,6 @@
 ---
 name: verify-spec
-description: Assess whether a specification document is actionable, i.e. ready to be planned and implemented by coding agents without further clarification. Use before running `plan` on a spec, or when the user asks if a spec is ready. Reports evidence-backed findings without editing the spec.
+description: Assess whether a specification document is actionable, i.e. ready to be planned and implemented by coding agents without further clarification. Use before running `create-plan` on a spec, or when the user asks if a spec is ready. Reports evidence-backed findings without editing the spec.
 argument-hint: <path to spec>
 ---
 

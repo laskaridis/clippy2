@@ -2,5 +2,3 @@ interface:
   display_name: "Implement Task"
   short_description: "Implement a coding task end to end and open a pull request"
   default_prompt: "Use $implement-task to implement this task and open a pull request."
-policy:
-  allow_implicit_invocation: false

@@ -1,6 +1,6 @@
 ---
 name: verify-plan
-description: Assess whether a task plan is actionable, i.e. ready to be implemented by autonomous coding agents without human steering. Use before running `implement-task` or `implement-plan` on a plan produced by the `plan` skill, or when the user asks if a plan is ready. Reports evidence-backed findings without editing the plan.
+description: Assess whether a task plan is actionable, i.e. ready to be implemented by autonomous coding agents without human steering. Use before running `implement-task` or `implement-plan` on a plan produced by the `create-plan` skill, or when the user asks if a plan is ready. Reports evidence-backed findings without editing the plan.
 argument-hint: <path to plan>
 ---
 
@@ -12,7 +12,7 @@ Decide whether a task plan is actionable. A plan is actionable when autonomous c
 
 ## User input
 
-The user is REQUIRED to provide a JSON task plan, as produced by the `plan` skill. If none has been provided, stop and ask the user.
+The user is REQUIRED to provide a JSON task plan, as produced by the `create-plan` skill. If none has been provided, stop and ask the user.
 
 The plan references its specification, design and context documents. Treat them as the intent the plan must deliver.
 
@@ -34,7 +34,7 @@ The plan references its specification, design and context documents. Treat them 
 
 ## Checklist
 
-1. **Well formed.** The plan follows the `plan` skill schema: `specification_document`, `design_document`, `context_documents` (an array, possibly empty, where each entry has a `path` and a one sentence `purpose`) and `tasks`. Each task has `id`, `objective`, `status`, `stories_enabled`, `acceptance_criteria_addressed`, `completion_criteria`, `constraints` and `dependencies`. Every `status` is `pending` or `completed`.
+1. **Well formed.** The plan follows the `create-plan` skill schema: `specification_document`, `design_document`, `context_documents` (an array, possibly empty, where each entry has a `path` and a one sentence `purpose`) and `tasks`. Each task has `id`, `objective`, `status`, `stories_enabled`, `acceptance_criteria_addressed`, `completion_criteria`, `constraints` and `dependencies`. Every `status` is `pending` or `completed`.
 2. **Resolvable references.** All document paths are relative to the repository root and point to existing, readable files. Every story and AC id in a task exists in the specification.
 3. **Complete coverage.** Every acceptance criterion in the specification is addressed by at least one task. Together, the tasks deliver the whole feature.
 4. **No scope creep.** Every task enables at least one story or AC, or is a necessary prerequisite for one. No task introduces behavior the specification does not support.

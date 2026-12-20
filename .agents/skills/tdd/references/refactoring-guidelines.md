@@ -8,6 +8,7 @@
   * Excessive coupling
   * Low coherence
   * Unclear responsibilities
+  * Feature envy
 - Keep refactoring small and focused. Avoid speculative abstractions and unrelated cleanup.
 - Refactoring preserves observable behavior. Do not introduce new behavior or change the existing observable behavior.
 - Tests may themselves be refactoring targets only to improve their structure and readability. Their behavioral assertions and coverage must be preserved.
