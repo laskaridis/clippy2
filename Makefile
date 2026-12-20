@@ -5,7 +5,7 @@ web\:check:
 	cd web && bundle exec bin/rubocop
 	cd web && bundle exec reek app lib config spec
 	cd web && bundle exec bin/brakeman --no-pager
-	cd web && bundle exec bin/bundler-audit
+	cd web && bundle exec bin/bundler-audit check --update
 	cd web && bundle exec bin/importmap audit
 	cd web && bundle exec rspec
 
