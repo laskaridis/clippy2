@@ -2,6 +2,7 @@ name: CI web
 
 on:
   push:
+    branches: [main]
     paths: ["web/**", ".github/workflows/ci-web.yml", ".tool-versions", "Makefile"]
   pull_request:
     paths: ["web/**", ".github/workflows/ci-web.yml", ".tool-versions", "Makefile"]

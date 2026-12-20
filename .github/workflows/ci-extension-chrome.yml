@@ -2,6 +2,7 @@ name: CI extension (chrome)
 
 on:
   push:
+    branches: [main]
     paths: ["extensions/chrome/**", ".github/workflows/ci-extension-chrome.yml", "Makefile"]
   pull_request:
     paths: ["extensions/chrome/**", ".github/workflows/ci-extension-chrome.yml", "Makefile"]

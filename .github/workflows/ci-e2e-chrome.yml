@@ -2,6 +2,7 @@ name: CI e2e (chrome)
 
 on:
   push:
+    branches: [main]
     paths: ["extensions/chrome/**", "web/**", ".github/workflows/ci-e2e-chrome.yml"]
   pull_request:
     paths: ["extensions/chrome/**", "web/**", ".github/workflows/ci-e2e-chrome.yml"]
