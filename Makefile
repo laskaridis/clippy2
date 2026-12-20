@@ -18,3 +18,15 @@ chrome\:check:
 	cd extensions/chrome && pnpm typecheck
 	cd extensions/chrome && pnpm audit
 	cd extensions/chrome && pnpm test
+
+.PHONY: hooks\:install
+
+# Points git at the versioned hooks in .githooks, which scan staged changes for secrets.
+hooks\:install:
+	git config core.hooksPath .githooks
+
+.PHONY: secrets\:check
+
+# Scans the git history for leaked secrets.
+secrets\:check:
+	gitleaks git --no-banner --redact

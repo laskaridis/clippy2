@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public key in the Chrome extension manifest, pins the extension ID. Not a secret."
+paths = ['''extensions/chrome/manifest\.json''']
+rules = ["generic-api-key"]
