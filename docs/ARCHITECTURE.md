@@ -30,7 +30,10 @@ The application consists of a monorepo with two separate components:
 
 - **Web app & backend:** Ruby on Rails 8.x. See [ADR: Rails monolith](adrs/2026-11-06-rails-monolith.md).
 - **Frontend:** server-rendered ERB views with Hotwire (Turbo, Stimulus). Tailwind CSS via `tailwindcss-rails`.
-- **Authentication:** Rails 8 authentication generator (`has_secure_password`/bcrypt, DB-backed sessions) plus a hand-written sign-up.
+- **Authentication:** Devise 5 with the `database_authenticatable`, `registerable`, `confirmable`, `recoverable`,
+  `rememberable`, `timeoutable`, `validatable`, `lockable` and `omniauthable` modules. Google login through OmniAuth
+  (`google_oauth2`). Logins are held in cookies, not the database. See
+  [ADR: Devise for authentication](adrs/2026-12-21-use-devise-for-authentication.md).
 - **Database:** PostgreSQL 16. See [ADR: PostgreSQL](adrs/2026-11-06-postgresql-persistence.md).
 - **Browser extension:** Chrome Manifest V3 in plain JavaScript, Node ≥ 22 and pnpm.
 - **Security:** session cookies plus `Origin` whitelisting in the server side for the API. See [ADR: Extension security](adrs/2026-11-06-extension-security.md).
@@ -43,7 +46,9 @@ The application consists of a monorepo with two separate components:
 
 There are two independently built and released deliverables in this monorepo:
 
-- **web/**: a Ruby on Rails app. It serves the web app (register, log in, list and delete clippings) and a REST-ful API the extension uses to manage clippings.
+- **web/**: a Ruby on Rails app. It serves the web app (register and confirm the email, log in with a password or
+  Google, reset a password, unlock an account, edit or delete the account, list and delete clippings) and a REST-ful
+  API the extension uses to manage clippings.
 - **extensions/chrome/**: a Chrome Manifest V3 extension in plain JavaScript that captures selected text and sends it to the Rails app. Chrome is the first target browser. Extensions for other browsers, if added later, will live next to it under `extensions/<browser>/`.
 
 ## Project layout
@@ -61,7 +66,7 @@ clippy2/
 ├── specs/                      # feature specifications
 ├── deploy/                     # All deployment scripts go here
 │   └── local/                  # Deployement scripts for local environment
-│       └── docker-compose.yml  # Local service dependencies (i.e. PostgreSQL). 
+│       └── docker-compose.yml  # Local service dependencies (PostgreSQL and Mailpit)
 ├── web/                        # Monolithic rails app
 │   ├── app/controllers/
 │   ├── app/models/
@@ -84,18 +89,40 @@ clippy2/
 
 - **CSRF:** HTML forms use Rails' standard authenticity tokens. Backend API endpoints validate the `Origin` against `Origin: chrome-extension://<EXTENSION_ID>`.
   GET and HEAD may omit it, because Chrome does not send it on the extension's GET requests.
-- **Session cookies:** signed, `secure`, `httponly`, `SameSite=Lax` (generator default). Chrome treats extension requests to hosts in `host_permissions` as same-site for cookie purposes, so the cookie is sent.
+- **Session cookies:** logins live in the Rails cookie session (`_web_session`) through Warden. There is no
+  `sessions` table. The session cookie is encrypted, `httponly` and `SameSite=Lax`, and `secure` in production
+  through `force_ssl`. "Remember me" adds Devise's remember cookie, signed, `httponly` and `SameSite=Lax`, valid for
+  2 weeks. Google logins are always remembered. Any login ends after 2 weeks of inactivity. Logout clears the
+  current browser's cookies and expires the user's remember cookies, but a session cookie held elsewhere stays valid
+  until it times out. Changing or resetting the password logs out other browsers. Chrome treats extension requests
+  to hosts in `host_permissions` as same-site for cookie purposes, so the cookie is sent.
+- **API authentication:** the `Origin` check in `Api::V1::BaseController` runs first. `AuthenticationFailureApp`
+  then answers every refused `/api/v1` request with `401 {"error":"unauthenticated"}`, including refusals by Warden
+  hooks such as the session timeout or a locked or unconfirmed account. HTML requests keep Devise's redirects to the
+  login page. Action Cable identifies `current_user` from Warden and rejects other connections.
 - **XSS:** clip text and titles come from arbitrary web pages and are always HTML-escaped (AC-028). Source links use `rel="noopener noreferrer"` and only `http(s)` URLs are accepted, so no `javascript:` links get through.
-- **Authorization:** every clipping query is scoped through `Current.user.clippings` (AC-027, AC-032).
-- **Account enumeration:** the login error message is generic (AC-007).
+- **Authorization:** every clipping query is scoped through `current_user.clippings`
+  (see the [Clippy PoC spec](../specs/done/001-clippy-poc/clippy-poc.spec.md)).
+- **Account enumeration:** Devise runs in paranoid mode, so the login error is generic and the password reset,
+  confirmation and unlock forms answer the same whether or not the email exists. Registration still reveals a taken
+  email, which is accepted (see the
+  [Devise authentication spec](../specs/002-devise-authentication/devise-authentication.spec.md)).
+- **Password guessing:** an account locks after 5 wrong passwords and unlocks after 1 hour, through an emailed link
+  or by resetting the password. A locked account cannot log in with Google either. Login attempts are also limited per
+  IP address to `LOGIN_RATE_LIMIT` (default 10) within 3 minutes.
+- **Account emails:** confirmation, reset and unlock emails are sent with `deliver_later` through Active Job (`:async`
+  in development, Solid Queue in production) over SMTP set by `SMTP_ADDRESS`, `SMTP_PORT` and `MAILER_FROM`. The
+  production link host is still `example.com`, since there is no production deployment yet.
 - **Secrets:** come only from env vars (Twelve-Factor III), so no Rails credentials or `master.key` are used. The extension private key (`*.pem`) and `.env` files are git-ignored. Only `.env.example`, which holds no secrets, is committed.
 
 ## Deployment
 
 ## Local (`deploy/local`)
 
-- Use docker compose to deploy external services the application depends.
-- Use `.env` for environment variables used by the web app.
+- Use docker compose to deploy external services the application depends on, PostgreSQL and Mailpit. Mailpit catches
+  account emails on SMTP port 1025 and shows them at http://localhost:8025.
+- Use `.env` for environment variables used by the web app. Copy `web/.env.example` to `web/.env`. See
+  [web/README.md](../web/README.md).
 
 ## CI/CD
 

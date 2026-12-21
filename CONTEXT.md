@@ -7,7 +7,8 @@ come back to them later. The context owns saving text from a web page as a [clip
 gesture, and listing and deleting a user's clippings.
 
 The boundary is **provisional**. The project has one coherent model and no established split. User accounts
-(registration, login and logout) are documented here too, because nothing yet shows they form a separate model. The
+(registration, confirmation, login and logout, password reset, lockout, account editing and deletion) are documented
+here too, because nothing yet shows they form a separate model. The
 Browser Extension and the Web App are channels into this one model, not separate contexts.
 
 - Owns: clippings and their source metadata, the rules for accepting or rejecting a clip, who can see and delete a
@@ -22,12 +23,31 @@ metadata about its [source](LANGUAGE.md#source). A user creates clippings by [cl
 
 **Users and sessions**
 
-- A user is identified by an email address and authenticates with a password.
+- A user is identified by an email address and authenticates with a password, a linked Google account, or both. A
+  [Google-only user](LANGUAGE.md#google-only-user) has no password.
 - Email addresses are compared case-insensitively and stored normalised (trimmed, lowercase). Only one account can
   exist per normalised email. For example, `ME@example.com` cannot register if `me@example.com` exists.
-- Passwords must be at least 8 characters and have no other complexity rules. Emails are not verified.
-- A failed login never reveals whether the email belongs to an account.
-- A [session](LANGUAGE.md#session) lasts until the user logs out, including across browser restarts.
+- Passwords must be 8 to 72 characters and have no other complexity rules.
+- Emails are verified. Only a [confirmed user](LANGUAGE.md#confirmed-user) can log in. A user confirms by following
+  the link emailed at registration, or by logging in with Google with the same verified email. Changing the email
+  takes effect only once the new address is confirmed.
+- A failed login never reveals whether the email belongs to an account. Nor do the password reset, confirmation and
+  unlock forms. Registration does reveal that an email is taken, which is accepted.
+- An account becomes a [locked account](LANGUAGE.md#locked-account) after 5 wrong passwords in a row. It unlocks after
+  1 hour, through an emailed unlock link, or by resetting the password. A locked account cannot log in with Google
+  either. Login attempts from one IP address are also limited within a 3-minute window.
+- Logging in with Google logs in the user already linked to that Google account, even if either email changed since.
+  Otherwise it needs an email Google has verified, and links the account with that email, or creates a new
+  Google-only user. An account already linked to another Google account is refused. Linking an unconfirmed account
+  confirms it and drops its password, because whoever set that password never proved they own the email.
+- With [remember me](LANGUAGE.md#remember-me), a [session](LANGUAGE.md#session) survives browser restarts for 2
+  weeks. Without it, the session ends when the browser closes. Google logins are always remembered. Any session ends
+  after 2 weeks of inactivity.
+- Logging out ends the session in the current browser and ends remember me in every browser. Other browsers stay
+  logged in only until they close or the session times out. Changing or resetting the password logs out every other
+  browser.
+- Changing account details needs the current password, except for a Google-only user. Deleting the account needs the
+  password too, except for a Google-only user, and permanently deletes all the user's clippings.
 - Being logged in to the Web App is the only way to be allowed to clip. The Browser Extension has no login of its own,
   so logging out also stops clipping.
 
@@ -64,8 +84,10 @@ metadata about its [source](LANGUAGE.md#source). A user creates clippings by [cl
 
 Clipped (created by an accepted clip) → deleted (permanently, by its owner). There are no other states.
 
-Evidence: [Clippy PoC spec](specs/clippy-poc.spec.md),
-[ADR: Extension security](docs/adrs/2026-11-06-extension-security.md).
+Evidence: [Clippy PoC spec](specs/done/001-clippy-poc/clippy-poc.spec.md),
+[Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md),
+[ADR: Extension security](docs/adrs/2026-11-06-extension-security.md),
+[ADR: Devise for authentication](docs/adrs/2026-12-21-use-devise-for-authentication.md).
 
 ## Relationships
 
@@ -74,8 +96,8 @@ untrusted plain text, and only the URL, title and host are kept.
 
 ## Open questions
 
-- Is account management (users, sessions) a separate context from clippings? It is kept here until the model grows
-  (e.g. password reset or account settings).
+- Is account management (users, sessions) a separate context from clippings? Password reset and account settings now
+  exist, but they still touch clippings only through ownership and account deletion, so accounts stay here.
 - Is the stored clipping text the selection as given, or trimmed of leading and trailing whitespace? The spec trims only
   for the length check.
 - Does a clipping keep the page title as it was at clip time? The spec implies it does, but doesn't say so.

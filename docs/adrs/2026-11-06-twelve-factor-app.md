@@ -21,3 +21,9 @@ The Chrome extension is client software, not a service, so the methodology does 
 - Local setup needs an env file (copied from `.env.example`) and Docker for PostgreSQL. Missing required variables must fail fast at boot with a clear error.
 - Not using Rails encrypted credentials departs from the Rails default. Secrets are managed by the environment or platform instead.
 - Future additions (background jobs, file storage for images, search) must also be attached backing services configured by env vars, e.g. no images on local disk.
+
+## Amendment (2026-12-21)
+
+- The remark that sessions live in the database is superseded by the
+  [Devise authentication ADR](2026-12-21-use-devise-for-authentication.md). Sessions are now held in cookies, which
+  also keeps the app stateless server-side.
