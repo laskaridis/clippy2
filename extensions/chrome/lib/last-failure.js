@@ -26,7 +26,8 @@ export function forgetLastClipFailure(storage) {
  */
 export async function findLastClipFailure(storage) {
   const items = await storage.get(LAST_CLIP_FAILURE_KEY);
-  return items[LAST_CLIP_FAILURE_KEY];
+  // Only saveLastClipFailure writes this key, so its value is a FailureReason.
+  return /** @type {FailureReason | undefined} */ (items[LAST_CLIP_FAILURE_KEY]);
 }
 
 /**
@@ -36,6 +37,8 @@ export async function findLastClipFailure(storage) {
  */
 export function onLastClipFailureChange(storage, listener) {
   storage.onChanged.addListener((changes) => {
-    if (LAST_CLIP_FAILURE_KEY in changes) listener(changes[LAST_CLIP_FAILURE_KEY].newValue);
+    if (LAST_CLIP_FAILURE_KEY in changes) {
+      listener(/** @type {FailureReason | undefined} */ (changes[LAST_CLIP_FAILURE_KEY].newValue));
+    }
   });
 }
