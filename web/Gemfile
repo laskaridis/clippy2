@@ -36,6 +36,9 @@ gem "solid_cache"
 gem "solid_queue"
 gem "solid_cable"
 
+# Catches unsafe migrations that would lock Postgres tables [https://github.com/ankane/strong_migrations]
+gem "strong_migrations"
+
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
 
