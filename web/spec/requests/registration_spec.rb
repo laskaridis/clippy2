@@ -22,10 +22,11 @@ RSpec.describe "Registration", type: :request do
   context "with valid details" do
     let(:email) { ActionMailer::Base.deliveries.sole }
 
-    before { sign_up }
+    before { perform_enqueued_jobs { sign_up } }
 
     it("creates an unconfirmed user") { expect(User.sole).not_to be_confirmed }
     it("sends the confirmation email to that address") { expect(email.to).to eq([ "new@example.com" ]) }
+    it("sends it from the app's sender") { expect(email[:from].to_s).to eq(Rails.configuration.x.mailer_from) }
 
     it "links to the confirmation page from the email" do
       expect(email.body.to_s).to include("/users/confirmation?confirmation_token=")
@@ -41,6 +42,17 @@ RSpec.describe "Registration", type: :request do
       get root_path
 
       expect(response).to redirect_to(new_user_session_path)
+    end
+  end
+
+  describe "sending the confirmation email" do
+    it "enqueues it as a background job instead of sending it during the request", :aggregate_failures do
+      expect { sign_up }.to have_enqueued_mail(Devise::Mailer, :confirmation_instructions)
+      expect(ActionMailer::Base.deliveries).to be_empty
+    end
+
+    it "enqueues nothing when the registration fails" do
+      expect { sign_up(email: "not-an-email") }.not_to have_enqueued_mail
     end
   end
 

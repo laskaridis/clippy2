@@ -1,7 +1,9 @@
 require "rails_helper"
 
 RSpec.describe "Email confirmation", type: :request do
-  let(:unconfirmed_user) { User.create!(email: "new@example.com", password: "password") }
+  let(:unconfirmed_user) do
+    perform_enqueued_jobs { User.create!(email: "new@example.com", password: "password") }
+  end
   let(:confirmation_link_path) do
     ActionMailer::Base.deliveries.last.body.to_s[%r{/users/confirmation\?confirmation_token=[^"]+}]
   end
@@ -43,7 +45,7 @@ RSpec.describe "Email confirmation", type: :request do
     let(:outcomes) do
       emails.index_with do |email|
         ActionMailer::Base.deliveries.clear
-        resend_confirmation(email)
+        perform_enqueued_jobs { resend_confirmation(email) }
         { status: response.status, location: response.location, notice: flash[:notice],
           emails_sent_to: ActionMailer::Base.deliveries.flat_map(&:to) }
       end
@@ -61,6 +63,15 @@ RSpec.describe "Email confirmation", type: :request do
 
     it "says an email is on its way if the account exists" do
       expect(outcomes["nobody@example.com"][:notice]).to match(/if your email address exists/i)
+    end
+
+    it "enqueues the instructions as a background job instead of sending them now", :aggregate_failures do
+      unconfirmed_user
+      ActionMailer::Base.deliveries.clear
+
+      expect { resend_confirmation("new@example.com") }
+        .to have_enqueued_mail(Devise::Mailer, :confirmation_instructions)
+      expect(ActionMailer::Base.deliveries).to be_empty
     end
 
     it "sends an email only to the unconfirmed account" do

@@ -18,6 +18,9 @@ RSpec.describe "Registration", :aggregate_failures, type: :system do
     click_button "Log in"
   end
 
+  # The app server runs in another thread, so its email jobs must run as soon as they are enqueued.
+  around { |example| perform_enqueued_jobs { example.run } }
+
   before { ActionMailer::Base.deliveries.clear }
 
   context "when signing up from the login page" do

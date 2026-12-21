@@ -30,6 +30,10 @@ jobs:
       DATABASE_HOST: localhost
       # The real extension ID, pinned by the key in manifest.json, so the app accepts the extension's Origin
       CLIPPY_EXTENSION_ID: gllcimlannaajggkaenonkfkloncnaee
+      # The app does not boot without them, including for the Tailwind build. The tests send no emails.
+      SMTP_ADDRESS: localhost
+      SMTP_PORT: 1025
+      MAILER_FROM: Clippy <no-reply@clippy.localhost>
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
