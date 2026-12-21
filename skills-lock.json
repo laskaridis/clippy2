@@ -1,8 +1,8 @@
 {
   "skills": {
     "create-plan": {
-      "commit": "aaacf826be7647dd6767efb0b42eea0d4b12cdf4",
-      "computedHash": "9fab5420b0a51b5f0b0300030f1eb8115fa0d136cea7a0c00b6bc644129a3433",
+      "commit": "7dcb0ab9134b8ac15fc7a84384a02fdda8124f90",
+      "computedHash": "9eaf00c6fc04e7cc6547915f0f52a0c8563bddae9b3d85fba68c001e944bd97d",
       "skillPath": "skills/create-plan/SKILL.md",
       "source": "laskaridis/skills",
       "sourceType": "github"
@@ -15,8 +15,8 @@
       "sourceType": "github"
     },
     "create-spec": {
-      "commit": "aaacf826be7647dd6767efb0b42eea0d4b12cdf4",
-      "computedHash": "301ff78695c0ccc7122e880dea1eb40740fc2f87106bd3d82f3dc92de5165bae",
+      "commit": "7dcb0ab9134b8ac15fc7a84384a02fdda8124f90",
+      "computedHash": "f36deaaaf4170e80b04e920303e4cbcd0641ce3504fcf8923c62789c23d1aa40",
       "skillPath": "skills/create-spec/SKILL.md",
       "source": "laskaridis/skills",
       "sourceType": "github"

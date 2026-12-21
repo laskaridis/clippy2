@@ -122,6 +122,6 @@ Before you write any tasks:
 Before returning:
 
 - Check that the plan file is named and placed as described in the Decompose step.
-- Run the `verify-plan` skill on the plan in a subagent with a fresh context.
-- Fix every finding and run `verify-plan` again until the verdict is `actionable`.
+- Run the `verify-plan` skill on the plan in a subagent with a fresh context, so its findings are not anchored to yours. Pass it the plan path. Do not pass your own findings or opinions about the plan.
+- Fix every finding.
 - If a finding requires a product or architectural decision, ask the user instead of resolving it yourself.
