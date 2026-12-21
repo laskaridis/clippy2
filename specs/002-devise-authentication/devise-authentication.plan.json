@@ -218,7 +218,7 @@
     {
       "id": "TASK-007",
       "objective": "A logged-in user can change their email or password, a Google-only user can set a password without a current one, and any user can permanently delete their account and clippings from the account page.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": [
         "US-006",
         "US-007"
