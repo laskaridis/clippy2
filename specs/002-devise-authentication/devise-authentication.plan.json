@@ -6,7 +6,7 @@
     {
       "id": "TASK-001",
       "objective": "Devise replaces the PoC authentication in the web app, so a visitor registers, confirms their email, logs in with optional remember me and logs out, while the clippings pages, the `/api/v1` endpoints and Action Cable authenticate through Devise.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": [
         "US-001",
         "US-002",
