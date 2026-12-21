@@ -130,6 +130,23 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe "Google-only" do
+    it "is a user without a password" do
+      expect(create_google_user).to be_google_only
+    end
+
+    it "is not a user with a password" do
+      expect(build_user).not_to be_google_only
+    end
+
+    it "is not a user linked to Google who also has a password" do
+      user = described_class.new(email: "me@example.com", password: "password", provider: "google_oauth2",
+        uid: "google-uid-1")
+
+      expect(user).not_to be_google_only
+    end
+  end
+
   describe "confirmation" do
     it "keeps a newly registered user from logging in until the email is confirmed" do
       user = described_class.create!(email: "me@example.com", password: "password")

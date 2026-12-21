@@ -1,0 +1,64 @@
+<div class="mx-auto md:w-2/3 w-full">
+  <h1 class="font-bold text-4xl">Account</h1>
+  <% field_class = "block shadow-sm rounded-md border border-gray-400 focus:outline-blue-600 px-3 py-2 mt-2 w-full" %>
+  <% google_only = current_user.google_only? %>
+
+  <p class="mt-5">Logged in as <span id="account_email" class="font-medium"><%= current_user.email %></span></p>
+  <% if current_user.pending_reconfirmation? %>
+    <p id="pending_email" class="mt-2 text-sm text-gray-600">
+      Waiting for you to confirm <%= current_user.unconfirmed_email %> through the link we emailed to it.
+    </p>
+  <% end %>
+
+  <h2 class="font-bold text-2xl mt-10">Change email or password</h2>
+  <%= form_for(resource, as: resource_name, url: registration_path(resource_name),
+        html: { method: :put, id: "account_form", novalidate: true, class: "contents" }) do |form| %>
+    <%= render "devise/shared/error_messages", resource: resource %>
+
+    <div class="my-5">
+      <%= form.label :email %>
+      <%= form.email_field :email, required: true, autocomplete: "username", class: field_class %>
+    </div>
+
+    <div class="my-5">
+      <%= form.label :password, google_only ? "Password" : "New password" %>
+      <%= form.password_field :password, autocomplete: "new-password", maxlength: 72, class: field_class %>
+      <p class="mt-1 text-sm text-gray-500">
+        <%= google_only ? "Set one to also log in with your email." : "Leave blank to keep your password." %>
+      </p>
+    </div>
+
+    <div class="my-5">
+      <%= form.label :password_confirmation, google_only ? "Confirm password" : "Confirm new password" %>
+      <%= form.password_field :password_confirmation, autocomplete: "new-password", maxlength: 72,
+            class: field_class %>
+    </div>
+
+    <% unless google_only %>
+      <div class="my-5">
+        <%= form.label :current_password %>
+        <%= form.password_field :current_password, required: true, autocomplete: "current-password", maxlength: 72,
+              class: field_class %>
+      </div>
+    <% end %>
+
+    <%= form.submit "Save changes", class: "w-full sm:w-auto text-center rounded-md px-3.5 py-2.5 bg-blue-600 " \
+          "hover:bg-blue-500 text-white inline-block font-medium cursor-pointer" %>
+  <% end %>
+
+  <h2 class="font-bold text-2xl mt-10">Delete account</h2>
+  <p class="mt-2 text-gray-700">This permanently deletes your account and all your clippings. It cannot be undone.</p>
+  <%= form_with(url: registration_path(resource_name), method: :delete, id: "delete_account_form",
+        data: { turbo_confirm: "Delete your account and all your clippings? This cannot be undone." }) do |form| %>
+    <% unless google_only %>
+      <div class="my-5">
+        <%= form.label "user[current_password]", "Password", for: "delete_account_password" %>
+        <%= form.password_field "user[current_password]", id: "delete_account_password", required: true,
+              autocomplete: "current-password", maxlength: 72, class: field_class %>
+      </div>
+    <% end %>
+
+    <%= form.button "Delete account", class: "mt-5 w-full sm:w-auto text-center rounded-md px-3.5 py-2.5 bg-red-600 " \
+          "hover:bg-red-500 text-white inline-block font-medium cursor-pointer" %>
+  <% end %>
+</div>

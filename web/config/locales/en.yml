@@ -35,6 +35,8 @@ en:
       not_found_in_database: "Invalid email or password."
     omniauth_callbacks:
       failure: "Could not log you in with Google. Please try again."
+    registrations:
+      destroyed: "Your account and all your clippings have been deleted."
   users:
     omniauth_callbacks:
       google_oauth2:

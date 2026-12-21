@@ -3,6 +3,7 @@ class User < ApplicationRecord
     :validatable, :lockable, :omniauthable, omniauth_providers: [ :google_oauth2 ]
 
   GOOGLE = "google_oauth2".freeze
+  PASSWORD_FIELDS = %i[ password password_confirmation ].freeze
 
   has_many :clippings, dependent: :destroy
 
@@ -29,6 +30,19 @@ class User < ApplicationRecord
       skip_confirmation!
     end
     update!(provider: GOOGLE, uid:)
+  end
+
+  # Logs in only with Google, so has no password to confirm account changes with.
+  def google_only?
+    encrypted_password.blank?
+  end
+
+  # A Google-only user has no current password to give, so their changes need none. Blank password fields leave the
+  # password unset, as Devise does for users with a password.
+  def update_with_password(params)
+    return super unless google_only?
+
+    update(params.except(:current_password, *(PASSWORD_FIELDS if params[:password].blank?)))
   end
 
   # Devise ties the remember cookie to the password salt, which a Google-only user lacks. Their Google uid stands in,
