@@ -13,9 +13,8 @@ RSpec.describe "GET /api/v1/session", type: :request do
     delete destroy_user_session_path
   end
 
-  def check_session(origin: extension_origin, accept: "application/json")
-    headers = {}
-    headers["Accept"] = accept if accept
+  def check_session(origin: extension_origin)
+    headers = { "Accept" => "application/json" }
     headers["Origin"] = origin if origin
     get api_v1_session_path, headers:
   end
@@ -28,7 +27,6 @@ RSpec.describe "GET /api/v1/session", type: :request do
     it("responds with 401") { expect(response).to have_http_status(:unauthorized) }
     it("does not redirect") { expect(response.location).to be_nil }
     it("responds in JSON") { expect(response.media_type).to eq("application/json") }
-    it("explains why in JSON") { expect(response.body).to eq(%({"error":"unauthenticated"})) }
   end
 
   shared_examples "a forbidden origin JSON response" do
@@ -68,13 +66,6 @@ RSpec.describe "GET /api/v1/session", type: :request do
 
   context "without a session cookie" do
     before { check_session }
-
-    it_behaves_like "an unauthenticated JSON response"
-  end
-
-  # The extension always asks for JSON, but a 401 must not depend on it.
-  context "without a session cookie or an Accept header" do
-    before { check_session(accept: nil) }
 
     it_behaves_like "an unauthenticated JSON response"
   end

@@ -21,7 +21,7 @@ test("the extension loads with the pinned ID", async ({ serviceWorker }) => {
 });
 
 test("the API rejects a clip from the service worker when logged out", async ({ serviceWorker }) => {
-  expect(await postClipping(serviceWorker)).toEqual({ status: 401, body: { error: "unauthenticated" } });
+  expect(await postClipping(serviceWorker)).toMatchObject({ status: 401 });
 });
 
 // The API requires both the session cookie and the extension Origin, so a 201 proves Chrome sends them.

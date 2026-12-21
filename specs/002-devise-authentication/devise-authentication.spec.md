@@ -185,8 +185,8 @@ after logging in to the Web App once.
 - **AC-047:** Given I am logged in to the Web App, When I clip text with the extension, Then the clipping is saved to my
   account, as in the PoC.
 - **AC-048:** Given I am logged in to the Web App, When the side panel asks `GET /api/v1/session`, Then it gets `204`.
-  Given I am logged out, a timed-out session, or an unconfirmed or locked account, Then it gets `401` with
-  `{"error":"unauthenticated"}` in JSON, never a redirect.
+  Given I am logged out, a timed-out session, or an unconfirmed or locked account, Then it gets a JSON `401`,
+  never a redirect.
 - **AC-049:** Given I am logged out, When I click the side panel's "Log in" button or the "not logged in" notification,
   Then the Web App's login page at `/users/sign_in` opens.
 - **AC-050:** Given any `/api/v1` request with a foreign `Origin`, or a non GET or HEAD request without the extension's

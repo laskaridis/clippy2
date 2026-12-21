@@ -96,10 +96,11 @@ clippy2/
   current browser's cookies and expires the user's remember cookies, but a session cookie held elsewhere stays valid
   until it times out. Changing or resetting the password logs out other browsers. Chrome treats extension requests
   to hosts in `host_permissions` as same-site for cookie purposes, so the cookie is sent.
-- **API authentication:** the `Origin` check in `Api::V1::BaseController` runs first. `AuthenticationFailureApp`
-  then answers every refused `/api/v1` request with `401 {"error":"unauthenticated"}`, including refusals by Warden
-  hooks such as the session timeout or a locked or unconfirmed account. HTML requests keep Devise's redirects to the
-  login page. Action Cable identifies `current_user` from Warden and rejects other connections.
+- **API authentication:** the `Origin` check in `Api::V1::BaseController` runs first. The extension always sends
+  `Accept: application/json`, so Devise's default failure app answers every refused `/api/v1` request with a JSON
+  `401` instead of a redirect. This includes refusals by Warden hooks such as the session timeout or a locked or
+  unconfirmed account. The extension reads only the status. HTML requests keep Devise's redirects to the login page.
+  Action Cable identifies `current_user` from Warden and rejects other connections.
 - **XSS:** clip text and titles come from arbitrary web pages and are always HTML-escaped (AC-028). Source links use `rel="noopener noreferrer"` and only `http(s)` URLs are accepted, so no `javascript:` links get through.
 - **Authorization:** every clipping query is scoped through `current_user.clippings`
   (see the [Clippy PoC spec](../specs/done/001-clippy-poc/clippy-poc.spec.md)).

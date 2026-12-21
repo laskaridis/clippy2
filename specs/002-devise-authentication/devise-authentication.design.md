@@ -14,8 +14,8 @@
 ## Key architectural drivers
 
 * **Extension reuses the web session ([ADR][extension-security-adr]):** the API must keep authenticating with the
-  browser's cookies and keep the `Origin` checks, and must answer `401 {"error":"unauthenticated"}` as JSON, never a
-  redirect, whatever the reason.
+  browser's cookies and keep the `Origin` checks, and must answer `401` as JSON, never a redirect, whatever the
+  reason.
 * **Cookie attributes ([ADR][extension-security-adr]):** the Rails session cookie and Devise's remember cookie must stay
   signed or encrypted, `httponly` and `SameSite=Lax`. Otherwise the extension loses its login and the API loses its CSRF
   protection.
@@ -40,9 +40,9 @@
 - **One `users` table in Devise's schema.** The email column becomes Devise's `email`. Google linking is stored on the
   user as `provider` and `uid` with a unique index, because Google is the only provider. A Google-only user has an
   empty `encrypted_password`.
-- **A custom Devise failure app returns the API's `401`.** Devise's timeoutable and inactive-account checks throw
-  to Warden outside controller code, so only the failure app can answer `/api/` requests with
-  `{"error":"unauthenticated"}`. HTML requests keep Devise's redirects.
+- **Devise's default failure app returns the API's `401`.** Devise's timeoutable and inactive-account checks throw
+  to Warden outside controller code. The extension sends `Accept: application/json`, so Devise answers with a JSON
+  `401` and the extension reads only the status. HTML requests keep Devise's redirects.
 - **Google login is a POST button** protected by `omniauth-rails_csrf_protection`, as OmniAuth 2 requires.
 - **Google logins are always remembered** (spec), so they survive browser restarts like a checked "Remember me".
   Devise's remember cookie needs a password salt, which Google-only users lack, so `rememberable_value` falls back
