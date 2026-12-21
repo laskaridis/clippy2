@@ -7,8 +7,12 @@ RSpec.describe User, type: :model do
 
   it { is_expected.to have_many(:clippings).dependent(:destroy) }
 
-  it "does not enable password recovery, lockout or Google login yet" do
-    expect(described_class.devise_modules).not_to include(:recoverable, :lockable, :omniauthable)
+  it "does not enable password recovery or lockout yet" do
+    expect(described_class.devise_modules).not_to include(:recoverable, :lockable)
+  end
+
+  it "offers Google as the only login provider" do
+    expect(described_class.omniauth_providers).to eq([ :google_oauth2 ])
   end
 
   describe "email" do
@@ -66,6 +70,56 @@ RSpec.describe User, type: :model do
 
     it "must match its confirmation" do
       expect(build_user(password: "password", password_confirmation: "different")).not_to be_valid
+    end
+  end
+
+  describe "created from Google" do
+    def build_google_user(uid: "google-uid-1", email: "me@example.com")
+      described_class.new(email:, provider: "google_oauth2", uid:, confirmed_at: Time.current)
+    end
+
+    it "needs no password" do
+      expect(build_google_user).to be_valid
+    end
+
+    it "still validates a password once one is set" do
+      user = build_google_user.tap(&:save!)
+
+      user.password = "a" * 7
+
+      expect(user.tap(&:validate).errors[:password]).to be_present
+    end
+  end
+
+  it "needs a password when not created from Google" do
+    expect(build_user(password: nil).tap(&:validate).errors[:password]).to include("can't be blank")
+  end
+
+  describe "remember value" do
+    it "is present for a user without a password" do
+      expect(create_google_user(uid: "google-uid-1").rememberable_value).to be_present
+    end
+
+    it "does not reveal the Google uid of a user without a password" do
+      expect(create_google_user(uid: "google-uid-1").rememberable_value).not_to include("google-uid-1")
+    end
+
+    it "is stable for a user without a password" do
+      user = create_google_user(uid: "google-uid-1")
+
+      expect(user.rememberable_value).to eq(described_class.find(user.id).rememberable_value)
+    end
+
+    it "differs between Google users" do
+      expect(create_google_user(uid: "google-uid-1").rememberable_value)
+        .not_to eq(create_google_user(uid: "google-uid-2", email: "other@example.com").rememberable_value)
+    end
+
+    it "is the password salt for a user with a password, even when linked to Google" do
+      user = described_class.create!(email: "me@example.com", password: "password", provider: "google_oauth2",
+        uid: "google-uid-1")
+
+      expect(user.rememberable_value).to eq(user.authenticatable_salt)
     end
   end
 

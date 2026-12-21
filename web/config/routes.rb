@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
-  devise_for :users, controllers: { sessions: "users/sessions", registrations: "users/registrations" },
-    failure_app: "AuthenticationFailureApp"
+  devise_for :users, failure_app: "AuthenticationFailureApp", controllers: {
+    sessions: "users/sessions", registrations: "users/registrations", omniauth_callbacks: "users/omniauth_callbacks"
+  }
   resources :clippings, only: :destroy
 
   namespace :api do

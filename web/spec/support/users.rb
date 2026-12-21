@@ -2,6 +2,15 @@ module UserFixtures
   def create_confirmed_user(email: "me@example.com", password: "password")
     User.create!(email:, password:, confirmed_at: Time.current)
   end
+
+  def create_unconfirmed_user(email: "me@example.com", password: "password")
+    User.create!(email:, password:)
+  end
+
+  # Created by a Google login, so confirmed and without a password.
+  def create_google_user(uid: "google-uid-1", email: "me@example.com")
+    User.create!(email:, provider: "google_oauth2", uid:, confirmed_at: Time.current)
+  end
 end
 
 RSpec.configure do |config|

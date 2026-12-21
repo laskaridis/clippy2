@@ -33,7 +33,12 @@ en:
     failure:
       invalid: "Invalid email or password."
       not_found_in_database: "Invalid email or password."
+    omniauth_callbacks:
+      failure: "Could not log you in with Google. Please try again."
   users:
+    omniauth_callbacks:
+      google_oauth2:
+        unverified_email: "Could not log you in with Google because your Google email is not verified."
     sessions:
       create:
         rate_limited: "Try again later."

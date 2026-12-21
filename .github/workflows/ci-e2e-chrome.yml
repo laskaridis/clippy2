@@ -34,6 +34,9 @@ jobs:
       SMTP_ADDRESS: localhost
       SMTP_PORT: 1025
       MAILER_FROM: Clippy <no-reply@clippy.localhost>
+      # Placeholder Google OAuth client, for the same reason. The tests do not log in with Google.
+      GOOGLE_CLIENT_ID: placeholder-google-client-id
+      GOOGLE_CLIENT_SECRET: placeholder-google-client-secret
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1

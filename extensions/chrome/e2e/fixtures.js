@@ -86,7 +86,7 @@ export async function logIn(context) {
   await page.goto(`${BASE_URL}/users/sign_in`);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(`${BASE_URL}/`);
   await page.close();
 }
