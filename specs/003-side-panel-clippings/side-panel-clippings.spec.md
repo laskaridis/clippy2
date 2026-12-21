@@ -42,11 +42,11 @@ from it without leaving it.
   clippings for this page yet."
 - **AC-008:** Given I am logged in and the current page is not `http` or `https` (e.g. `chrome://settings` or a local
   file), When I view the panel, Then I see "No clippings for this page yet." and no request for clippings is sent.
-- **AC-009:** Given I am logged out, When I view the panel, Then I see the "Log in" button, and neither clippings nor
-  the message from AC-007.
+- **AC-009:** Given I am logged out, so the Web App answers `401`, When I view the panel, Then I see the "Log in"
+  button. No clippings, no message from AC-007 and no "Clippy could not be reached." are shown.
 - **AC-010:** Given no clippings are listed for the current page yet, When the Web App cannot be reached, or answers
-  with anything other than the clippings or "not logged in", Then I see "Clippy could not be reached." and not the
-  message from AC-007.
+  with an error other than `401` (e.g. `400`, `403` or `500`), Then I see "Clippy could not be reached." The message
+  from AC-007 and the "Log in" button are not shown.
 - **AC-011:** Given the clippings are still being loaded, Then the message from AC-007 is not shown.
 
 ### US-002: Load older clippings for the current page
@@ -61,8 +61,9 @@ As a user with many clippings from one page, I want to load older ones on demand
   those already listed. The button stays only if older ones remain.
 - **AC-014:** Given clippings from the current page were added or deleted elsewhere after the list loaded, When I click
   "Load more", Then no clipping is listed twice and no existing older clipping is skipped.
-- **AC-015:** Given "Load more" fails because the Web App cannot be reached or answers with an error, Then the listed
-  clippings stay, "Clippy could not be reached." is shown next to the button, and clicking the button again retries.
+- **AC-015:** Given "Load more" fails because the Web App cannot be reached or answers with an error other than `401`,
+  Then the listed clippings stay, "Clippy could not be reached." is shown next to the button, and clicking the button
+  again retries.
 - **AC-016:** Given I was logged out since the list loaded, When I click "Load more", Then the clippings are removed and
   the "Log in" button is shown.
 
@@ -89,9 +90,10 @@ matches the current page.
 - **AC-023:** Given I logged in, logged out, or added or deleted a clipping in another tab, When the panel regains
   focus, Then it shows the "Log in" button or the newest 20 clippings of the current page, whichever now applies.
 - **AC-024:** Given the panel regains focus and neither the login, the newest 20 clippings nor the presence of older
-  ones changed, or the Web App cannot tell because it is unreachable or answers with an error, Then the list stays as it
-  is. A click on "Show more" or "Load more" that gave the panel focus takes effect and is not undone. If something did
-  change, AC-023 wins over that click, and the panel ends up with the newest 20 clippings or the "Log in" button.
+  ones changed, or the Web App cannot tell because it is unreachable or answers with an error other than `401`, Then the
+  list stays as it is. A click on "Show more" or "Load more" that gave the panel focus takes effect and is not undone.
+  If something did change, AC-023 wins over that click, and the panel ends up with the newest 20 clippings or the "Log
+  in" button.
 - **AC-025:** Given two browser windows each have the panel open, When I switch tabs or navigate in one, Then only that
   window's list changes to match its own active tab.
 
