@@ -23,6 +23,7 @@ RSpec.describe "Unlocking a locked account", :aggregate_failures, type: :system 
     before do
       visit new_user_session_path
       click_link "Didn't receive unlock instructions?"
+      find("h1", text: "Resend unlock instructions") # else typing can land in the login page's Email field
       fill_in "Email", with: "me@example.com"
       click_button "Resend unlock instructions"
       find_by_id("notice") # waits for the request, and its email, to complete

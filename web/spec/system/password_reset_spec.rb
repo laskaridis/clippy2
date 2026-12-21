@@ -23,6 +23,7 @@ RSpec.describe "Resetting a forgotten password", :aggregate_failures, type: :sys
     create_confirmed_user
     visit new_user_session_path
     click_link "Forgot your password?"
+    find("h1", text: "Forgot your password?") # else typing can land in the login page's Email field
     fill_in "Email", with: "me@example.com"
     click_button "Send me password reset instructions"
     find_by_id("notice") # waits for the request, and its email, to complete

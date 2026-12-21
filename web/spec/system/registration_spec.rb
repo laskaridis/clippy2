@@ -27,6 +27,7 @@ RSpec.describe "Registration", :aggregate_failures, type: :system do
     before do
       visit new_user_session_path
       click_link "Sign up"
+      find("h1", text: "Sign up") # else typing can land in the login page's Email field
       sign_up
       find_by_id("notice") # waits for the sign-up, and its email, to complete
     end
