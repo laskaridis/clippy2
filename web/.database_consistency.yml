@@ -1,0 +1,36 @@
+# Checks run by `bundle exec database_consistency`. Each disabled check below is a false positive, justified in place.
+Clipping:
+  # Rejected as blank by the custom text_must_not_be_blank_or_too_long validation, which the checker cannot see.
+  text:
+    NullConstraintChecker:
+      enabled: false
+  # Derived from the url before validation. A valid clipping always has one, since url_must_be_http_with_host
+  # rejects a url without a host and the url presence validation rejects a missing url.
+  host:
+    NullConstraintChecker:
+      enabled: false
+  # Set by a before_create callback, never by the caller.
+  clipped_at:
+    NullConstraintChecker:
+      enabled: false
+User:
+  # Devise's validatable validates presence only if email_required?, which is always true here.
+  email:
+    ColumnPresenceChecker:
+      enabled: false
+  # Tokens are random values Devise generates, not user input. The unique index is the guard, and a validation would
+  # add a query on every save with no error a user could act on.
+  index_users_on_confirmation_token:
+    UniqueIndexChecker:
+      enabled: false
+  index_users_on_reset_password_token:
+    UniqueIndexChecker:
+      enabled: false
+  index_users_on_unlock_token:
+    UniqueIndexChecker:
+      enabled: false
+  # Set only from Google's login callback, which looks the account up by uid before linking one. The unique index
+  # covers the race between the two.
+  index_users_on_provider_and_uid:
+    UniqueIndexChecker:
+      enabled: false

@@ -43,5 +43,8 @@ with the redirect URI `http://localhost:3000/users/auth/google_oauth2/callback` 
 
 ## Checks
 
-Run `make web:check` from the repository root to run the linters, security audits and specs. It expects the test
-database and the Tailwind build to be ready.
+Run `make web:check` from the repository root to run the linters, security audits, database consistency check and
+specs. It expects the test database and the Tailwind build to be ready.
+
+The database consistency check compares model validations with the schema. Justify any finding you choose not to fix
+in `.database_consistency.yml`.

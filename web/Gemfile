@@ -65,6 +65,9 @@ group :development, :test do
 
   # Code smell detector for Ruby [https://github.com/troessner/reek]
   gem "reek", require: false
+
+  # Checks that model validations are backed by database constraints [https://github.com/djezzzl/database_consistency]
+  gem "database_consistency", require: false
 end
 
 group :development do

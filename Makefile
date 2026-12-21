@@ -7,6 +7,7 @@ web\:check:
 	cd web && bundle exec bin/brakeman --no-pager
 	cd web && bundle exec bin/bundler-audit check --update
 	cd web && bundle exec bin/importmap audit
+	cd web && RAILS_ENV=test bundle exec database_consistency
 	cd web && bundle exec rspec
 
 .PHONY: chrome\:check
