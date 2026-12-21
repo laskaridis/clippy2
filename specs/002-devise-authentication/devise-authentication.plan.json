@@ -189,7 +189,7 @@
     {
       "id": "TASK-006",
       "objective": "A user who forgot their password can reset it with an emailed link that expires after 6 hours, which logs them in and logs out their other browsers.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": [
         "US-003"
       ],
