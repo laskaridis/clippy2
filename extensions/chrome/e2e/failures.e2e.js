@@ -46,7 +46,7 @@ test("clicking the not logged in notification opens the login page", async ({ co
     }, id),
   ]);
 
-  await expect(loginPage).toHaveURL(`${BASE_URL}/session/new`);
+  await expect(loginPage).toHaveURL(`${BASE_URL}/users/sign_in`);
 });
 
 test("a selection over 50,000 characters shows the too long notification", async ({ context, extensionPage }) => {

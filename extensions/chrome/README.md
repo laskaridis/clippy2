@@ -4,7 +4,8 @@ Adds a "Clip to Clippy" context-menu item that saves the selected text to the Cl
 session cookie (see [extension security ADR](../../docs/adrs/2026-11-06-extension-security.md)).
 
 Clicking the toolbar icon opens a side panel. Logged out, it shows a "Log in" button that opens the web app's login
-page in a new tab. Logged in, it shows nothing yet. The panel checks again whenever the user returns to it.
+page (`/users/sign_in`) in a new tab. Logged in, it shows nothing yet. The panel checks again whenever the user
+returns to it.
 
 A failed clip is reported three ways, because the OS may block Chrome's notifications: a notification, a red `!` badge
 on the tab's icon, and "Your last clip was not saved." with the reason at the top of the side panel. The badge stays
@@ -43,10 +44,12 @@ Then update `key` in `manifest.json`, this README and `CLIPPY_EXTENSION_ID` in `
 
 ## Loading it in Chrome
 
-1. Start the web app on `http://localhost:3000` with `CLIPPY_EXTENSION_ID` set.
+1. Start the web app on `http://localhost:3000` with `CLIPPY_EXTENSION_ID` set. See [web/README.md](../../web/README.md)
+   for the other variables it needs to boot.
 2. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick `extensions/chrome/`.
 3. Check the card shows the ID above. Chrome may warn that the folder contains a key file. It is harmless locally.
-4. Log in to the web app in the same Chrome profile.
+4. Log in to the web app in the same Chrome profile. A new account must confirm its email first, through the link
+   shown in Mailpit at http://localhost:8025, or log in with Google.
 
 ## Tests
 
@@ -61,8 +64,11 @@ from the repository root.
 ### End-to-end tests
 
 `e2e/` drives Chromium with the real extension against the real web app, using Playwright. Playwright starts the web
-app on port 3000 in development (`bin/rails db:prepare && bin/rails server`) with `CLIPPY_EXTENSION_ID` set, or
-reuses one already running there outside CI, which must have the same ID. Postgres must be running.
+app on port 3000 in development (`bin/rails db:prepare && bin/rails server`) with the env in `WEB_APP_ENV` from
+`playwright.config.js`, or reuses one already running there outside CI. A reused app must have the same
+`CLIPPY_EXTENSION_ID` and a `LOGIN_RATE_LIMIT` well above 30, such as the 1000 in `web/.env.example`, because a run logs
+in about 30 times. Postgres must be running. Each test creates a confirmed user with `bin/rails runner` in the
+development database and logs in at `/users/sign_in`, so Mailpit is not needed.
 
 ```sh
 pnpm exec playwright install chromium
@@ -115,7 +121,7 @@ Tester:
 | 19 | Clip a whitespace-only selection (e.g. only line breaks). "No text to clip" is shown. Note it if no menu. | | |
 | 20 | Click the Clippy toolbar icon. The side panel opens next to the page. | | |
 | 21 | Click X at the top right of the side panel. It closes. Clicking the icon again reopens it. | | |
-| 22 | Logged out, open the panel, click "Log in", log in in the new tab, click back into the panel. No button. | | |
+| 22 | Logged out, open the panel, click "Log in", log in (confirmed account), click back. No button. | | |
 | 23 | Block Chrome's notifications in the OS settings, fail a clip. The icon shows a red `!` that does not clear. | | |
 | 24 | After a failed clip, open the panel. It shows "Your last clip was not saved." and why. The `!` clears. | | |
 | 25 | Panel open, fail a clip, then save one on the same tab. The message comes and goes, `!` becomes ✓. | | |

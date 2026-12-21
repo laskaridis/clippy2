@@ -11,7 +11,7 @@
       {
         "id": "TASK-001",
         "objective": "<1 sentence description of what needs to be accomplished (what is the observable outcome)>",
-        "status": "<pending|completed>",
+        "status": "<pending|in_progress|blocked|completed>",
         "stories_enabled": [
           "<the id of the user story enabled by this task>"
         ],

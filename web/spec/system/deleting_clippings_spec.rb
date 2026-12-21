@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe "Deleting clippings", :aggregate_failures, type: :system do
   let(:confirmation) { "Delete this clipping? This cannot be undone." }
 
-  let!(:me) { User.create!(email_address: "me@example.com", password: "password") }
+  let!(:me) { create_confirmed_user }
 
   # A full page reload discards window state, so a marker that survives a delete proves the update happened in place.
   def log_in_and_mark_window
@@ -12,7 +12,7 @@ RSpec.describe "Deleting clippings", :aggregate_failures, type: :system do
   end
 
   def log_in
-    visit new_session_path
+    visit new_user_session_path
     fill_in "Email", with: "me@example.com"
     fill_in "Password", with: "password"
     click_button "Log in"

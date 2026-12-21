@@ -13,8 +13,4 @@ class Api::V1::BaseController < ApplicationController
 
       render json: { error: "forbidden_origin" }, status: :forbidden
     end
-
-    def request_authentication
-      render json: { error: "unauthenticated" }, status: :unauthorized
-    end
 end

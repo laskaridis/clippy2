@@ -19,8 +19,14 @@ gem "tailwindcss-rails"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 
-# Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
+# Authentication: accounts, logins, remember me and email confirmation [https://github.com/heartcombo/devise]
+gem "devise", "~> 5.0"
+# Password hashing used by Devise
 gem "bcrypt", "~> 3.1.7"
+# Log in with Google [https://github.com/zquestz/omniauth-google-oauth2]
+gem "omniauth-google-oauth2", "~> 1.2"
+# Starts the Google login only from a POST with a valid CSRF token
+gem "omniauth-rails_csrf_protection", "~> 2.0"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]

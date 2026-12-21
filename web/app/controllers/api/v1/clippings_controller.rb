@@ -4,7 +4,7 @@ class Api::V1::ClippingsController < Api::V1::BaseController
   end
 
   def create
-    clipping = Current.user.clippings.new(clipping_params)
+    clipping = current_user.clippings.new(clipping_params)
 
     if clipping.save
       render json: clipping.as_json(only: %i[ id text url title host clipped_at ]), status: :created

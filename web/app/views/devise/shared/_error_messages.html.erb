@@ -1,0 +1,7 @@
+<% if resource.errors.any? %>
+  <div id="error_explanation" class="my-5 text-sm text-red-600" data-turbo-temporary>
+    <% resource.errors.full_messages.each do |message| %>
+      <p><%= message %></p>
+    <% end %>
+  </div>
+<% end %>

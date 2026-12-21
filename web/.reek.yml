@@ -7,10 +7,19 @@ detectors:
   NilCheck:
     exclude:
       - "Api::V1::BaseController#require_extension_origin"
+  # Devise names OmniAuth callback actions after the provider.
+  UncommunicativeMethodName:
+    exclude:
+      - "Users::OmniauthCallbacksController#google_oauth2"
   # Overrides Capybara's execute_cdp, so its signature is fixed by the library.
   ControlParameter:
     exclude:
       - "ChromeWildcardStorageResetWorkaround#execute_cdp"
+  # Spec fixture helpers are mixed into examples, so they need no example state.
+  UtilityFunction:
+    exclude:
+      - "UserFixtures"
+      - "GoogleAccountMocks"
 
 directories:
   # Controllers hand data to views through instance variables set in actions.

@@ -32,7 +32,7 @@ TASK_FIELDS = {
     "constraints": list,
     "dependencies": list,
 }
-STATUSES = {"pending", "completed"}
+STATUSES = {"pending", "in_progress", "blocked", "completed"}
 
 
 def repo_root():

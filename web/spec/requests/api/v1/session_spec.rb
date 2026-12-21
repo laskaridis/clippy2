@@ -1,12 +1,16 @@
 require "rails_helper"
 
 RSpec.describe "GET /api/v1/session", type: :request do
-  before { User.create!(email_address: "me@example.com", password: "password") }
+  let!(:user) { create_confirmed_user }
 
   let(:extension_origin) { "chrome-extension://#{ENV.fetch("CLIPPY_EXTENSION_ID")}" }
 
   def log_in
-    post session_path, params: { email_address: "me@example.com", password: "password" }
+    post user_session_path, params: { user: { email: "me@example.com", password: "password" } }
+  end
+
+  def log_out
+    delete destroy_user_session_path
   end
 
   def check_session(origin: extension_origin)
@@ -20,8 +24,9 @@ RSpec.describe "GET /api/v1/session", type: :request do
   end
 
   shared_examples "an unauthenticated JSON response" do
-    it("responds with 401, not a redirect") { expect(response).to have_http_status(:unauthorized) }
-    it("explains why in JSON") { expect(json).to eq("error" => "unauthenticated") }
+    it("responds with 401") { expect(response).to have_http_status(:unauthorized) }
+    it("does not redirect") { expect(response.location).to be_nil }
+    it("responds in JSON") { expect(response.media_type).to eq("application/json") }
   end
 
   shared_examples "a forbidden origin JSON response" do
@@ -68,7 +73,37 @@ RSpec.describe "GET /api/v1/session", type: :request do
   context "when logged out" do
     before do
       log_in
-      delete session_path
+      log_out
+      check_session
+    end
+
+    it_behaves_like "an unauthenticated JSON response"
+  end
+
+  context "when the session timed out after 2 weeks without requests" do
+    before do
+      log_in
+      travel 2.weeks + 1.minute
+      check_session
+    end
+
+    it_behaves_like "an unauthenticated JSON response"
+  end
+
+  context "when the account is no longer confirmed" do
+    before do
+      log_in
+      user.update!(confirmed_at: nil)
+      check_session
+    end
+
+    it_behaves_like "an unauthenticated JSON response"
+  end
+
+  context "when the account is locked after logging in" do
+    before do
+      log_in
+      user.lock_access!
       check_session
     end
 
@@ -113,7 +148,7 @@ RSpec.describe "GET /api/v1/session", type: :request do
     # The Origin is checked before the session.
     context "without a session either" do
       before do
-        delete session_path
+        log_out
         check_session(origin: "https://evil.example")
       end
 

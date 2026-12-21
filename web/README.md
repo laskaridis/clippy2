@@ -1,24 +1,47 @@
-# README
+# Clippy web app
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+The Rails app behind Clippy. See [ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
-Things you may want to cover:
+## Local setup
 
-* Ruby version
+1. Copy `deploy/local/.env.template` to `deploy/local/.env` and `web/.env.example` to `web/.env`. The database values
+   must match. An existing `web/.env` needs the variables added since it was copied, or the app does not boot.
+2. Start PostgreSQL and Mailpit, from the repository root.
 
-* System dependencies
+   ```sh
+   cd deploy/local
+   docker compose up -d
+   ```
 
-* Configuration
+3. Install gems, prepare the database and start the app, from the repository root.
 
-* Database creation
+   ```sh
+   cd web
+   bundle install
+   bin/rails db:prepare
+   bin/dev
+   ```
 
-* Database initialization
+4. Open http://localhost:3000/users/sign_in. Account emails, such as the confirmation link sent on sign up, show in
+   Mailpit at http://localhost:8025.
 
-* How to run the test suite
+## Environment variables
 
-* Services (job queues, cache servers, search engines, etc.)
+`web/.env.example` lists them all with working local values.
 
-* Deployment instructions
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `CLIPPY_EXTENSION_ID` | Yes | Chrome extension allowed to call the API. |
+| `SMTP_ADDRESS`, `SMTP_PORT` | Yes, except in tests | SMTP server for account emails. Mailpit is `localhost:1025`. |
+| `MAILER_FROM` | Yes, except in tests | Sender address of account emails. |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | No | Login for an SMTP server that needs one. Mailpit does not. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Yes, tests included | OAuth client for logging in with Google. |
+| `LOGIN_RATE_LIMIT` | No | Login attempts allowed per IP address within 3 minutes. Defaults to 10. |
 
-* ...
+The placeholder Google values let the app boot. To log in with Google locally, create an OAuth client in Google Cloud
+with the redirect URI `http://localhost:3000/users/auth/google_oauth2/callback` and put its ID and secret in `web/.env`.
+
+## Checks
+
+Run `make web:check` from the repository root to run the linters, security audits and specs. It expects the test
+database and the Tailwind build to be ready.

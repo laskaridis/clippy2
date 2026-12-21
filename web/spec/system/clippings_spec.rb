@@ -1,11 +1,11 @@
 require "rails_helper"
 
 RSpec.describe "Listing clippings", :aggregate_failures, type: :system do
-  let!(:me) { User.create!(email_address: "me@example.com", password: "password") }
-  let(:someone_else) { User.create!(email_address: "other@example.com", password: "password") }
+  let!(:me) { create_confirmed_user }
+  let(:someone_else) { create_confirmed_user(email: "other@example.com") }
 
   def log_in
-    visit new_session_path
+    visit new_user_session_path
     fill_in "Email", with: "me@example.com"
     fill_in "Password", with: "password"
     click_button "Log in"

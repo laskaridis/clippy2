@@ -29,6 +29,9 @@ jobs:
       DATABASE_HOST: localhost
       # Dummy extension ID: the app refuses to boot without one
       CLIPPY_EXTENSION_ID: abcdefghijklmnopabcdefghijklmnop
+      # Placeholder Google OAuth client: the app refuses to boot without one. Tests never call Google.
+      GOOGLE_CLIENT_ID: placeholder-google-client-id
+      GOOGLE_CLIENT_SECRET: placeholder-google-client-secret
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1

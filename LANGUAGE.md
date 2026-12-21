@@ -7,19 +7,56 @@ These meanings apply within [Clippings](CONTEXT.md).
 ### User
 
 A person with a Clippy account, identified by a normalised (trimmed, lowercase) email address and authenticated by a
-password.
+password, a linked Google account, or both.
 
-- Related terms: [Session](#session), [Clipping](#clipping).
-- Evidence: [spec](specs/clippy-poc.spec.md), domain language and US-001.
+- Related terms: [Confirmed user](#confirmed-user), [Google-only user](#google-only-user), [Session](#session),
+  [Clipping](#clipping).
+- Evidence: [PoC spec](specs/done/001-clippy-poc/clippy-poc.spec.md), domain language and US-001,
+  [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md).
+
+### Confirmed user
+
+A user whose email is verified, by following the link emailed at registration or by logging in with Google. Only a
+confirmed user can log in.
+
+- Usage: "You have to confirm your email address before continuing."
+- Evidence: [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md).
+
+### Google-only user
+
+A user who logs in only with Google and has no password. Changing or deleting the account needs no current password.
+Setting a password, through the account page or a password reset, makes them a user with both.
+
+- Related terms: [User](#user).
+- Evidence: [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md).
+
+### Locked account
+
+An account that cannot log in, with a password or with Google, after 5 wrong passwords in a row. It unlocks after 1
+hour, through an emailed unlock link, or by resetting the password.
+
+- Evidence: [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md).
+
+### Remember me
+
+The login option that keeps a [session](#session) across browser restarts for 2 weeks. It is checked by default, and
+Google logins are always remembered.
+
+- Related terms: [Session](#session).
+- Evidence: [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md).
 
 ### Session
 
-A user's login in the Web App. It lasts until the user logs out and survives browser restarts. The Browser Extension
-uses the same session to clip.
+A user's login in the Web App. With [remember me](#remember-me) it survives browser restarts, otherwise it ends when
+the browser closes. It also ends after 2 weeks of inactivity, on logging out in that browser, or when the password
+is changed or reset in another browser. Logging out in any browser also ends remember me everywhere, so other sessions
+then end when their browser closes. The Browser Extension uses the same session to clip.
 
 - Usage: "Logging out ends the session, so clipping stops too."
-- Synonyms / deprecated names: "login" is used informally for the same thing.
-- Evidence: [spec](specs/clippy-poc.spec.md) assumptions,
+- Synonyms / deprecated names: "login" is used informally for the same thing. "Log in" and "Log out" start and end
+  it.
+- Evidence: [PoC spec](specs/done/001-clippy-poc/clippy-poc.spec.md) assumptions,
+  [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md),
   [ADR: Extension security](docs/adrs/2026-11-06-extension-security.md).
 
 ### Clip
@@ -71,7 +108,8 @@ The Clippy Chrome extension, the channel used to clip. It has no login of its ow
 
 ### Web App
 
-The Clippy website used to register, log in and out, and view or delete clippings.
+The Clippy website used to register, confirm the email, log in and out, reset a password, manage or delete the
+account, and view or delete clippings.
 
 ### Web API
 

@@ -56,7 +56,15 @@ test("the panel has a Close button at the top right of its header", async ({ con
 test("clicking Close closes the panel", async ({ context, serviceWorker }) => {
   const panel = await openPanel(context, serviceWorker);
 
-  await Promise.all([panel.waitForEvent("close"), panel.getByRole("button", { name: "Close" }).click()]);
+  // The panel can close before click() finishes its own post-click checks, which then throw. The close event is
+  // the proof that matters, so a click that fails only because the page closed under it is fine.
+  const click = panel
+    .getByRole("button", { name: "Close" })
+    .click()
+    .catch((error) => {
+      if (!panel.isClosed()) throw error;
+    });
+  await Promise.all([panel.waitForEvent("close"), click]);
 
   expect(panel.isClosed()).toBe(true);
 });
@@ -74,7 +82,7 @@ test.describe("logged out", () => {
 
     const [loginPage] = await Promise.all([context.waitForEvent("page"), logInButton(panel).click()]);
 
-    await expect(loginPage).toHaveURL(`${BASE_URL}/session/new`);
+    await expect(loginPage).toHaveURL(`${BASE_URL}/users/sign_in`);
     expect(panel.isClosed()).toBe(false);
   });
 
@@ -119,7 +127,7 @@ test.describe("logged in", () => {
     const webApp = await context.newPage();
     await webApp.goto(BASE_URL);
     await webApp.getByRole("button", { name: "Log out" }).click();
-    await expect(webApp).toHaveURL(`${BASE_URL}/session/new`);
+    await expect(webApp).toHaveURL(`${BASE_URL}/users/sign_in`);
     await returnToPanel(panel);
 
     await expect(logInButton(panel)).toBeVisible();

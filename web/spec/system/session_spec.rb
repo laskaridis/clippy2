@@ -1,11 +1,11 @@
 require "rails_helper"
 
 RSpec.describe "Logging in and out", :aggregate_failures, type: :system do
-  before { User.create!(email_address: "me@example.com", password: "password") }
+  before { create_confirmed_user }
 
-  def log_in(email_address: "me@example.com", password: "password")
-    visit new_session_path
-    fill_in "Email", with: email_address
+  def log_in(email: "me@example.com", password: "password")
+    visit new_user_session_path
+    fill_in "Email", with: email
     fill_in "Password", with: password
     click_button "Log in"
   end
@@ -13,45 +13,48 @@ RSpec.describe "Logging in and out", :aggregate_failures, type: :system do
   it "redirects a logged-out visitor from / to the login page, which links to sign-up" do
     visit root_path
 
-    expect(page).to have_current_path(new_session_path)
+    expect(page).to have_current_path(new_user_session_path)
     expect(page).to have_link("Sign up")
+    expect(page).to have_checked_field("Remember me")
   end
 
-  it "lands on / with the user's email and a Log out button in the header" do
+  it "lands on / with the user's email, an Account link and a Log out button in the header" do
     log_in
 
     expect(page).to have_current_path(root_path)
-    within("header") { expect(page).to have_text("me@example.com").and have_button("Log out") }
+    expect(find("header")).to have_text("me@example.com").and have_button("Log out")
+      .and have_link("Account", href: edit_user_registration_path)
   end
 
   it "accepts the email in any case and with surrounding whitespace" do
-    log_in(email_address: " ME@Example.com ")
+    log_in(email: " ME@Example.com ")
 
     expect(page).to have_current_path(root_path)
     expect(page).to have_button("Log out")
   end
 
-  it "shows a generic error for a wrong password" do
+  it "shows a generic error for a wrong password and keeps the email" do
     log_in(password: "wrong-password")
 
-    expect(page).to have_current_path(new_session_path)
     expect(page).to have_text("Invalid email or password.")
+    expect(page).to have_field("Email", with: "me@example.com")
+    expect(page).to have_no_button("Log out")
   end
 
   it "shows the same generic error for an unknown email" do
-    log_in(email_address: "nobody@example.com")
+    log_in(email: "nobody@example.com")
 
-    expect(page).to have_current_path(new_session_path)
     expect(page).to have_text("Invalid email or password.")
+    expect(page).to have_no_button("Log out")
   end
 
   it "logs out to the login page and requires logging in again to visit /" do
     log_in
     click_button "Log out"
 
-    expect(page).to have_current_path(new_session_path)
+    expect(page).to have_current_path(new_user_session_path)
     visit root_path
-    expect(page).to have_current_path(new_session_path)
+    expect(page).to have_current_path(new_user_session_path)
   end
 
   it "explains how to clip with the extension when there are no clippings" do

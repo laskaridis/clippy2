@@ -1,0 +1,35 @@
+<div class="mx-auto md:w-2/3 w-full">
+  <h1 class="font-bold text-4xl">Log in</h1>
+
+  <%= form_for(resource, as: resource_name, url: session_path(resource_name), html: { class: "contents" }) do |form| %>
+    <% field_class = "block shadow-sm rounded-md border border-gray-400 focus:outline-blue-600 px-3 py-2 mt-2 w-full" %>
+
+    <div class="my-5">
+      <%= form.label :email %>
+      <%= form.email_field :email, required: true, autofocus: true, autocomplete: "username", class: field_class %>
+    </div>
+
+    <div class="my-5">
+      <%= form.label :password %>
+      <%= form.password_field :password, required: true, autocomplete: "current-password", maxlength: 72,
+            class: field_class %>
+    </div>
+
+    <%# Checked unless the visitor unchecked it before a failed attempt %>
+    <div class="my-5 flex items-center gap-2">
+      <%= form.check_box :remember_me, checked: resource.remember_me != "0" %>
+      <%= form.label :remember_me %>
+    </div>
+
+    <div class="sm:flex sm:items-center sm:gap-4">
+      <%= form.submit "Log in", class: "w-full sm:w-auto text-center rounded-md px-3.5 py-2.5 bg-blue-600 " \
+            "hover:bg-blue-500 text-white inline-block font-medium cursor-pointer" %>
+      <%= render "devise/shared/links" %>
+    </div>
+  <% end %>
+
+  <%# Outside the login form, since forms cannot nest. Turbo would fetch Google's page, which refuses cross-origin. %>
+  <%= button_to "Log in with Google", user_google_oauth2_omniauth_authorize_path, form: { data: { turbo: false } },
+        class: "mt-6 w-full sm:w-auto text-center rounded-md px-3.5 py-2.5 border border-gray-400 " \
+          "hover:bg-gray-100 text-gray-700 inline-block font-medium cursor-pointer" %>
+</div>

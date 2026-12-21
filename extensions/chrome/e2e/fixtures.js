@@ -1,11 +1,12 @@
 // Runs the real extension in Chromium against the real web app. The native context menu cannot be automated, so
 // tests open a blank page of the extension and call its own clipSelection there, with the real chrome APIs.
 import { test as base, chromium, expect } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { EXTENSION_ID } from "../playwright.config.js";
+import { EXTENSION_ID, WEB_APP_DIR, WEB_APP_ENV } from "../playwright.config.js";
 
 export { expect, EXTENSION_ID };
 
@@ -18,6 +19,7 @@ export const CROSS_ORIGIN_FRAME_URL = "http://127.0.0.1:4000/e2e/frame.html";
 export const HOST_PAGE_TITLE = "Clippy e2e host page";
 
 const EXTENSION_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PASSWORD = "e2e-password";
 // Not part of the extension, and Chrome refuses to load some of them (e.g. names starting with "_").
 const EXCLUDED = new Set(["node_modules", "e2e", "test", "test-results", "playwright-report"]);
 
@@ -74,18 +76,34 @@ function page(route) {
 }
 
 /**
- * Signs up through the web UI with a fresh account, which also logs the context in.
+ * Logs the context in through the web UI with a fresh, confirmed account.
  * @param {import("@playwright/test").BrowserContext} context
  */
 export async function logIn(context) {
+  const email = `e2e-${crypto.randomUUID()}@example.com`;
+  createConfirmedUser(email);
   const page = await context.newPage();
-  await page.goto(`${BASE_URL}/registration/new`);
-  await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);
-  await page.getByLabel("Password", { exact: true }).fill("e2e-password");
-  await page.getByLabel("Password confirmation").fill("e2e-password");
-  await page.getByRole("button", { name: "Sign up" }).click();
+  await page.goto(`${BASE_URL}/users/sign_in`);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(`${BASE_URL}/`);
   await page.close();
+}
+
+/**
+ * Signing up sends a confirmation email the tests cannot open, so the account is created directly, in the web app's
+ * database and env, without test-only routes in the web app.
+ * @param {string} email
+ */
+function createConfirmedUser(email) {
+  const webAppDir = path.resolve(EXTENSION_DIR, WEB_APP_DIR);
+  const script = "User.create!(email: ARGV[0], password: ARGV[1], confirmed_at: Time.current)";
+  execFileSync(path.join(webAppDir, "bin/rails"), ["runner", script, email, PASSWORD], {
+    cwd: webAppDir,
+    env: { ...process.env, ...WEB_APP_ENV },
+    stdio: "inherit",
+  });
 }
 
 /**

@@ -1,15 +1,15 @@
 require "rails_helper"
 
 RSpec.describe "Deleting a clipping", type: :request do
-  let!(:me) { User.create!(email_address: "me@example.com", password: "password") }
-  let(:someone_else) { User.create!(email_address: "other@example.com", password: "password") }
+  let!(:me) { create_confirmed_user }
+  let(:someone_else) { create_confirmed_user(email: "other@example.com") }
 
   def create_clipping(user: me)
     user.clippings.create!(text: "Some clipped text", url: "https://example.com/page")
   end
 
   def log_in
-    post session_path, params: { email_address: "me@example.com", password: "password" }
+    sign_in me
   end
 
   def delete_clipping(id)
@@ -90,7 +90,7 @@ RSpec.describe "Deleting a clipping", type: :request do
 
     before { delete_clipping(clipping.id) }
 
-    it("redirects to login") { expect(response).to redirect_to(new_session_path) }
+    it("redirects to login") { expect(response).to redirect_to(new_user_session_path) }
     it("keeps the clipping") { expect(Clipping.exists?(clipping.id)).to be(true) }
   end
 
@@ -98,7 +98,6 @@ RSpec.describe "Deleting a clipping", type: :request do
     context "with a delete without an authenticity token" do
       let!(:clipping) { create_clipping }
 
-      # Logging in needs no token, so forgery protection is switched on only for the delete.
       before do
         log_in
         ActionController::Base.allow_forgery_protection = true

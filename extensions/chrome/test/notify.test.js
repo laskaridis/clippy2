@@ -84,5 +84,5 @@ describe("describeFailureReason", () => {
 
 test("LOGIN_URL is the web app's login page", async () => {
   const { BASE_URL } = await import("../config.js");
-  expect(LOGIN_URL).toBe(`${BASE_URL}/session/new`);
+  expect(LOGIN_URL).toBe(`${BASE_URL}/users/sign_in`);
 });

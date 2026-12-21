@@ -12,6 +12,9 @@ Deliver one coding task as a reviewed and verified pull request.
 The user is expected to provide the **TASK**: a description of a change to implement,
 optionally with additional supporting resources that provide context.
 
+The user may also provide a **TRAIL**: a path to a markdown file that keeps an audit trail of
+implemented tasks.
+
 If the task description is missing, is ambiguous or references resources you 
 cannot access, stop and inform the user.
 
@@ -34,6 +37,10 @@ cannot access, stop and inform the user.
 - Treat subagent reports as claims. Check key claims before acting on them.
 - Never merge pull requests into the mainline, unless explicitly asked by the
   user.
+- If a TRAIL is given, append a record of the task to it before returning, whether the task
+  is done or stopped (see step 7). The trail is append only. Never edit or remove existing
+  content, and if the task was attempted before, append a new record rather than changing
+  the old one. Never write secrets into the trail.
 
 ## Workflow
 
@@ -113,11 +120,23 @@ substantial, re-using the previous verification and coding subagents as needed.
   identify the cause. Delegate the fix back to the existing coding subagent. Then push upstream and 
   verify the fix.
 
+### 7. Record the trail
+
+Skip this step if no TRAIL was given. Otherwise, also run it when stopping at any earlier step.
+
+- Append one record to the TRAIL using `references/task-record-template.md`. Create the file if
+  it does not exist.
+- Build it from the test scenario file (step 3), the checked subagent reports (steps 4 and 5)
+  and the CI results (step 6). Record "Decisions for review" as assumptions. Leave out sections
+  a stopped task never reached, and say so.
+- Commit the record. Push it, unless the caller said it will push it.
+
 ## Reporting
 
 When done, report:
 
 - The pull request link.
+- The TRAIL path, if a record was appended.
 - A short summary of the change and the files affected.
 - The list of identified test scenarios traced to the corresponding requirements and acceptance criteria. 
 - Code review findings and how each was resolved or why it was skipped.
