@@ -68,6 +68,9 @@ group :development, :test do
 
   # Checks that model validations are backed by database constraints [https://github.com/djezzzl/database_consistency]
   gem "database_consistency", require: false
+
+  # Lints ERB views for consistency and accessibility [https://github.com/Shopify/erb_lint]
+  gem "erb_lint", "~> 0.9.0", require: false
 end
 
 group :development do

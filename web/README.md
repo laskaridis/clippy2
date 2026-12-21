@@ -46,5 +46,9 @@ with the redirect URI `http://localhost:3000/users/auth/google_oauth2/callback` 
 Run `make web:check` from the repository root to run the linters, security audits, database consistency check and
 specs. It expects the test database and the Tailwind build to be ready.
 
+`erb_lint` checks the views in `app/views` for style, accessibility and unsafe interpolation, and runs RuboCop on the
+Ruby inside them. Its rules live in `.erb_lint.yml`. Run `bundle exec erb_lint --lint-all --autocorrect` to fix what it
+can.
+
 The database consistency check compares model validations with the schema. Justify any finding you choose not to fix
 in `.database_consistency.yml`.

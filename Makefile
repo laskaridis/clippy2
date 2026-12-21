@@ -3,6 +3,7 @@
 # Runs every verification check for the web app. Expects the test database and Tailwind build to be ready.
 web\:check:
 	cd web && bundle exec bin/rubocop
+	cd web && bundle exec erb_lint --lint-all
 	cd web && bundle exec reek app lib config spec
 	cd web && bundle exec bin/brakeman --no-pager
 	cd web && bundle exec bin/bundler-audit check --update
