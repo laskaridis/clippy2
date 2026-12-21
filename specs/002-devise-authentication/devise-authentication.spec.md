@@ -6,8 +6,8 @@ The PoC lets a person register, log in and log out, and nothing more. A user who
 checks that an email address belongs to the person who registered it, an account cannot be changed or deleted, and
 nothing stops repeated password guessing against one account.
 
-This feature gives Clippy the account experience people expect from a real product, by replacing the Rails 8
-authentication generator with the Devise gem. After this change a user can:
+This feature replaces the Rails 8 authentication generator with the Devise gem and adds the missing account
+journeys. After this change a user can:
 
 1. Register and confirm their email address before using Clippy.
 2. Log in with email and password, or with their Google account, and stay logged in across browser restarts.

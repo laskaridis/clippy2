@@ -7,20 +7,24 @@
 * [Domain context](../../CONTEXT.md) and [ubiquitous language](../../LANGUAGE.md)
 * ADRs: [extension security](../../docs/adrs/2026-11-06-extension-security.md),
   [Twelve-Factor App](../../docs/adrs/2026-11-06-twelve-factor-app.md),
-  [REST web APIs](../../docs/adrs/2026-11-06-use-rest-web-apis.md)
+  [REST web APIs](../../docs/adrs/2026-11-06-use-rest-web-apis.md),
+  [plain JavaScript extensions](../../docs/adrs/2026-12-08-use-plain-javascript-for-extensions.md)
 * [Devise 5.0.4 README](https://github.com/heartcombo/devise/blob/v5.0.4/README.md)
 
 ## Key architectural drivers
 
-* **Extension reuses the web session (ADR):** the API must keep authenticating with the browser's cookies and keep the
-  `Origin` checks, and must answer `401 {"error":"unauthenticated"}` as JSON, never a redirect, whatever the reason.
-* **Cookie attributes (ADR):** the Rails session cookie and Devise's remember cookie must stay signed or encrypted,
-  `httponly` and `SameSite=Lax`, or the extension and CSRF model break.
+* **Extension reuses the web session ([ADR][extension-security-adr]):** the API must keep authenticating with the
+  browser's cookies and keep the `Origin` checks, and must answer `401 {"error":"unauthenticated"}` as JSON, never a
+  redirect, whatever the reason.
+* **Cookie attributes ([ADR][extension-security-adr]):** the Rails session cookie and Devise's remember cookie must stay
+  signed or encrypted, `httponly` and `SameSite=Lax`. Otherwise the extension loses its login and the API loses its CSRF
+  protection.
 * **No account enumeration:** reset, confirmation and unlock forms and the login error must not reveal whether an
   email has an account. Devise `paranoid` mode provides this.
 * **Account pre-hijacking:** linking Google by email is safe only with a verified Google email and only after dropping
   an unconfirmed account's password.
-* **Twelve-Factor config:** SMTP and Google OAuth settings come from env vars and missing required ones fail at boot.
+* **Twelve-Factor config ([ADR][twelve-factor-adr]):** SMTP and Google OAuth settings come from env vars and missing
+  required ones fail at boot.
 * **Single-slice cutover:** removing the PoC authentication breaks login, registration, the API and Action Cable at
   once, so US-001, US-002, US-008 and US-009 ship together.
 
@@ -36,9 +40,9 @@
 - **One `users` table in Devise's schema.** The email column becomes Devise's `email`. Google linking is stored on the
   user as `provider` and `uid` with a unique index, because Google is the only provider. A Google-only user has an
   empty `encrypted_password`.
-- **The API owns its `401` shape through Devise's failure path.** Devise's timeoutable and inactive-account checks
-  throw to Warden outside controller code, so the JSON `401` must come from a custom failure app that answers
-  `/api/` requests with `{"error":"unauthenticated"}`. HTML requests keep Devise's redirects.
+- **A custom Devise failure app returns the API's `401`.** Devise's timeoutable and inactive-account checks throw
+  to Warden outside controller code, so only the failure app can answer `/api/` requests with
+  `{"error":"unauthenticated"}`. HTML requests keep Devise's redirects.
 - **Google login is a POST button** protected by `omniauth-rails_csrf_protection`, as OmniAuth 2 requires.
 - **Google logins are always remembered** (spec), so they survive browser restarts like a checked "Remember me".
   Devise's remember cookie needs a password salt, which Google-only users lack, so `rememberable_value` falls back
@@ -48,7 +52,7 @@
 - **Account emails go through Active Job.** Devise notifications are sent with `deliver_later`. Development uses the
   in-process `:async` adapter and production Solid Queue.
 - **SMTP config names.** `SMTP_ADDRESS`, `SMTP_PORT` and `MAILER_FROM` are required in development and production.
-  `SMTP_USERNAME` and `SMTP_PASSWORD` are optional because Mailpit needs none. The test environment needs none.
+  `SMTP_USERNAME` and `SMTP_PASSWORD` are optional because Mailpit needs no login. Tests need none of these vars.
 - **E2E users are created out of band.** Playwright's `logIn` creates a confirmed user with `bin/rails runner` and
   logs in through the real form. The web app gets no test-only routes.
 
@@ -138,3 +142,6 @@ so locked accounts are refused by Devise's active-for-authentication check.
   spec needs a real store for that example.
 - **E2E env drift:** the development app now refuses to boot without SMTP and Google vars, so Playwright's `webServer`,
   the `bin/rails runner` call and both CI workflows must all set them.
+
+[extension-security-adr]: ../../docs/adrs/2026-11-06-extension-security.md
+[twelve-factor-adr]: ../../docs/adrs/2026-11-06-twelve-factor-app.md
