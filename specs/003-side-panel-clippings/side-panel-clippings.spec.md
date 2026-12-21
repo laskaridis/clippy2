@@ -44,9 +44,9 @@ from it without leaving it.
   file), When I view the panel, Then I see "No clippings for this page yet." and no request for clippings is sent.
 - **AC-009:** Given I am logged out, When I view the panel, Then I see the "Log in" button, and neither clippings nor
   the message from AC-007.
-- **AC-010:** Given the Web App cannot be reached, or answers a request for the first clippings of a page with anything
-  other than the clippings or "not logged in", When I view the panel, Then I see "Clippy could not be reached." and
-  neither clippings nor the message from AC-007.
+- **AC-010:** Given no clippings are listed for the current page yet, When the Web App cannot be reached, or answers with
+  anything other than the clippings or "not logged in", Then I see "Clippy could not be reached." and not the message
+  from AC-007.
 - **AC-011:** Given the clippings are still being loaded, Then the message from AC-007 is not shown.
 
 ### US-002: Load older clippings for the current page
@@ -89,8 +89,9 @@ matches the current page.
 - **AC-023:** Given I logged in, logged out, or added or deleted a clipping in another tab, When the panel regains
   focus, Then it shows the "Log in" button or the newest 20 clippings of the current page, whichever now applies.
 - **AC-024:** Given the panel regains focus and neither the login, the newest 20 clippings nor the presence of older
-  ones changed, Then the list stays as it is. A click on "Show more" or "Load more" that gave the panel focus takes
-  effect and is not undone.
+  ones changed, or the Web App cannot tell because it is unreachable or answers with an error, Then the list stays as it
+  is. A click on "Show more" or "Load more" that gave the panel focus takes effect and is not undone. If something did
+  change, AC-023 wins over that click, and the panel ends up with the newest 20 clippings or the "Log in" button.
 - **AC-025:** Given two browser windows each have the panel open, When I switch tabs or navigate in one, Then only that
   window's list changes to match its own active tab.
 
@@ -100,8 +101,9 @@ As a user, I want Clippy to use the pages I view only to find my clippings, so t
 
 #### Acceptance criteria
 
-- **AC-026:** Given the panel is closed, or I am logged out, When I browse, Then the extension sends no page URL to the
-  Web App, except when I clip.
+- **AC-026:** Given the panel is closed, or shows the "Log in" button, When I browse, Then the extension sends no page
+  URL to the Web App, except when I clip. If I was logged out while the panel still listed clippings, the one request
+  that discovers this may carry the current page's URL.
 - **AC-027:** Given the extension asks for a page's clippings, Then the URL it sends has no fragment.
 - **AC-028:** Given the Web App receives a request for a page's clippings, Then the page URL is filtered out of the
   request path and parameters it logs, and is not stored.
@@ -124,6 +126,9 @@ As a user, I want Clippy to use the pages I view only to find my clippings, so t
 - Inferred default: a focus refresh that finds nothing new leaves the list alone (AC-024). Without this rule, clicking
   "Show more" from the page would focus the panel, reload the list and collapse the text again. As a result, a deletion
   beyond the newest 20 may stay visible until the list next reloads.
+- Inferred default: a failed focus refresh keeps clippings that are already listed, like a failed "Load more" (AC-015).
+- Inferred default: the login is not checked before every request for clippings. It would double the requests, and the
+  login could still end between the two (AC-026).
 - Inferred default: a page whose URL is too long for a `GET` request shows the message from AC-010.
 - Clippings from an iframe belong to the page in the tab, because the extension already stores the tab's URL.
 - The last clip failure alert, the Close button and the badge behave as they do today.
