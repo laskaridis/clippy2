@@ -1,8 +1,8 @@
 <article id="<%= dom_id(clipping) %>" class="rounded-lg border border-gray-200 p-5">
   <% if clipping.text.length > Clipping::PREVIEW_LENGTH %>
     <div data-controller="show-more">
-      <p class="whitespace-pre-line" data-show-more-target="preview"><%=
-        clipping.text.first(Clipping::PREVIEW_LENGTH) %>…</p>
+      <% preview = clipping.text.first(Clipping::PREVIEW_LENGTH) %>
+      <p class="whitespace-pre-line" data-show-more-target="preview"><%= preview %>…</p>
       <p class="whitespace-pre-line" data-show-more-target="full" hidden><%= clipping.text %></p>
       <button type="button" class="mt-2 font-medium underline cursor-pointer" data-show-more-target="button"
               data-action="show-more#reveal">Show more</button>
