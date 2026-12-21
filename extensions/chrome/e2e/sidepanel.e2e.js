@@ -74,7 +74,7 @@ test.describe("logged out", () => {
 
     const [loginPage] = await Promise.all([context.waitForEvent("page"), logInButton(panel).click()]);
 
-    await expect(loginPage).toHaveURL(`${BASE_URL}/session/new`);
+    await expect(loginPage).toHaveURL(`${BASE_URL}/users/sign_in`);
     expect(panel.isClosed()).toBe(false);
   });
 
@@ -119,7 +119,7 @@ test.describe("logged in", () => {
     const webApp = await context.newPage();
     await webApp.goto(BASE_URL);
     await webApp.getByRole("button", { name: "Log out" }).click();
-    await expect(webApp).toHaveURL(`${BASE_URL}/session/new`);
+    await expect(webApp).toHaveURL(`${BASE_URL}/users/sign_in`);
     await returnToPanel(panel);
 
     await expect(logInButton(panel)).toBeVisible();

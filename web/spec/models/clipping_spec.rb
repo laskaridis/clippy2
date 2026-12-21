@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe Clipping, type: :model do
-  let(:user) { User.create!(email_address: "me@example.com", password: "password") }
+  let(:user) { create_confirmed_user }
 
   def build_clipping(**attributes)
     user.clippings.build({ text: "Some text", url: "https://www.example.com/a/b", title: "A page" }.merge(attributes))

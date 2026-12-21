@@ -1,12 +1,12 @@
 require "rails_helper"
 
 RSpec.describe "POST /api/v1/clippings", type: :request do
-  let!(:user) { User.create!(email_address: "me@example.com", password: "password") }
+  let!(:user) { create_confirmed_user }
   let(:extension_origin) { "chrome-extension://#{ENV.fetch("CLIPPY_EXTENSION_ID")}" }
   let(:valid_clipping) { { text: "Some text", url: "https://www.example.com/a/b", title: "A page" } }
 
   def log_in
-    post session_path, params: { email_address: "me@example.com", password: "password" }
+    post user_session_path, params: { user: { email: "me@example.com", password: "password" } }
   end
 
   def clip(clipping = valid_clipping, origin: extension_origin, body: { clipping: })
@@ -21,6 +21,7 @@ RSpec.describe "POST /api/v1/clippings", type: :request do
 
   shared_examples "a rejected clip" do |status, body|
     it("responds with #{status}, not a redirect") { expect(response).to have_http_status(status) }
+    it("does not redirect") { expect(response.location).to be_nil }
     it("explains why in JSON") { expect(json).to eq(body) }
     it("saves nothing") { expect(Clipping.count).to eq(0) }
   end
@@ -54,7 +55,7 @@ RSpec.describe "POST /api/v1/clippings", type: :request do
     end
 
     context "when the client sends host, clipped-at time and user" do
-      let(:other_user) { User.create!(email_address: "other@example.com", password: "password") }
+      let(:other_user) { create_confirmed_user(email: "other@example.com") }
 
       before do
         clip(valid_clipping.merge(host: "evil.example", clipped_at: "2001-01-01T00:00:00Z", user_id: other_user.id))
@@ -114,7 +115,7 @@ RSpec.describe "POST /api/v1/clippings", type: :request do
   context "when logged out" do
     before do
       log_in
-      delete session_path
+      delete destroy_user_session_path
       clip
     end
 
@@ -141,7 +142,7 @@ RSpec.describe "POST /api/v1/clippings", type: :request do
     end
 
     it "checks the Origin before the session" do
-      delete session_path
+      delete destroy_user_session_path
 
       clip(origin: "https://evil.example")
 

@@ -26,7 +26,7 @@ class ClippingsController < ApplicationController
 
   private
     def user_clippings
-      Current.user.clippings
+      current_user.clippings
     end
 
     def any_clippings?

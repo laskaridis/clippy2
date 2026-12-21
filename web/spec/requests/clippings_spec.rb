@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Clippings list", type: :request do
-  let!(:me) { User.create!(email_address: "me@example.com", password: "password") }
+  let!(:me) { create_confirmed_user }
 
   before do
     21.times do |i|
@@ -9,7 +9,7 @@ RSpec.describe "Clippings list", type: :request do
         me.clippings.create!(text: format("Clip %02d", i + 1), url: "https://example.com")
       end
     end
-    post session_path, params: { email_address: "me@example.com", password: "password" }
+    sign_in me
   end
 
   %w[ 0 -1 abc ].each do |invalid_page|

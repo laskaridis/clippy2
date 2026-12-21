@@ -1,6 +1,6 @@
 Rails.application.routes.draw do
-  resource :session, only: %i[ new create destroy ]
-  resource :registration, only: %i[ new create ]
+  devise_for :users, controllers: { sessions: "users/sessions", registrations: "users/registrations" },
+    failure_app: "AuthenticationFailureApp"
   resources :clippings, only: :destroy
 
   namespace :api do

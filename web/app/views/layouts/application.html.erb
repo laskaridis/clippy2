@@ -24,10 +24,11 @@
   </head>
 
   <body>
-    <% if authenticated? %>
+    <% if user_signed_in? %>
       <header class="flex items-center justify-end gap-4 px-5 py-3 border-b border-gray-200">
-        <span id="current_user_email"><%= Current.user.email_address %></span>
-        <%= button_to "Log out", session_path, method: :delete,
+        <span id="current_user_email"><%= current_user.email %></span>
+        <%= link_to "Account", edit_user_registration_path, class: "text-gray-700 underline hover:no-underline" %>
+        <%= button_to "Log out", destroy_user_session_path, method: :delete,
               class: "rounded-md px-3 py-1.5 bg-gray-100 hover:bg-gray-200 font-medium cursor-pointer" %>
       </header>
     <% end %>

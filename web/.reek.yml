@@ -11,6 +11,10 @@ detectors:
   ControlParameter:
     exclude:
       - "ChromeWildcardStorageResetWorkaround#execute_cdp"
+  # Spec fixture helpers are mixed into examples, so they need no example state.
+  UtilityFunction:
+    exclude:
+      - "UserFixtures#create_confirmed_user"
 
 directories:
   # Controllers hand data to views through instance variables set in actions.
