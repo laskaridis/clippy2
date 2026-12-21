@@ -259,7 +259,7 @@
     {
       "id": "TASK-008",
       "objective": "Project documentation describes Devise authentication, cookie-held sessions, email confirmation and the new local mail setup.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": [
         "US-001",
         "US-002",
