@@ -34,7 +34,7 @@ The plan references its specification, design and context documents. Treat them 
 
 ## Checklist
 
-1. **Well formed.** The plan follows the `create-plan` skill schema: `specification_document`, `design_document`, `context_documents` (an array, possibly empty, where each entry has a `path` and a one sentence `purpose`) and `tasks`. Each task has `id`, `objective`, `status`, `stories_enabled`, `acceptance_criteria_addressed`, `completion_criteria`, `constraints` and `dependencies`. Every `status` is `pending` or `completed`.
+1. **Well formed.** The plan follows the `create-plan` skill schema: `specification_document`, `design_document`, `context_documents` (an array, possibly empty, where each entry has a `path` and a one sentence `purpose`) and `tasks`. Each task has `id`, `objective`, `status`, `stories_enabled`, `acceptance_criteria_addressed`, `completion_criteria`, `constraints` and `dependencies`. Every `status` is `pending`, `in_progress`, `blocked` or `completed`.
 2. **Resolvable references.** All document paths are relative to the repository root and point to existing, readable files. Every story and AC id in a task exists in the specification.
 3. **Complete coverage.** Every acceptance criterion in the specification is addressed by at least one task. Together, the tasks deliver the whole feature.
 4. **No scope creep.** Every task enables at least one story or AC, or is a necessary prerequisite for one. No task introduces behavior the specification does not support.
