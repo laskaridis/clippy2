@@ -11,8 +11,9 @@ StrongMigrations.statement_timeout = 1.hour
 StrongMigrations.auto_analyze = true
 
 # Set the version of the production database
-# so the right checks are run in development
-# StrongMigrations.target_version = 19
+# so the right checks are run in development.
+# There is no production yet, so match local and CI (postgres:16).
+StrongMigrations.target_version = 16
 
 # Add custom checks
 # StrongMigrations.add_check do |method, args|
