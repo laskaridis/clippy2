@@ -50,4 +50,10 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
+
+  # Fail the suite on N+1 queries and unused eager loading.
+  config.after_initialize do
+    Bullet.enable = true
+    Bullet.raise = true
+  end
 end

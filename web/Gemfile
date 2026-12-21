@@ -49,6 +49,9 @@ group :development, :test do
   gem "rspec-rails"
   gem "shoulda-matchers"
 
+  # Detects N+1 queries and unused eager loading [https://github.com/flyerhzm/bullet]
+  gem "bullet"
+
   # Audits gems for known security defects (use config/bundler-audit.yml to ignore issues)
   gem "bundler-audit", require: false
 
