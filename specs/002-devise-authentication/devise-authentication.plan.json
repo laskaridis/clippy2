@@ -60,7 +60,7 @@
     {
       "id": "TASK-002",
       "objective": "Account emails are delivered by a background job over SMTP configured from env vars, and reach a Mailpit service in local development.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": [
         "US-009"
       ],
