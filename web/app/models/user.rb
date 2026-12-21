@@ -1,6 +1,6 @@
 class User < ApplicationRecord
-  devise :database_authenticatable, :registerable, :confirmable, :rememberable, :timeoutable, :validatable,
-    :lockable, :omniauthable, omniauth_providers: [ :google_oauth2 ]
+  devise :database_authenticatable, :registerable, :confirmable, :recoverable, :rememberable, :timeoutable,
+    :validatable, :lockable, :omniauthable, omniauth_providers: [ :google_oauth2 ]
 
   GOOGLE = "google_oauth2".freeze
 

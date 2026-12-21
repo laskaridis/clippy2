@@ -7,8 +7,9 @@ RSpec.describe User, type: :model do
 
   it { is_expected.to have_many(:clippings).dependent(:destroy) }
 
-  it "does not enable password recovery yet" do
-    expect(described_class.devise_modules).not_to include(:recoverable)
+  it "resets a forgotten password through a link valid for 6 hours, which logs in", :aggregate_failures do
+    expect(described_class.devise_modules).to include(:recoverable)
+    expect(described_class).to have_attributes(reset_password_within: 6.hours, sign_in_after_reset_password: true)
   end
 
   it "locks after 5 failed attempts and unlocks by email link or after 1 hour", :aggregate_failures do

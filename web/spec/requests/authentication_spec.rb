@@ -191,7 +191,7 @@ RSpec.describe "Authentication", type: :request do
   end
 
   describe "routes" do
-    %w[ /session/new /registration/new /users/password/new ].each do |path|
+    %w[ /session/new /registration/new ].each do |path|
       it "does not serve #{path}" do
         get path
 
