@@ -10,6 +10,7 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 plugins:
   - rubocop-rspec
   - rubocop-capybara
+  - rubocop-performance
 
 AllCops:
   NewCops: enable
@@ -17,6 +18,13 @@ AllCops:
 # Omakase disables the Rails department. Re-enable it.
 Rails:
   Enabled: true
+
+# Omakase disables the Performance department. Re-enable it.
+# Omakase excludes test/ from it, since speed-ups in test setup code buy nothing. Do the same for spec/.
+Performance:
+  Enabled: true
+  Exclude:
+    - "spec/**/*"
 
 Metrics/CyclomaticComplexity:
   Enabled: true
