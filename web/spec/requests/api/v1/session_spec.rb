@@ -109,6 +109,16 @@ RSpec.describe "GET /api/v1/session", type: :request do
     it_behaves_like "an unauthenticated JSON response"
   end
 
+  context "when the account is locked after logging in" do
+    before do
+      log_in
+      user.lock_access!
+      check_session
+    end
+
+    it_behaves_like "an unauthenticated JSON response"
+  end
+
   # Chrome sends no Origin on a GET from the extension, because host_permissions bypass CORS.
   context "without an Origin" do
     it "returns 204 with a valid session" do

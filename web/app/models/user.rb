@@ -1,6 +1,6 @@
 class User < ApplicationRecord
   devise :database_authenticatable, :registerable, :confirmable, :rememberable, :timeoutable, :validatable,
-    :omniauthable, omniauth_providers: [ :google_oauth2 ]
+    :lockable, :omniauthable, omniauth_providers: [ :google_oauth2 ]
 
   GOOGLE = "google_oauth2".freeze
 
@@ -11,10 +11,11 @@ class User < ApplicationRecord
   end
 
   # Links the user with the Google account's verified email, or creates one. Returns nil when that user is linked to
-  # another Google account, so a second Google account cannot take over the link.
+  # another Google account, so a second Google account cannot take over the link, or when that user is locked, so a
+  # locked account is left as it is.
   def self.link_or_create_from_google(uid:, email:)
     user = find_for_authentication(email:) || new(email:)
-    return if user.uid.present?
+    return if user.uid.present? || user.access_locked?
 
     user.link_google_account(uid)
     user

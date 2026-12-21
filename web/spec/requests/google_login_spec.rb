@@ -264,6 +264,69 @@ RSpec.describe "Logging in with Google", :aggregate_failures, type: :request do
     end
   end
 
+  context "with a locked account linked to the Google account" do
+    let!(:user) { create_google_user(uid: "google-uid-1", email: "me@example.com").tap(&:lock_access!) }
+
+    before { mock_google_account(uid: "google-uid-1", email: "me@example.com") }
+
+    it "refuses with the generic Google error, which does not reveal the lock" do
+      log_in_with_google
+
+      expect_refused_with(google_error)
+    end
+
+    it "does not count the refused login as a failed attempt" do
+      expect { log_in_with_google }.not_to(change { user.reload.failed_attempts })
+    end
+
+    it "leaves no return path, so the next login lands on /" do
+      log_in_with_google
+      user.unlock_access!
+
+      log_in_with_google
+      expect(response).to redirect_to(root_path)
+    end
+
+    it "logs in once the account is unlocked" do
+      user.unlock_access!
+
+      log_in_with_google
+
+      expect(logged_in_user_email).to eq("me@example.com")
+    end
+  end
+
+  context "with the verified email of a locked, unconfirmed user not linked to Google" do
+    let!(:user) { create_unconfirmed_user(email: "me@example.com").tap(&:lock_access!) }
+
+    before { mock_google_account(uid: "google-uid-1", email: "me@example.com") }
+
+    it "refuses with the generic Google error" do
+      log_in_with_google
+
+      expect_refused_with(google_error)
+    end
+
+    it "does not link, confirm or clear the password of that user" do
+      expect { log_in_with_google }.not_to(change { user.reload.attributes })
+    end
+  end
+
+  context "with an account that has 3 failed password attempts" do
+    let!(:user) { create_confirmed_user(email: "me@example.com") }
+
+    before do
+      3.times { log_in_with_password(password: "wrong-password") }
+      mock_google_account(uid: "google-uid-1", email: "me@example.com")
+    end
+
+    # Only password logins count. A successful login of any kind starts the count again.
+    it "logs in with Google and starts the count again rather than adding to it" do
+      expect { log_in_with_google }.to change { user.reload.failed_attempts }.from(3).to(0)
+      expect(logged_in_user_email).to eq("me@example.com")
+    end
+  end
+
   {
     "a cancelled consent" => :access_denied,
     "another Google failure" => :invalid_credentials

@@ -65,6 +65,11 @@ RSpec.describe "Login rate limit", :aggregate_failures, type: :request do
       expect(response).to redirect_to(root_path)
     end
 
+    it "does not count refused attempts as failed attempts on the account" do
+      expect { log_in(password: "wrong-password") }.not_to(change { User.sole.reload.failed_attempts })
+      expect(flash[:alert]).to eq("Try again later.")
+    end
+
     it "allows attempts again after 3 minutes" do
       travel 3.minutes + 1.second
       log_in

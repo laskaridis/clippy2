@@ -7,8 +7,14 @@ RSpec.describe User, type: :model do
 
   it { is_expected.to have_many(:clippings).dependent(:destroy) }
 
-  it "does not enable password recovery or lockout yet" do
-    expect(described_class.devise_modules).not_to include(:recoverable, :lockable)
+  it "does not enable password recovery yet" do
+    expect(described_class.devise_modules).not_to include(:recoverable)
+  end
+
+  it "locks after 5 failed attempts and unlocks by email link or after 1 hour", :aggregate_failures do
+    expect(described_class.devise_modules).to include(:lockable)
+    expect(described_class).to have_attributes(lock_strategy: :failed_attempts, maximum_attempts: 5,
+      unlock_strategy: :both, unlock_keys: [ :email ], unlock_in: 1.hour)
   end
 
   it "offers Google as the only login provider" do
