@@ -12,3 +12,7 @@
 .env
 .env.*
 !.env.example
+
+# Secrets come from env vars only (docs/adrs/2026-11-06-twelve-factor-app.md)
+/config/master.key
+/config/credentials.yml.enc
