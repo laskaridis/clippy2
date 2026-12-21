@@ -2,7 +2,7 @@
 
 - Keep lines to 120 characters long.
 
-## Environment setup
+## Development environmen 
 
 - Use `asdf` to manage tooling. Tools used are in `.tool-versions`.
 - Use `bundler` to manage dependencies in web/. `Gemfile.lock` is an
@@ -16,9 +16,12 @@
     the application using `dotenv-rails`. They must match `deploy/local/.env`.
   * General purpose env variables for tooling go to `HOME/.env` and `HOME/.envrc`
     and are managed by `direnv`.
+- Use `pre-commit` to manage git hooks. Hooks are defined in `.pre-commit-config.yaml`. Run `pre-commit install`
+  once per clone to enable them. The secrets scan hook requires `gitleaks` to be installed.
 
 ## Commands
 
-- Use `make web:check` to run all pre-commit checks for `web/`.
-- Use `make chrome:check` to run all pre-commit checks for `extensions/chrome`.
+- `make web:check` runs all pre-commit checks for `web/`.
+- `make chrome:check` runs all pre-commit checks for `extensions/chrome`.
+- `make secrets:check` scans the whole git history for leaked secrets with `gitleaks`. Requires `gitleaks` installed.
 

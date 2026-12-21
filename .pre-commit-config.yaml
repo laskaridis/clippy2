@@ -1,0 +1,7 @@
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      # Uses the locally installed gitleaks binary, so pre-commit doesn't need to download a Go toolchain.
+      - id: gitleaks-system
+        pass_filenames: false

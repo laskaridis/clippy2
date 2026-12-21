@@ -1,3 +1,0 @@
-#!/bin/sh
-# Blocks commits that contain secrets.
-exec gitleaks git --pre-commit --staged --no-banner --redact
