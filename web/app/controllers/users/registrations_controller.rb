@@ -1,6 +1,9 @@
 class Users::RegistrationsController < Devise::RegistrationsController
   include Devise::Controllers::Rememberable
 
+  # The email is fixed at registration, so a stolen session cannot move the account to an address its owner lacks.
+  before_action -> { devise_parameter_sanitizer.permit(:account_update, except: [ :email ]) }, only: :update
+
   # Changing the password ends every remember cookie, this browser's included, so a remembered browser gets a new one.
   def update
     remembered = remember_me_is_active?(current_user)

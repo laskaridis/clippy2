@@ -1,5 +1,5 @@
 class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
-  # A linked user is found by Google account first, so changing either email keeps the link working.
+  # A linked user is found by Google account first, so a changed Google email keeps the link working.
   def google_oauth2
     user = User.find_google_user(google_uid)
     return refuse_login(t(".unverified_email")) unless user || verified_email

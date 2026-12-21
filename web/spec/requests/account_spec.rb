@@ -1,12 +1,6 @@
 require "rails_helper"
 
 RSpec.describe "Managing an account", :aggregate_failures, type: :request do
-  let(:confirmation_sent) { /we need to verify your new email address/ }
-  let(:confirmation_link_path) do
-    ActionMailer::Base.deliveries.last.body.to_s[%r{/users/confirmation\?confirmation_token=[^"]+}]
-  end
-  let(:emails_sent_to) { ActionMailer::Base.deliveries.flat_map(&:to) }
-
   def log_in(browser = self, remember_me: "0")
     browser.post user_session_path, params: { user: { email: "me@example.com", password: "password", remember_me: } }
   end
@@ -92,11 +86,12 @@ RSpec.describe "Managing an account", :aggregate_failures, type: :request do
         expect(response).to have_http_status(:ok)
       end
 
-      it "has a form to change email and password and a Delete account button" do
+      it "has a form to change the password, not the email, and a Delete account button" do
         page = account_page
+        fields = page.css("#account_form input").pluck("name")
 
-        expect(page.css("#account_form input").pluck("name"))
-          .to include("user[email]", "user[password]", "user[password_confirmation]")
+        expect(fields).to include("user[password]", "user[password_confirmation]")
+        expect(fields).not_to include("user[email]")
         expect(page.at_css("#delete_account_form button")&.text).to eq("Delete account")
       end
 
@@ -129,34 +124,16 @@ RSpec.describe "Managing an account", :aggregate_failures, type: :request do
 
     before { log_in }
 
-    context "when changing the email with the correct current password" do
-      before { perform_enqueued_jobs { update_account(email: "new@example.com", current_password: "password") } }
-
-      it "sends a confirmation link to the new address only and says so" do
-        expect(emails_sent_to).to eq([ "new@example.com" ])
-        expect(confirmation_link_path).to be_present
-        expect(flash[:notice]).to match(confirmation_sent)
-      end
-
-      it "shows the new address as waiting for confirmation" do
-        expect(account_page.at_css("#pending_email").text).to include("new@example.com")
-      end
-
-      it "keeps the old email for login until the link is followed" do
-        expect_login_works(email: "me@example.com", password: "password")
-        expect_login_refused(email: "new@example.com", password: "password")
-      end
-
-      it "logs in only with the new email once the link is followed" do
-        get confirmation_link_path
-
-        expect_login_works(email: "new@example.com", password: "password")
-        expect_login_refused(email: "me@example.com", password: "password")
-      end
+    it "ignores a submitted email, even with the correct current password" do
+      expect { update_account(email: "new@example.com", current_password: "password") }
+        .not_to(change { user.reload.attributes })
+      expect(enqueued_jobs).to be_empty
     end
 
     it "changes nothing and sends no email when the current password is wrong" do
-      expect { update_account(email: "new@example.com", current_password: "wrong-password") }
+      new_password = { password: "new-password", password_confirmation: "new-password" }
+
+      expect { update_account(**new_password, current_password: "wrong-password") }
         .not_to(change { user.reload.attributes })
 
       expect_refused_with("Current password is invalid")
@@ -170,14 +147,6 @@ RSpec.describe "Managing an account", :aggregate_failures, type: :request do
       expect(user.reload.valid_password?("password")).to be(true)
     end
 
-    it "refuses an email already used by another account" do
-      other_user = create_confirmed_user(email: "other@example.com")
-
-      expect { update_account(email: "other@example.com", current_password: "password") }
-        .not_to(change { [ user.reload.attributes, other_user.reload.attributes ] })
-      expect_refused_with("Email has already been taken")
-    end
-
     it "refuses a new password whose confirmation does not match" do
       update_account(password: "new-password", password_confirmation: "different", current_password: "password")
 
@@ -187,7 +156,7 @@ RSpec.describe "Managing an account", :aggregate_failures, type: :request do
 
     # The user is already logged in, so a wrong current password is not a guess at the login.
     it "does not lock the account after repeated wrong current passwords" do
-      6.times { update_account(email: "new@example.com", current_password: "wrong-password") }
+      6.times { update_account(password: "new-password", current_password: "wrong-password") }
       6.times { delete user_registration_path, params: { user: { current_password: "wrong-password" } } }
 
       expect(user.reload).not_to be_access_locked
@@ -299,22 +268,10 @@ RSpec.describe "Managing an account", :aggregate_failures, type: :request do
       end
     end
 
-    context "when changing the email" do
-      before do
-        perform_enqueued_jobs { update_account(email: "new@example.com", password: "", password_confirmation: "") }
-      end
-
-      it "sends a confirmation link to the new address and keeps the old email until then" do
-        expect(flash[:notice]).to match(confirmation_sent)
-        expect(emails_sent_to).to eq([ "new@example.com" ])
-        expect(user.reload.email).to eq("me@example.com")
-      end
-
-      it "takes the new email once the link is followed" do
-        get confirmation_link_path
-
-        expect(user.reload.email).to eq("new@example.com")
-      end
+    it "ignores a submitted email" do
+      expect { update_account(email: "new@example.com", password: "", password_confirmation: "") }
+        .not_to(change { user.reload.attributes })
+      expect(enqueued_jobs).to be_empty
     end
   end
 end

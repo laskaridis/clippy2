@@ -76,7 +76,7 @@ Google.
 
 - Clippings HTML and API: read the current user through Devise's `current_user` and `authenticate_user!`.
 - Action Cable connection: identifies the user from the Warden user in the request env.
-- Action Mailer and Active Job: deliver Devise's confirmation, reset, unlock and email-change emails.
+- Action Mailer and Active Job: deliver Devise's confirmation, reset and unlock emails.
 - Google via OmniAuth: supplies a verified email and a stable `uid`.
 
 **Interfaces:**

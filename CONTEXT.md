@@ -29,14 +29,14 @@ metadata about its [source](LANGUAGE.md#source). A user creates clippings by [cl
   exist per normalised email. For example, `ME@example.com` cannot register if `me@example.com` exists.
 - Passwords must be 8 to 72 characters and have no other complexity rules.
 - Emails are verified. Only a [confirmed user](LANGUAGE.md#confirmed-user) can log in. A user confirms by following
-  the link emailed at registration, or by logging in with Google with the same verified email. Changing the email
-  takes effect only once the new address is confirmed.
+  the link emailed at registration, or by logging in with Google with the same verified email. The email cannot be
+  changed after registration.
 - A failed login never reveals whether the email belongs to an account. Nor do the password reset, confirmation and
   unlock forms. Registration does reveal that an email is taken, which is accepted.
 - An account becomes a [locked account](LANGUAGE.md#locked-account) after 5 wrong passwords in a row. It unlocks after
   1 hour, through an emailed unlock link, or by resetting the password. A locked account cannot log in with Google
   either. Login attempts from one IP address are also limited within a 3-minute window.
-- Logging in with Google logs in the user already linked to that Google account, even if either email changed since.
+- Logging in with Google logs in the user already linked to that Google account, even if its Google email changed since.
   Otherwise it needs an email Google has verified, and links the account with that email, or creates a new
   Google-only user. An account already linked to another Google account is refused. Linking an unconfirmed account
   confirms it and drops its password, because whoever set that password never proved they own the email.

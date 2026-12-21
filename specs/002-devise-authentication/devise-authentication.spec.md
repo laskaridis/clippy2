@@ -12,7 +12,7 @@ journeys. After this change a user can:
 1. Register and confirm their email address before using Clippy.
 2. Log in with email and password, or with their Google account, and stay logged in across browser restarts.
 3. Reset a forgotten password by email.
-4. Change their email or password, or set a password if they only use Google.
+4. Change their password, or set one if they only use Google. The email cannot be changed.
 5. Delete their account and all their clippings.
 
 Accounts are protected against password guessing by a temporary lockout, and the web app never reveals whether an email
@@ -129,7 +129,7 @@ As a visitor with a Google account, I want to log in with Google, so that I do n
   removed so it becomes a Google-only user, logging in with the password set before confirmation fails with the generic
   error from AC-010, and I land on `/` logged in to it.
 - **AC-030:** Given my Google account is linked to a Clippy account, When I log in with Google again, Then I am logged
-  in to the same account, even if I have since changed my Clippy email.
+  in to the same account, even if I have since changed my Google email.
 - **AC-031:** Given Google reports my email as not verified, When I log in with Google, Then no account is created or
   linked, I am not logged in, and I see an error on the login page.
 - **AC-032:** Given I cancel on Google's consent screen, When I am sent back to Clippy, Then I am on the login page, not
@@ -138,18 +138,17 @@ As a visitor with a Google account, I want to log in with Google, so that I do n
 
 ### US-006: Manage my account
 
-As a logged-in user, I want to change my email and password, so that my account stays up to date and secure.
+As a logged-in user, I want to change my password, so that my account stays secure.
 
 #### Acceptance criteria
 
 - **AC-034:** Given I am logged in, When I follow "Account" in the header, Then I see an account page with my email, a
-  form to change email and password, and a "Delete account" button.
-- **AC-035:** Given I have a password, When I submit a change of email or password without my correct current password,
-  Then nothing is changed and I see an error.
-- **AC-036:** Given I have a password, When I submit a new valid email with my correct current password, Then a
-  confirmation email is sent to the new address, I see a message saying so, and I keep logging in with my old email.
-- **AC-037:** Given I requested an email change, When I follow the link sent to the new address, Then the new email
-  replaces the old one and I log in with the new email from then on.
+  form to change my password but not my email, and a "Delete account" button.
+- **AC-035:** Given I have a password, When I submit a change of password without my correct current password, Then
+  nothing is changed and I see an error.
+- **AC-036:** Given I am logged in, When I submit a new email to the account page, Then it is ignored and my email stays
+  the same. The email is fixed at registration so a stolen session cannot move the account to another address.
+- **AC-037:** Removed. Emails cannot be changed.
 - **AC-038:** Given I have a password, When I submit a valid new password, its confirmation and my correct current
   password, Then my password is changed and I stay logged in in this browser.
 - **AC-039:** Given I changed my password, When any other browser that was logged in to my account makes its next
@@ -157,8 +156,7 @@ As a logged-in user, I want to change my email and password, so that my account 
 - **AC-040:** Given I am a Google-only user, Then the account page does not ask for a current password.
 - **AC-041:** Given I am a Google-only user, When I set a valid password with a matching confirmation, Then I can log in
   with either my email and that password or with Google.
-- **AC-042:** Given I am a Google-only user, When I submit a new valid email, Then a confirmation email is sent to the
-  new address as in AC-036.
+- **AC-042:** Removed. Emails cannot be changed (AC-036).
 
 ### US-007: Delete my account
 

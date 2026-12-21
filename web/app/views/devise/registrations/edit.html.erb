@@ -4,21 +4,11 @@
   <% google_only = current_user.google_only? %>
 
   <p class="mt-5">Logged in as <span id="account_email" class="font-medium"><%= current_user.email %></span></p>
-  <% if current_user.pending_reconfirmation? %>
-    <p id="pending_email" class="mt-2 text-sm text-gray-600">
-      Waiting for you to confirm <%= current_user.unconfirmed_email %> through the link we emailed to it.
-    </p>
-  <% end %>
 
-  <h2 class="font-bold text-2xl mt-10">Change email or password</h2>
+  <h2 class="font-bold text-2xl mt-10"><%= google_only ? "Set a password" : "Change password" %></h2>
   <%= form_for(resource, as: resource_name, url: registration_path(resource_name),
         html: { method: :put, id: "account_form", novalidate: true, class: "contents" }) do |form| %>
     <%= render "devise/shared/error_messages", resource: resource %>
-
-    <div class="my-5">
-      <%= form.label :email %>
-      <%= form.email_field :email, required: true, autocomplete: "username", class: field_class %>
-    </div>
 
     <div class="my-5">
       <%= form.label :password, google_only ? "Password" : "New password" %>

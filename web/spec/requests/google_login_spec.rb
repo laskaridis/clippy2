@@ -185,7 +185,7 @@ RSpec.describe "Logging in with Google", :aggregate_failures, type: :request do
   end
 
   context "with a Google account already linked to a user" do
-    let!(:user) { create_google_user(uid: "google-uid-1", email: "me@example.com") }
+    before { create_google_user(uid: "google-uid-1", email: "me@example.com") }
 
     it "logs in to the same user without creating another" do
       mock_google_account(uid: "google-uid-1", email: "me@example.com")
@@ -194,24 +194,21 @@ RSpec.describe "Logging in with Google", :aggregate_failures, type: :request do
       expect(logged_in_user_email).to eq("me@example.com")
     end
 
-    context "when the user changed their Clippy email" do
-      before do
-        user.tap(&:skip_reconfirmation!).update!(email: "changed@example.com")
-        mock_google_account(uid: "google-uid-1", email: "me@example.com")
-      end
+    context "when the user changed their Google email" do
+      before { mock_google_account(uid: "google-uid-1", email: "changed@example.com") }
 
       it "finds the user by Google account" do
         log_in_with_google
 
-        expect(logged_in_user_email).to eq("changed@example.com")
+        expect(logged_in_user_email).to eq("me@example.com")
       end
 
       it "logs in to that user even when another user has the Google email" do
-        other_user = create_confirmed_user(email: "me@example.com")
+        other_user = create_confirmed_user(email: "changed@example.com")
 
         log_in_with_google
 
-        expect(logged_in_user_email).to eq("changed@example.com")
+        expect(logged_in_user_email).to eq("me@example.com")
         expect(other_user.reload.uid).to be_nil
       end
     end
