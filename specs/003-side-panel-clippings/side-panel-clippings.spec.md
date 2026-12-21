@@ -45,8 +45,8 @@ from it without leaving it.
 - **AC-009:** Given I am logged out, When I view the panel, Then I see the "Log in" button, and neither clippings nor
   the message from AC-007.
 - **AC-010:** Given no clippings are listed for the current page yet, When the Web App cannot be reached, or answers
-  with anything other than the clippings or "not logged in", Then I see "Clippy could not be reached." and not the message
-  from AC-007.
+  with anything other than the clippings or "not logged in", Then I see "Clippy could not be reached." and not the
+  message from AC-007.
 - **AC-011:** Given the clippings are still being loaded, Then the message from AC-007 is not shown.
 
 ### US-002: Load older clippings for the current page
