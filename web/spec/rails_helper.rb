@@ -65,6 +65,13 @@ Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeWildcardStorageResetWorka
 RSpec.configure do |config|
   config.include ActiveSupport::Testing::TimeHelpers
   config.before(:each, type: :system) { driven_by :headless_chrome }
+
+  # Bullet's middleware only covers HTTP requests. Wrap every example so model and other non-request specs are checked.
+  config.before { Bullet.start_request }
+  config.after do
+    Bullet.perform_out_of_channel_notifications if Bullet.notification?
+    Bullet.end_request
+  end
   # Remove this line if you're not using ActiveRecord or ActiveRecord fixtures
   config.fixture_paths = [
     Rails.root.join('spec/fixtures')
