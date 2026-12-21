@@ -2,12 +2,13 @@
 
 ## Purpose / Big Picture
 
-A reader who returns to a page they clipped from cannot see what they already saved there. They have to open the Web App
-and look through all their clippings. The Browser Extension's side panel shows nothing once the user is logged in.
+When a reader goes back to a page they clipped from, nothing on it shows what they already saved. They have to open the
+Web App and look through all their clippings to find out. The Browser Extension's side panel can't help, because it is
+empty once the user is logged in.
 
-After this change, the side panel lists the user's clippings for the page they are viewing, newest first. The list
-follows the user as they switch tabs, navigate or clip more text. Readers can recall what they kept from a page without
-leaving it, and see that a new clip was saved.
+With this change, the side panel lists the user's clippings for the page they are viewing, newest first. The list
+updates when they switch tabs, go to another page or clip more text. Readers can check what they kept from a page
+without leaving it, and they see a new clip appear once it is saved.
 
 **Domain language** (extends [LANGUAGE.md](../../LANGUAGE.md))
 
@@ -20,7 +21,7 @@ leaving it, and see that a new clip was saved.
 
 ### US-001: See my clippings for the current page
 
-As a logged-in user, I want the side panel to list my clippings for the current page, so that I can recall what I saved
+As a logged-in user, I want the side panel to list my clippings for the current page, so that I can see what I saved
 from it without leaving it.
 
 #### Acceptance criteria
@@ -51,7 +52,8 @@ from it without leaving it.
 
 ### US-002: Load older clippings for the current page
 
-As a user with many clippings from one page, I want to load older ones on demand, so that I can reach all of them.
+As a user with many clippings from one page, I want to load the older ones when I need them, so that I can get to all of
+them.
 
 #### Acceptance criteria
 
@@ -60,7 +62,7 @@ As a user with many clippings from one page, I want to load older ones on demand
 - **AC-013:** Given the "Load more" button is shown, When I click it, Then up to 20 next older clippings are added below
   those already listed. The button stays only if older ones remain.
 - **AC-014:** Given clippings from the current page were added or deleted elsewhere after the list loaded, When I click
-  "Load more", Then no clipping is listed twice and no existing older clipping is skipped.
+  "Load more", Then no clipping appears twice and no older clipping is skipped.
 - **AC-015:** Given "Load more" fails because the Web App cannot be reached or answers with an error other than `401`,
   Then the listed clippings stay, "Clippy could not be reached." is shown next to the button, and clicking the button
   again retries.
@@ -84,28 +86,28 @@ matches the current page.
 - **AC-020:** Given the current page changed, When its clippings are still loading, Then the previous page's clippings
   are no longer shown. An answer for a previous page that arrives late is ignored.
 - **AC-021:** Given the panel is open on a page, When I clip text from that page and it is saved, Then the list reloads
-  without any further action and the new clipping is at the top of the newest 20.
+  by itself and shows the newest 20 clippings, with the new one at the top.
 - **AC-022:** Given the panel is open, When a clip is rejected, Then the list stays as it is and the failure is shown
   above it, as today.
 - **AC-023:** Given I logged in, logged out, or added or deleted a clipping in another tab, When the panel regains
   focus, Then it shows the "Log in" button or the newest 20 clippings of the current page, whichever now applies.
-- **AC-024:** Given the panel regains focus and neither the login, the newest 20 clippings nor the presence of older
-  ones changed, or the Web App cannot tell because it is unreachable or answers with an error other than `401`, Then the
-  list stays as it is. A click on "Show more" or "Load more" that gave the panel focus takes effect and is not undone.
-  If something did change, AC-023 wins over that click, and the panel ends up with the newest 20 clippings or the "Log
-  in" button.
+- **AC-024:** Given the panel regains focus, When the login, the newest 20 clippings and whether older ones exist are
+  all unchanged, or the Web App is unreachable or answers with an error other than `401`, Then the list stays as it is.
+  If I gave the panel focus by clicking "Show more" or "Load more", that click still takes effect and is not undone. If
+  something did change, AC-023 wins over the click, and the panel ends up with the newest 20 clippings or the "Log in"
+  button.
 - **AC-025:** Given two browser windows each have the panel open, When I switch tabs or navigate in one, Then only that
   window's list changes to match its own active tab.
 
 ### US-004: Keep the pages I view private
 
-As a user, I want Clippy to use the pages I view only to find my clippings, so that no record of my browsing is kept.
+As a user, I want Clippy to use the pages I view only to find my clippings, so that it keeps no record of my browsing.
 
 #### Acceptance criteria
 
 - **AC-026:** Given the panel is closed, or shows the "Log in" button, When I browse, Then the extension sends no page
-  URL to the Web App, except when I clip. If I was logged out while the panel still listed clippings, the one request
-  that discovers this may carry the current page's URL.
+  URL to the Web App, except when I clip. If I was logged out while the panel still listed clippings, the extension
+  finds out from its next request, and that one request may carry the current page's URL.
 - **AC-027:** Given the extension asks for a page's clippings, Then the URL it sends has no fragment.
 - **AC-028:** Given the Web App receives a request for a page's clippings, Then the page URL is filtered out of the
   request path and parameters it logs, and is not stored.
@@ -114,41 +116,45 @@ As a user, I want Clippy to use the pages I view only to find my clippings, so t
 
 ## Assumptions
 
-- The Web API gains `GET /api/v1/clippings`, which takes the page URL and a position in the list. It returns up to 20
-  clippings with their full text, and whether older ones exist. A request without a page URL gets a JSON `400`, like
-  other malformed API requests. The exact parameters are a design decision.
-- The Web App applies the same page rule to stored URLs, so existing clippings match without being changed. Stored URLs
-  keep their fragment.
-- The extension gains Chrome's `tabs` permission, because `activeTab` does not reveal URLs as the user switches tabs or
-  navigates. Packaged installs show the warning "Read your browsing history". This is accepted. `activeTab` stays,
+- The Web API gets a new endpoint, `GET /api/v1/clippings`. It takes the page URL and a position in the list, and
+  returns up to 20 clippings with their full text and whether older ones exist. A request without a page URL gets a JSON
+  `400`, like other malformed API requests. The exact parameters are left to the design.
+- The Web App applies the same page rule to the URLs it has stored, so existing clippings match without being changed.
+  Stored URLs keep their fragment.
+- The extension needs Chrome's `tabs` permission, because `activeTab` does not reveal URLs as the user switches tabs or
+  navigates. Packaged installs will show the warning "Read your browsing history", which we accept. `activeTab` stays,
   because reading the selection needs it.
-- Accepted tradeoff: the Web App receives the URL of each `http` or `https` page viewed while the panel is open and the
-  user is logged in. Hashing URLs and filtering on the client were considered and rejected for their complexity.
-- Database query logs at debug level, used in development only, are not covered by AC-028.
-- Inferred default: a focus refresh that finds nothing new leaves the list alone (AC-024). Without this rule, clicking
-  "Show more" from the page would focus the panel, reload the list and collapse the text again. As a result, a deletion
-  beyond the newest 20 may stay visible until the list next reloads.
-- Inferred default: a failed focus refresh keeps clippings that are already listed, like a failed "Load more" (AC-015).
-- Inferred default: the login is not checked before every request for clippings. It would double the requests, and the
-  login could still end between the two (AC-026).
+- While the panel is open and the user is logged in, the Web App receives the URL of each `http` or `https` page they
+  view. We accept this. Hashing the URLs or filtering in the extension would hide more, but we rejected both as too
+  complex.
+- AC-028 does not cover database query logs at debug level, which are used only in development.
+- Inferred default: when the panel regains focus and nothing has changed, the list is left alone (AC-024). Otherwise,
+  clicking "Show more" from the page would focus the panel, reload the list and collapse the text again. The cost is
+  that a clipping deleted elsewhere, if it is beyond the newest 20, may stay visible until the list next reloads.
+- Inferred default: if the refresh on focus fails, clippings already listed stay, as they do when "Load more" fails
+  (AC-015).
+- Inferred default: the extension does not check the login before every request for clippings. That would double the
+  requests, and the login could still end between the two (AC-026).
 - Inferred default: a page whose URL is too long for a `GET` request shows the message from AC-010.
-- Clippings from an iframe belong to the page in the tab, because the extension already stores the tab's URL.
-- The last clip failure alert, the Close button and the badge behave as they do today.
-- Testing follows `docs/TESTING.md`. The existing e2e test that expects an empty panel when logged in is replaced. What
-  the e2e tests cannot cover in the real side panel is added to the manual checklist in `extensions/chrome/README.md`.
+- Text clipped inside an iframe belongs to the page in the tab, because the extension already stores the tab's URL.
+- The last clip failure alert, the Close button and the badge work as they do today.
+- Testing follows `docs/TESTING.md`. One existing e2e test expects an empty panel when logged in, and it is replaced.
+  Anything the e2e tests cannot cover in the real side panel goes into the manual checklist in
+  `extensions/chrome/README.md`.
 - `CONTEXT.md`, `LANGUAGE.md`, `docs/ARCHITECTURE.md` and `extensions/chrome/README.md` are updated to describe the
   list. The extension security ADR is amended for the new `GET` endpoint and the `tabs` permission.
 
 ## Out of Scope
 
-- Deleting, editing, searching or copying clippings in the panel, and collapsing a text again after "Show more".
+- Deleting, editing, searching or copying clippings in the panel.
+- Collapsing a text again after "Show more".
 - Showing a clipping's title, link, host or time in the panel.
 - Ignoring tracking parameters (e.g. `utm_source`) or any other URL difference besides the fragment.
-- Listing clippings for a whole site, or for pages other than the current one.
+- Listing clippings for a whole site, or for any page other than the current one.
 - A separate message for pages that cannot be clipped.
-- Live updates for clippings added or deleted elsewhere while the panel keeps focus.
+- Showing clippings added or deleted elsewhere while the panel keeps focus.
 - Changes to the Web App's own clippings list.
 
 ## Clarifications needed
 
-- None outstanding. All material decisions were settled in the discovery interview.
+- None. We settled the open decisions in the discovery interview.
