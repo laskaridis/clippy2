@@ -91,7 +91,7 @@
     {
       "id": "TASK-003",
       "objective": "The Chrome extension opens the new login page and its end-to-end suite clips against the Devise-backed web app.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": [
         "US-008"
       ],
