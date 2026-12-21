@@ -155,7 +155,7 @@
     {
       "id": "TASK-005",
       "objective": "An account locks for 1 hour after 5 wrong passwords in a row, can be unlocked by an emailed link, and refuses password and Google logins while locked without revealing the lock.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": [
         "US-004",
         "US-008"
