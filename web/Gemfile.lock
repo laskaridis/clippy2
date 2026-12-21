@@ -541,6 +541,7 @@ DEPENDENCIES
   reek
   rspec-rails
   rubocop-capybara
+  rubocop-performance
   rubocop-rails-omakase
   rubocop-rspec
   selenium-webdriver
