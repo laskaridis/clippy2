@@ -14,12 +14,18 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-  # Catches the web app's emails in local development. Its web UI is at http://localhost:8025.
+    networks:
+      - clippy
   mailpit:
     image: axllent/mailpit
     ports:
       - "1025:1025"
       - "8025:8025"
+    networks:
+      - clippy
 
 volumes:
   postgres_data:
+
+networks:
+  clippy:
