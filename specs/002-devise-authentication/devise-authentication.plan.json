@@ -120,7 +120,7 @@
     {
       "id": "TASK-004",
       "objective": "A visitor can log in with Google, which creates, links or reuses a confirmed Clippy account safely and keeps them logged in across browser restarts.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": [
         "US-005"
       ],
