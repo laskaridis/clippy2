@@ -56,7 +56,15 @@ test("the panel has a Close button at the top right of its header", async ({ con
 test("clicking Close closes the panel", async ({ context, serviceWorker }) => {
   const panel = await openPanel(context, serviceWorker);
 
-  await Promise.all([panel.waitForEvent("close"), panel.getByRole("button", { name: "Close" }).click()]);
+  // The panel can close before click() finishes its own post-click checks, which then throw. The close event is
+  // the proof that matters, so a click that fails only because the page closed under it is fine.
+  const click = panel
+    .getByRole("button", { name: "Close" })
+    .click()
+    .catch((error) => {
+      if (!panel.isClosed()) throw error;
+    });
+  await Promise.all([panel.waitForEvent("close"), click]);
 
   expect(panel.isClosed()).toBe(true);
 });

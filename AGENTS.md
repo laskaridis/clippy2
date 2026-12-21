@@ -2,7 +2,7 @@
 
 - Keep lines to 120 characters long.
 
-## Development environmen 
+## Development environment
 
 - Use `asdf` to manage tooling. Tools used are in `.tool-versions`.
 - Use `bundler` to manage dependencies in web/. `Gemfile.lock` is an
@@ -11,6 +11,8 @@
   an auto-generated file.
 - The project uses a python virtual environment under `.venv/` for langfuse
   integration. Python is not used in this project other than that purpose.
+- Use `deploy/local/docker-compose.yml` to deploy locally all external services needed
+  by the application.
 - Use `.env` files to manage env variables:
   * env variables for `web/` application go in `web/.env`. They are loaded by 
     the application using `dotenv-rails`. They must match `deploy/local/.env`.
