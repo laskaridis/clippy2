@@ -1,0 +1,162 @@
+{
+  "specification_document": "specs/003-side-panel-clippings/side-panel-clippings.spec.md",
+  "design_document": "specs/003-side-panel-clippings/side-panel-clippings.design.md",
+  "context_documents": [],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "objective": "A logged-in client can page through the user's own clippings for one page with `GET /api/v1/clippings`, without the page URL being logged or stored by the Web App.",
+      "status": "pending",
+      "stories_enabled": ["US-001", "US-002", "US-004"],
+      "acceptance_criteria_addressed": ["AC-002", "AC-003", "AC-012", "AC-014", "AC-028", "AC-029"],
+      "completion_criteria": [
+        "Request specs prove the `200` contract in the design's API changes section: at most 20 clippings, newest first, with the same fields as the `POST` answer, and `next_cursor` null for exactly 20 matching clippings and a string for 21.",
+        "Specs prove that a clipping stored with a fragment is returned for the same URL without a fragment and with another fragment, and is not returned when the query string or scheme differs.",
+        "Request specs prove another user's clippings of the same page are never returned, with or without a cursor taken from that user's answer.",
+        "Request specs that follow `next_cursor` to the end return every older clipping exactly once when clippings share the same clipped-at time, when their times differ only by microseconds, when a new clipping is added between requests, and when the last returned clipping is deleted between requests.",
+        "Request specs prove a missing, blank or non-string `url` and a malformed `cursor` each answer `400` with `{\"error\":\"bad_request\"}`.",
+        "Request specs prove that a request without a valid login gets a JSON `401` without a `Location` header, both with and without `Accept: application/json`, and that afterwards the session holds no trace of the requested URL.",
+        "Request specs prove a foreign `Origin` answers `403` with `{\"error\":\"forbidden_origin\"}` with or without a login, and a logged-in request without an `Origin` answers `200`.",
+        "A spec captures the application log at info level during a request for a page's clippings and proves that the page URL appears in neither the logged path nor the logged parameters.",
+        "The existing `POST /api/v1/clippings`, session and web clippings list specs pass unchanged.",
+        "`docs/adrs/2026-11-06-extension-security.md` has a dated amendment covering the new `GET` endpoint and what its answers expose, and `docs/ARCHITECTURE.md` lists the endpoint, its JSON `401` and the filtered page URL.",
+        "`make web:check` passes."
+      ],
+      "constraints": [
+        "Follow the endpoint contract in the design's API changes section exactly, because the extension tasks are built against it.",
+        "Query only through `current_user.clippings`.",
+        "Keep the `Origin` rules of `Api::V1::BaseController`, and do not change what HTML pages do for logged-out users.",
+        "No schema change, and no change to the Web App's own clippings list."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "TASK-002",
+      "objective": "The extension is split into `background/`, `sidepanel/` and `shared/` as the design describes, with all Web API calls in one module and one record of the last clip, while clipping and the side panel work as before.",
+      "status": "pending",
+      "stories_enabled": ["US-001", "US-003"],
+      "acceptance_criteria_addressed": ["AC-009", "AC-010", "AC-022"],
+      "completion_criteria": [
+        "The files are where the design's extension structure puts them, except `sidepanel/clippings.js`, which TASK-003 adds. `clippy.js`, `lib/` and the panel files at the root no longer exist.",
+        "No module in `background/` imports from `sidepanel/` or the other way round, and no module in `shared/` imports from either.",
+        "`shared/api.js` offers `checkSession` and `createClipping` with the results and failure reasons in the design. Unit tests prove the request each sends and the result for a `401`, a rejected `fetch`, `400`, `403` and `500`, and for `createClipping` also a `422` for blank text, for too long text, with an unknown code and with a malformed body. No case rejects the returned promise.",
+        "Outside `shared/api.js`, no extension code calls `fetch`, reads a `Response` or names an `/api/v1` path, tests aside. Entry points only pass `fetch` to `createClippyApi`.",
+        "Unit tests of `shared/last-clip.js` prove that saving an outcome replaces the previous one, that listeners are told about each of two identical clips in a row, and that the last outcome can be read later.",
+        "Unit tests of `clipSelection` use a stubbed Clippy API, and prove the same badge and notification as before for each outcome, and that every outcome is recorded as the last clip.",
+        "A test that runs in the real service worker at its new path proves that a failure notification is created with its icon.",
+        "`make chrome:check` lints and type checks all three folders, shown by a deliberate type error in each being reported before it is removed.",
+        "The existing e2e tests pass with their expectations unchanged, except for file paths. In the e2e fixtures, only paths and the dependencies passed to `clipSelection` change.",
+        "`docs/ARCHITECTURE.md` shows the new layout, the import rules and `shared/api.js` as the extension's only way to call the Web API, and `extensions/chrome/README.md` names no old path.",
+        "`make chrome:check` and `pnpm test:e2e` in `extensions/chrome` pass."
+      ],
+      "constraints": [
+        "Change nothing the user can see, no permission, and no request the Web App receives.",
+        "Follow the interfaces in the design exactly, because the panel tasks are built against them.",
+        "Leave `listClippings` and `jsdom` out. TASK-003 adds them with their first use.",
+        "Move files with `git mv`, so their history can be followed.",
+        "Keep the values of `FailureReason`, the message texts, and `LOGIN_URL` in `config.js` as they are."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "TASK-003",
+      "objective": "The side panel lists the newest 20 of the user's clippings for the current page and follows the active tab of its own window.",
+      "status": "pending",
+      "stories_enabled": ["US-001", "US-003", "US-004"],
+      "acceptance_criteria_addressed": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-008",
+        "AC-009",
+        "AC-010",
+        "AC-011",
+        "AC-017",
+        "AC-018",
+        "AC-019",
+        "AC-020",
+        "AC-025",
+        "AC-026",
+        "AC-027"
+      ],
+      "completion_criteria": [
+        "`shared/api.js` offers `listClippings` as the design describes. Unit tests prove its request with and without a cursor, the clippings and `nextCursor` it returns, and its reason for a `401`, a rejected `fetch`, `400`, `403`, `500` and a malformed `200`.",
+        "E2e tests against the real web app prove that the panel lists only the current page's clippings, newest first, and changes its list when another tab is brought to the front, on a link, on back, and on `history.pushState`.",
+        "The e2e tests for following tabs use pages on an origin that is not in `host_permissions`, and fail if the `tabs` permission is removed from `manifest.json`.",
+        "An e2e test with panels in two windows proves that switching tabs or navigating in one leaves the other's list unchanged.",
+        "E2e tests prove that a text of 300 characters is shown in full without a button, that a text of 301 is cut to 300 followed by '…' until 'Show more' is clicked, that line breaks are visible, and that `<script>` and `<img onerror>` markup is shown literally and does not run.",
+        "An e2e test proves that a fragment-only change sends no request and keeps an expanded text expanded.",
+        "E2e tests that hold back answers prove that a page change clears the previous list at once, that a late answer for a previous page changes nothing, including a late `401`, and that no empty message is shown while a load is pending.",
+        "`sidepanel/clippings.js` exports the `Clippings` class with the interface in the design, and its unit tests run it in `jsdom` with a stubbed Clippy API.",
+        "Tests that record requests prove that opening the panel logged out sends only the session check, that tab and URL changes while 'Log in' is shown send nothing, that a page that is not `http` or `https` never causes a clippings request, and that a requested page URL never has a fragment.",
+        "Tests prove that a `401` to a clippings request replaces the list with 'Log in' alone, and that with nothing listed a refused connection and answers of `400`, `403` and `500` show 'Clippy could not be reached.' alone.",
+        "The e2e test that expects an empty panel when logged in is replaced by one that expects 'No clippings for this page yet.' without console errors, and the other existing side panel tests still pass, including those that log in or out in another tab and return to the panel.",
+        "`docs/adrs/2026-11-06-extension-security.md` is amended for the `tabs` permission, its install warning and the page URLs sent while the panel is open.",
+        "`LANGUAGE.md` defines 'Current page' and 'Same page' and describes the side panel's list, and `CONTEXT.md`, `docs/ARCHITECTURE.md` and `extensions/chrome/README.md` describe it too.",
+        "The manual checklist in `extensions/chrome/README.md` covers following tabs in the real side panel, in one window and in two.",
+        "`make chrome:check` and `pnpm test:e2e` in `extensions/chrome` pass."
+      ],
+      "constraints": [
+        "Call the Web API only through `shared/api.js`.",
+        "Follow the design's module boundaries and its rules for checking the login, for failures and for late answers.",
+        "Keep `activeTab`, and add no permission other than `tabs`.",
+        "Count the 300 characters as Unicode code points.",
+        "On focus, showing whichever of 'Log in' or the newest 20 clippings applies is enough here. TASK-005 adds leaving an unchanged list alone.",
+        "Show no 'Load more' button yet. TASK-004 adds it.",
+        "Leave the last clip failure alert, the Close button and the badge as they are."
+      ],
+      "dependencies": ["TASK-001", "TASK-002"]
+    },
+    {
+      "id": "TASK-004",
+      "objective": "The user can load older clippings of the current page, 20 at a time, with a 'Load more' button in the side panel.",
+      "status": "pending",
+      "stories_enabled": ["US-002"],
+      "acceptance_criteria_addressed": ["AC-012", "AC-013", "AC-014", "AC-015", "AC-016", "AC-019"],
+      "completion_criteria": [
+        "An e2e test with 45 clippings of one page shows 20, then 40, then 45 in order, with the button gone after the last load, and a page with exactly 20 clippings shows no button.",
+        "An e2e test proves that after one listed clipping is deleted and another is added elsewhere, 'Load more' neither repeats nor skips an older clipping.",
+        "Tests prove that a failed 'Load more' keeps the listed clippings, shows 'Clippy could not be reached.' next to the button, and that clicking again loads the clippings and removes the message.",
+        "Tests prove that a `401` to 'Load more' leaves only the 'Log in' button.",
+        "Unit tests prove that clicking 'Load more' twice before the answer arrives adds the clippings once, and that an answer arriving after the list was replaced is ignored. An e2e test proves the same for an answer arriving after the page changed.",
+        "An e2e test proves that a text expanded before 'Load more' stays expanded after it, and that a fragment-only change keeps the added clippings.",
+        "`extensions/chrome/README.md` describes 'Load more'.",
+        "`make chrome:check` and `pnpm test:e2e` in `extensions/chrome` pass."
+      ],
+      "constraints": [
+        "Treat `nextCursor` as opaque, and pass it back to `listClippings` unchanged."
+      ],
+      "dependencies": ["TASK-003"]
+    },
+    {
+      "id": "TASK-005",
+      "objective": "The open side panel shows a newly saved clip by itself and picks up changes made elsewhere when it regains focus, without disturbing a list that has not changed.",
+      "status": "pending",
+      "stories_enabled": ["US-003"],
+      "acceptance_criteria_addressed": ["AC-021", "AC-022", "AC-023", "AC-024"],
+      "completion_criteria": [
+        "An e2e test proves that clipping from the current page puts the new clipping at the top of an open panel without focusing it, and that clipping the same text again adds a second one.",
+        "Tests prove that a saved clip reloads every open panel showing the same page, even if the fragments differ, back to its newest 20 clippings, and leaves a panel on another page alone. A panel on the same page that still shows 'Log in' shows the list.",
+        "Tests prove that a rejected clip causes no clippings request and leaves the list as it is, with the failure shown above it.",
+        "E2e tests prove that on focus the panel shows a clipping added elsewhere, drops one deleted elsewhere from the newest 20, shows 'Log in' after a logout, and shows the current page's clippings after a login.",
+        "Tests prove that a focus refresh with an unchanged answer keeps expanded texts and clippings added by 'Load more', and so does one that is refused or answered with `403` or `500`.",
+        "A test proves that a focus refresh that fails while no clippings are listed shows 'Clippy could not be reached.' instead of the empty message.",
+        "Unit tests cover focus together with a 'Load more' click, with the requests and the answers in either order. If nothing changed, the older clippings are added once. If something changed, the panel ends with only the newest 20 clippings or 'Log in'.",
+        "An e2e test proves that focus together with a 'Show more' click leaves the text expanded when nothing changed.",
+        "A unit test proves that a focus refresh that fails does not discard a saved clip's reload that is still pending.",
+        "`extensions/chrome/README.md` and `docs/ARCHITECTURE.md` describe when the list refreshes, and the manual checklist covers a real context menu clip appearing in the real side panel, and clicking 'Show more' and 'Load more' there when the page had the focus.",
+        "`make chrome:check` and `pnpm test:e2e` in `extensions/chrome` pass."
+      ],
+      "constraints": [
+        "Learn about saved clips only through `shared/last-clip.js`, and never send its record to the Web App.",
+        "Follow the design's rules for the focus refresh, failures and late answers.",
+        "Keep the success badge, notifications and last clip failure behaviour of `background/clip.js` as they are."
+      ],
+      "dependencies": ["TASK-003", "TASK-004"]
+    }
+  ]
+}
