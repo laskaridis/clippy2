@@ -2,3 +2,4 @@ node_modules/
 *.pem
 test-results/
 playwright-report/
+coverage/

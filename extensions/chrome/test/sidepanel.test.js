@@ -156,6 +156,15 @@ describe("opening the panel", () => {
     expect(panel.sent()).toEqual(["session"]);
   });
 
+  test("closes when the close button is clicked", async () => {
+    await openPanel(X);
+    vi.spyOn(window, "close").mockImplementation(() => {});
+
+    document.querySelector("#close").click();
+
+    expect(window.close).toHaveBeenCalled();
+  });
+
   test("asks for the page's clippings once the user is known to be logged in", async () => {
     const panel = await openPanel(X);
     expect(panel.sent()).toEqual(["session"]);

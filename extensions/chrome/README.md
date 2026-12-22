@@ -71,8 +71,10 @@ pnpm install --frozen-lockfile
 pnpm test
 ```
 
-To run every check CI runs (lint, formatting, type check, dependency audit and unit tests), run `make chrome:check`
-from the repository root.
+`pnpm test:coverage` runs the unit tests with a coverage report.
+
+To run every check CI runs (lint, formatting, type check, dependency audit and unit tests with coverage), run
+`make chrome:check` from the repository root.
 
 ### End-to-end tests
 
