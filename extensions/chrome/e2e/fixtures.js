@@ -122,6 +122,21 @@ export function postClipping(serviceWorker, clipping) {
 }
 
 /**
+ * Deletes a clipping the way the web app's "Delete" button does, without opening a tab, which would change the page
+ * the side panel follows.
+ * @param {import("@playwright/test").BrowserContext} context
+ * @param {number} id
+ */
+export async function deleteClipping(context, id) {
+  const html = await (await context.request.get(BASE_URL)).text();
+  const csrfToken = /<meta name="csrf-token" content="([^"]+)"/.exec(html)?.[1] ?? "";
+  const response = await context.request.delete(`${BASE_URL}/clippings/${id}`, {
+    headers: { "X-CSRF-Token": csrfToken, Accept: "text/vnd.turbo-stream.html" },
+  });
+  expect(response.status()).toBe(200);
+}
+
+/**
  * Logs the context in through the web UI with a fresh, confirmed account.
  * @param {import("@playwright/test").BrowserContext} context
  */

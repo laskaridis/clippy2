@@ -20,11 +20,12 @@ function buildApiStub() {
   };
 }
 
-const listing = (...texts) => ({
-  ok: true,
-  clippings: texts.map((text, index) => ({ id: index + 1, text })),
-  nextCursor: null,
-});
+let lastId = 0;
+const buildClipping = (text) => ({ id: ++lastId, text });
+/** An answer whose oldest clipping is the page's oldest. */
+const listing = (...texts) => ({ ok: true, clippings: texts.map(buildClipping), nextCursor: null });
+/** An answer with clippings older than its own still to load, after `nextCursor`. */
+const listingBefore = (nextCursor, ...texts) => ({ ...listing(...texts), nextCursor });
 const failure = (reason) => ({ ok: false, reason });
 
 function showClippings(url = PAGE_URL) {
@@ -42,6 +43,8 @@ async function showAnswered(result) {
 
 const texts = ({ element }) => [...element.querySelectorAll("li p")].map((text) => text.textContent);
 const buttons = ({ element }) => [...element.querySelectorAll("button")];
+const findButton = (clippings, label) => buttons(clippings).find((button) => button.textContent === label);
+const clickLoadMore = (clippings) => findButton(clippings, "Load more").click();
 
 describe("showing a page's clippings", () => {
   test("asks once for the newest clippings of its page", () => {
@@ -140,6 +143,159 @@ test("shows markup as literal text", async () => {
   expect(clippings.element.querySelector("script, img, b")).toBeNull();
 });
 
+describe("loading older clippings", () => {
+  test("offers Load more once, below the list, when older clippings exist", async () => {
+    const { clippings } = await showAnswered(listingBefore("cursor", "first", "second"));
+
+    expect(clippings.element.textContent).toBe("firstsecondLoad more");
+    expect(findButton(clippings, "Load more").closest("li")).toBeNull();
+  });
+
+  test.each([
+    ["20 clippings without older ones", listing(...Array.from({ length: 20 }, (_, index) => `text ${index}`)), 20],
+    ["no clippings", listing(), 0],
+    ["a failure", failure("failed"), 0],
+  ])("does not offer Load more for %s", async (_label, answer, listed) => {
+    const { clippings } = await showAnswered(answer);
+
+    expect(texts(clippings)).toHaveLength(listed);
+    expect(buttons(clippings)).toEqual([]);
+  });
+
+  test("adds the clippings after the last answer's cursor below the list, until there are no older ones", async () => {
+    const { clippings, api } = await showAnswered(listingBefore("a+b/c==--9", "5", "4"));
+
+    clickLoadMore(clippings);
+    await api.answer(2, listingBefore("d&e%20=--8", "3", "2"));
+    expect(clippings.element.textContent).toBe("5432Load more");
+
+    clickLoadMore(clippings);
+    await api.answer(3, listing("1"));
+    expect(clippings.element.textContent).toBe("54321");
+    expect(api.listClippings.mock.calls).toEqual([
+      [{ url: PAGE_URL }],
+      [{ url: PAGE_URL, cursor: "a+b/c==--9" }],
+      [{ url: PAGE_URL, cursor: "d&e%20=--8" }],
+    ]);
+  });
+
+  test("leaves the list alone until the older clippings arrive", async () => {
+    const { clippings } = await showAnswered(listingBefore("cursor", "first", "second"));
+
+    clickLoadMore(clippings);
+
+    expect(texts(clippings)).toEqual(["first", "second"]);
+  });
+
+  test("only takes Load more away when the older clippings were deleted meanwhile", async () => {
+    const { clippings, api } = await showAnswered(listingBefore("cursor", "first"));
+
+    clickLoadMore(clippings);
+    await api.answer(2, listing());
+
+    expect(clippings.element.textContent).toBe("first");
+  });
+
+  test("cuts long texts and shows markup literally in added clippings too", async () => {
+    const markup = "<img src=x onerror=alert(1)>";
+    const { clippings, api } = await showAnswered(listingBefore("cursor", "first"));
+
+    clickLoadMore(clippings);
+    await api.answer(2, listing("a".repeat(301), markup));
+    expect(texts(clippings)).toEqual(["first", `${"a".repeat(300)}…`, markup]);
+    expect(clippings.element.querySelector("img")).toBeNull();
+
+    findButton(clippings, "Show more").click();
+    expect(texts(clippings)).toEqual(["first", "a".repeat(301), markup]);
+  });
+
+  test("keeps texts expanded that were expanded before the click or while the answer is pending", async () => {
+    const [before, meanwhile, never] = ["a", "b", "c"].map((letter) => letter.repeat(301));
+    const { clippings, api } = await showAnswered(listingBefore("cursor", before, meanwhile, never));
+
+    findButton(clippings, "Show more").click();
+    clickLoadMore(clippings);
+    findButton(clippings, "Show more").click();
+    await api.answer(2, listing("older"));
+
+    expect(texts(clippings)).toEqual([before, meanwhile, `${"c".repeat(300)}…`, "older"]);
+  });
+
+  test("loads once when clicked twice before the answer, and can load more after it", async () => {
+    const { clippings, api } = await showAnswered(listingBefore("first cursor", "3"));
+
+    clickLoadMore(clippings);
+    clickLoadMore(clippings);
+    expect(api.listClippings).toHaveBeenCalledTimes(2);
+    await api.answer(2, listingBefore("second cursor", "2"));
+    expect(texts(clippings)).toEqual(["3", "2"]);
+
+    clickLoadMore(clippings);
+    expect(api.listClippings).toHaveBeenLastCalledWith({ url: PAGE_URL, cursor: "second cursor" });
+    await api.answer(3, listing("1"));
+    expect(texts(clippings)).toEqual(["3", "2", "1"]);
+  });
+
+  test.each(["failed", "unreachable"])(
+    "keeps the list and says once, next to the button, that loading was %s, also when a retry is",
+    async (reason) => {
+      const { clippings, api, onLoggedOut } = await showAnswered(listingBefore("cursor", "first"));
+
+      for (const request of [2, 3]) {
+        clickLoadMore(clippings);
+        await api.answer(request, failure(reason));
+
+        expect(clippings.element.textContent).toBe(`firstLoad more${UNREACHABLE}`);
+        expect(texts(clippings)).toEqual(["first"]);
+      }
+      expect(onLoggedOut).not.toHaveBeenCalled();
+    },
+  );
+
+  test.each([
+    { answer: listing("older"), shown: "firstolder" },
+    { answer: listingBefore("next cursor", "older"), shown: "firstolderLoad more" },
+  ])("a retry asks for the same clippings and removes the message, showing $shown", async ({ answer, shown }) => {
+    const { clippings, api } = await showAnswered(listingBefore("cursor", "first"));
+    clickLoadMore(clippings);
+    await api.answer(2, failure("failed"));
+
+    clickLoadMore(clippings);
+    expect(api.listClippings).toHaveBeenLastCalledWith({ url: PAGE_URL, cursor: "cursor" });
+    await api.answer(3, answer);
+
+    expect(clippings.element.textContent).toBe(shown);
+  });
+
+  test("keeps the keyboard focus on the button while it stays", async () => {
+    const { clippings, api } = await showAnswered(listingBefore("cursor", "3"));
+    document.body.append(clippings.element);
+    const loadMore = findButton(clippings, "Load more");
+    loadMore.focus();
+
+    for (const [request, answer] of [
+      [2, failure("failed")],
+      [3, listingBefore("next cursor", "2")],
+    ]) {
+      loadMore.click();
+      expect(document.activeElement).toBe(loadMore);
+      await api.answer(request, answer);
+      expect(document.activeElement).toBe(loadMore);
+    }
+    clippings.element.remove();
+  });
+
+  test("reports that the user was logged out meanwhile, without a message", async () => {
+    const { clippings, api, onLoggedOut } = await showAnswered(listingBefore("cursor", "first"));
+
+    clickLoadMore(clippings);
+    await api.answer(2, failure("unauthenticated"));
+
+    expect(onLoggedOut).toHaveBeenCalledOnce();
+    expect(clippings.element.textContent).not.toContain(UNREACHABLE);
+  });
+});
+
 describe("refreshing", () => {
   test("asks for the newest clippings again and leaves the list alone until they arrive", async () => {
     const { clippings, api } = await showAnswered(listing("first", "second"));
@@ -167,6 +323,17 @@ describe("refreshing", () => {
     await api.answer(2, answer);
 
     expect(clippings.element.textContent).toBe(shown);
+  });
+
+  test("says that a refresh failed once the last listed clipping is gone", async () => {
+    const { clippings, api } = await showAnswered(listing("first"));
+    clippings.refresh();
+    await api.answer(2, listing());
+
+    clippings.refresh();
+    await api.answer(3, failure("failed"));
+
+    expect(clippings.element.textContent).toBe(UNREACHABLE);
   });
 
   test("reports that the user was logged out meanwhile", async () => {
@@ -223,5 +390,124 @@ describe("answers that overlap", () => {
 
     expect(clippings.element.textContent).toBe("");
     expect(onLoggedOut).toHaveBeenCalledOnce();
+  });
+});
+
+describe("loading older clippings while refreshing", () => {
+  const refresh = (clippings) => clippings.refresh();
+
+  /** A listed page with requests 2 and 3 pending, sent by `first` and `second`. */
+  async function showLoading(first, second) {
+    const shown = await showAnswered(listingBefore("old cursor", "old"));
+    first(shown.clippings);
+    second(shown.clippings);
+    return shown;
+  }
+
+  describe.each([
+    { order: "before", acts: [clickLoadMore, refresh], older: 2, refreshed: 3 },
+    { order: "after", acts: [refresh, clickLoadMore], older: 3, refreshed: 2 },
+  ])("with Load more clicked $order the refresh", ({ acts, older, refreshed }) => {
+    test.each([
+      ["clippings", listing("older")],
+      ["a failure", failure("failed")],
+      ["a logout", failure("unauthenticated")],
+    ])("ignores %s for a list that was replaced", async (_label, answer) => {
+      const { clippings, api, onLoggedOut } = await showLoading(...acts);
+
+      await api.answer(refreshed, listingBefore("new cursor", "new"));
+      await api.answer(older, answer);
+
+      expect(clippings.element.textContent).toBe("newLoad more");
+      expect(onLoggedOut).not.toHaveBeenCalled();
+    });
+
+    test("can load more of the new list while the old answer is pending, which disturbs nothing", async () => {
+      const { clippings, api } = await showLoading(...acts);
+      await api.answer(refreshed, listingBefore("new cursor", "new"));
+
+      clickLoadMore(clippings);
+      expect(api.listClippings).toHaveBeenLastCalledWith({ url: PAGE_URL, cursor: "new cursor" });
+      await api.answer(older, listing("older than old"));
+      clickLoadMore(clippings);
+      expect(api.listClippings).toHaveBeenCalledTimes(4);
+      expect(clippings.element.textContent).toBe("newLoad more");
+
+      await api.answer(4, listing("older than new"));
+      expect(clippings.element.textContent).toBe("newolder than new");
+    });
+
+    test.each([
+      ["clippings were added", listing("older")],
+      ["Load more failed", failure("failed")],
+    ])("still shows refreshed clippings that arrive after %s", async (_label, answer) => {
+      const { clippings, api } = await showLoading(...acts);
+
+      await api.answer(older, answer);
+      await api.answer(refreshed, listingBefore("new cursor", "new"));
+
+      expect(clippings.element.textContent).toBe("newLoad more");
+    });
+
+    test("still reports a logout found by the refresh after older clippings were added", async () => {
+      const { api, onLoggedOut } = await showLoading(...acts);
+
+      await api.answer(older, listing("older"));
+      await api.answer(refreshed, failure("unauthenticated"));
+
+      expect(onLoggedOut).toHaveBeenCalledOnce();
+    });
+
+    test.each([
+      ["before", (answers) => answers],
+      ["after", (answers) => answers.toReversed()],
+    ])("adds older clippings once when the refresh fails %s they arrive", async (_label, order) => {
+      const { clippings, api } = await showLoading(...acts);
+
+      for (const [request, answer] of order([
+        [refreshed, failure("unreachable")],
+        [older, listing("older")],
+      ])) {
+        await api.answer(request, answer);
+      }
+
+      expect(clippings.element.textContent).toBe("oldolder");
+    });
+  });
+
+  test("shows no refreshed clippings after a later Load more found the user logged out", async () => {
+    const { clippings, api, onLoggedOut } = await showLoading(refresh, clickLoadMore);
+
+    await api.answer(3, failure("unauthenticated"));
+    await api.answer(2, listing("new"));
+
+    expect(texts(clippings)).toEqual(["old"]);
+    expect(onLoggedOut).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    ["clippings", listing("older")],
+    ["a failure", failure("failed")],
+    ["a logout", failure("unauthenticated")],
+  ])("ignores %s from Load more after a later refresh found the user logged out", async (_label, answer) => {
+    const { clippings, api, onLoggedOut } = await showLoading(clickLoadMore, refresh);
+
+    await api.answer(3, failure("unauthenticated"));
+    await api.answer(2, answer);
+
+    expect(clippings.element.textContent).toBe("oldLoad more");
+    expect(onLoggedOut).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    { before: listingBefore("cursor", "old"), answer: listing("new"), shown: "new" },
+    { before: listing("old"), answer: listingBefore("cursor", "new"), shown: "newLoad more" },
+  ])("a refresh decides anew whether older clippings exist, showing $shown", async ({ before, answer, shown }) => {
+    const { clippings, api } = await showAnswered(before);
+
+    clippings.refresh();
+    await api.answer(2, answer);
+
+    expect(clippings.element.textContent).toBe(shown);
   });
 });

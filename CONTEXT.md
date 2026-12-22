@@ -79,9 +79,10 @@ The extension's side panel also lists the clippings of the [current page](LANGUA
 - A clipping cannot be edited after it is created.
 - Deleting a clipping is permanent and needs the user's confirmation first. There is no soft delete or undo.
 - Clippings are listed newest first by clipped-at time.
-- The side panel lists the newest 20 clippings from the [same page](LANGUAGE.md#same-page) as the current one. While it
-  is open and the user is logged in, Clippy learns the URL of each `http` or `https` page the user views in that window.
-  It uses the URL only to find clippings and keeps no record of it.
+- The side panel lists the newest 20 clippings from the [same page](LANGUAGE.md#same-page) as the current one, and loads
+  older ones 20 at a time when the user asks for more. While it is open and the user is logged in, Clippy learns the URL
+  of each `http` or `https` page the user views in that window. It uses the URL only to find clippings and keeps no
+  record of it.
 - Clipping text and titles come from arbitrary pages and are always shown as plain text, never as markup.
 
 **Lifecycle of a clipping**

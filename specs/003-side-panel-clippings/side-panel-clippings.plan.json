@@ -114,7 +114,7 @@
     {
       "id": "TASK-004",
       "objective": "The user can load older clippings of the current page, 20 at a time, with a 'Load more' button in the side panel.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": ["US-002"],
       "acceptance_criteria_addressed": ["AC-012", "AC-013", "AC-014", "AC-015", "AC-016", "AC-019"],
       "completion_criteria": [

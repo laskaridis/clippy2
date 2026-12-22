@@ -184,3 +184,61 @@ Paths are relative to `extensions/chrome/`.
 - A throwaway script drove real side panels in Chromium. All 17 checks passed, in one window and in two.
 - An independent review gave PASS with no critical findings.
 - Not run by hand: README checks 26 to 28 in branded Chrome.
+
+## TASK-004 The user can load older clippings of the current page, 20 at a time, with "Load more"
+
+- **Outcome:** completed
+- **Date:** 2026-12-22
+- **Branch:** side-panel-clippings
+
+### Test scenarios
+
+Paths are relative to `extensions/chrome/`.
+
+| Scenario | Traces to | Test location | Result |
+| --- | --- | --- | --- |
+| 45 clippings are listed 20, 40, then 45 in order, and exactly 20 show no button | AC-012, AC-013 | `e2e/sidepanel.e2e.js`, `test/clippings.test.js` | pass |
+| Nothing is repeated or skipped after clippings are deleted and added elsewhere | AC-014 | `e2e/sidepanel.e2e.js` | pass |
+| A failure keeps the list and shows one message, and a retry loads the clippings | AC-015 | `test/clippings.test.js` | pass |
+| A `401` leaves only "Log in" | AC-016 | `test/clippings.test.js`, `test/sidepanel.test.js`, `e2e/sidepanel.e2e.js` | pass |
+| Two clicks before the answer add the clippings once | AC-013, AC-014 | `test/clippings.test.js` | pass |
+| An answer for a replaced list or a previous page is ignored | Design, "Late answers" | `test/clippings.test.js`, `test/sidepanel.test.js`, `e2e/sidepanel.e2e.js` | pass |
+| Expanded texts and added clippings survive "Load more" and a fragment-only change | AC-019 | `test/clippings.test.js`, `e2e/sidepanel.e2e.js` | pass |
+
+### Files changed
+
+| Path | Reason |
+| --- | --- |
+| `extensions/chrome/sidepanel/clippings.js` | Adds "Load more" and its rules for failures and late answers. |
+| `extensions/chrome/sidepanel/sidepanel.html` | Places the message next to the button. |
+| `extensions/chrome/test/`, `extensions/chrome/e2e/` | Cover "Load more". |
+| `extensions/chrome/playwright.config.js` | Corrects the login count in a comment. |
+| `extensions/chrome/README.md`, `CONTEXT.md`, `LANGUAGE.md` | Describe "Load more". |
+
+### Assumptions made
+
+- The button looks the same while a load is pending, and further clicks do nothing. Rationale: the spec asks only that
+  clippings are added once.
+- The message of a failed load stays until a retry is answered. Rationale: the spec does not say when it goes away.
+- A `401` to "Load more" is ignored if its list was replaced meanwhile. Rationale: the design drops every such answer,
+  and the next request finds the logout.
+
+### Issues found
+
+- **other:** the first run was cut off before its review. Resolution: a second run checked and reviewed the work it left.
+- **review:** no test covered a refresh that fails after another one emptied the list. Resolution: a test was added and
+  shown to fail with the defect.
+- **review:** a `401` to "Load more" had no e2e test. Resolution: added.
+- **review:** a real outage during "Load more" has only unit tests. Resolution: left, the plan does not ask for e2e.
+- **review:** keyboard focus is lost when the last load removes the button. Resolution: left open, the spec does not
+  cover it.
+- **exploration:** a refresh on focus still replaces the list, so it can undo "Load more" in the real panel.
+  Resolution: TASK-005 covers it.
+
+### Verification
+
+- `make chrome:check`: passes, with 313 unit tests.
+- `pnpm exec playwright test --fully-parallel --workers=4`: 53 passed in 1.1 minutes. An earlier `pnpm test:e2e`, before
+  the last e2e test was added, had 52 passed.
+- An independent review gave PASS with no critical findings. The tests caught 16 of the 17 defects it injected, and the
+  added test catches the other one.

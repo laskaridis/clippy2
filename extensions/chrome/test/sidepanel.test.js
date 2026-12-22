@@ -21,26 +21,34 @@ const captureListener = (listeners, name) => ({ addListener: (listener) => (list
 /** Waits until the panel has handled everything that already happened. */
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
+/** The name of a request for the clippings of the page at `url` that are older than those listed so far. */
+const olderThan = (cursor, url) => `${url} older than ${cursor}`;
+
 /** Sent requests, named "session" or after the page URL whose clippings are asked for. The test answers each one. */
 function buildWebAppStub() {
   const requests = [];
+  let lastId = 0;
+  async function respond(n, status, { texts, nextCursor = null }) {
+    const { resolve, reject } = requests[n - 1];
+    const clippings = texts.map((text) => ({ id: ++lastId, text }));
+    const body = status === 204 ? null : JSON.stringify({ clippings, next_cursor: nextCursor });
+    if (status) resolve(new Response(body, { status }));
+    else reject(new TypeError("Failed to fetch"));
+    await settle();
+  }
   return {
     fetch: (input) =>
       new Promise((resolve, reject) => {
         const { pathname, searchParams } = new URL(input);
-        const name = pathname === "/api/v1/session" ? "session" : searchParams.get("url");
-        requests.push({ name, resolve, reject });
+        const page = pathname === "/api/v1/session" ? "session" : searchParams.get("url");
+        const cursor = searchParams.get("cursor");
+        requests.push({ name: cursor === null ? page : olderThan(cursor, page), resolve, reject });
       }),
     sent: () => requests.map((request) => request.name),
     /** Answers the nth request with a status and texts, or refuses the connection when there is no status. */
-    async answer(n, status, ...texts) {
-      const { resolve, reject } = requests[n - 1];
-      const clippings = texts.map((text, index) => ({ id: index + 1, text }));
-      const body = status === 204 ? null : JSON.stringify({ clippings, next_cursor: null });
-      if (status) resolve(new Response(body, { status }));
-      else reject(new TypeError("Failed to fetch"));
-      await settle();
-    },
+    answer: (n, status, ...texts) => respond(n, status, { texts }),
+    /** Answers the nth request with texts and a cursor for the older clippings that still exist. */
+    answerBefore: (n, nextCursor, ...texts) => respond(n, 200, { texts, nextCursor }),
   };
 }
 
@@ -378,6 +386,79 @@ describe("late answers", () => {
     await panel.answerTabRead(1);
 
     expect(panel.sent()).toEqual(["session", X, Z]);
+  });
+});
+
+describe("loading older clippings", () => {
+  /** A listed page whose "Load more" was clicked, which is request 3. */
+  async function openLoadingMore() {
+    const panel = await openPanel(X);
+    await panel.answer(1, 204);
+    await panel.answerBefore(2, "cursor", "newer x");
+    document.querySelector("main button").click();
+    return panel;
+  }
+
+  const lateAnswers = [
+    ["clippings", 200, ["older x"]],
+    ["a failure", 500, []],
+    ["a logout", 401, []],
+  ];
+
+  test("leaves only Log in when the user turns out to be logged out", async () => {
+    const panel = await openLoadingMore();
+
+    await panel.answer(3, 401);
+    expect(shown()).toBe(LOG_IN);
+
+    await panel.switchTo(Y);
+    await focusPanel();
+    expect(panel.sent()).toEqual(["session", X, olderThan("cursor", X), "session"]);
+  });
+
+  test.each(lateAnswers)("ignores %s for a previous page, before its own arrive", async (_label, status, texts) => {
+    const panel = await openLoadingMore();
+    await panel.switchTo(Y);
+
+    await panel.answer(3, status, ...texts);
+    expect(shown()).toBe(NOTHING);
+
+    await panel.answer(4, 200, "from y");
+    expect(shown()).toBe("from y");
+  });
+
+  test.each(lateAnswers)("ignores %s for a previous page, after its own arrived", async (_label, status, texts) => {
+    const panel = await openLoadingMore();
+    await panel.switchTo(Y);
+    await panel.answer(4, 200, "from y");
+
+    await panel.answer(3, status, ...texts);
+
+    expect(shown()).toBe("from y");
+  });
+
+  test("ignores clippings asked for in an earlier visit to the same page", async () => {
+    const panel = await openLoadingMore();
+    await panel.switchTo(Y);
+    await panel.switchTo(X);
+    await panel.answer(5, 200, "newest x");
+
+    await panel.answer(3, 200, "older x");
+
+    expect(shown()).toBe("newest x");
+  });
+
+  test("adds them when only the fragment changed meanwhile, which is never sent", async () => {
+    const panel = await openPanel(`${X}#intro`);
+    await panel.answer(1, 204);
+    await panel.answerBefore(2, "cursor", "newer x");
+    document.querySelector("main button").click();
+
+    await panel.navigateTo(`${X}#one`);
+    await panel.answer(3, 200, "older x");
+
+    expect(shown()).toBe("newer xolder x");
+    expect(panel.sent()).toEqual(["session", X, olderThan("cursor", X)]);
   });
 });
 

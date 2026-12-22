@@ -5,8 +5,10 @@ session cookie (see [extension security ADR](../../docs/adrs/2026-11-06-extensio
 
 Clicking the toolbar icon opens a side panel. Logged out, it shows a "Log in" button that opens the web app's login
 page (`/users/sign_in`) in a new tab. Logged in, it lists the user's newest 20 clippings of the page in the active tab
-of its window, and follows that window as the user switches tabs or navigates. Texts over 300 characters are cut until
-"Show more" is clicked. The panel asks again whenever the user returns to it.
+of its window, and follows that window as the user switches tabs or navigates. "Load more" adds the next 20 older
+clippings below the list, and is there only while older ones exist. If that fails, the list stays, "Clippy could not be
+reached." appears next to the button, and clicking it again retries. Texts over 300 characters are cut until "Show more"
+is clicked. The panel asks again whenever the user returns to it.
 
 Following tabs needs the `tabs` permission, for which packaged installs show the warning "Read your browsing history".
 While the panel is open and the user is logged in, the web app receives the URL of each `http` or `https` page that is
@@ -71,8 +73,8 @@ from the repository root.
 `e2e/` drives Chromium with the real extension against the real web app, using Playwright. Playwright starts the web
 app on port 3000 in development (`bin/rails db:prepare && bin/rails server`) with the env in `WEB_APP_ENV` from
 `playwright.config.js`, or reuses one already running there outside CI. A reused app must have the same
-`CLIPPY_EXTENSION_ID` and a `LOGIN_RATE_LIMIT` well above 35, such as the 1000 in `web/.env.example`, because a run logs
-in about 35 times. Postgres must be running. Each test creates a confirmed user with `bin/rails runner` in the
+`CLIPPY_EXTENSION_ID` and a `LOGIN_RATE_LIMIT` well above 40, such as the 1000 in `web/.env.example`, because a run logs
+in about 40 times. Postgres must be running. Each test creates a confirmed user with `bin/rails runner` in the
 development database and logs in at `/users/sign_in`, so Mailpit is not needed.
 
 ```sh
