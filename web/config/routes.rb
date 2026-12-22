@@ -6,7 +6,7 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
-      resources :clippings, only: :create
+      resources :clippings, only: %i[ index create ]
       resource :session, only: :show
     end
   end
