@@ -1,16 +1,20 @@
 Rails.application.routes.draw do
   devise_for :users, controllers: {
-    sessions: "users/sessions", registrations: "users/registrations", omniauth_callbacks: "users/omniauth_callbacks"
+    sessions: "users/sessions", 
+    registrations: "users/registrations",
+    omniauth_callbacks: "users/omniauth_callbacks"
   }
+
   resources :clippings, only: :destroy
 
-  namespace :api do
+  # The API speaks only JSON, whatever the Accept header or path suffix. In any other format Devise would redirect a
+  # refused request to the login and store its path, which may hold a page URL, in the session.
+  namespace :api, format: false, defaults: { format: :json } do
     namespace :v1 do
       resources :clippings, only: %i[ index create ]
       resource :session, only: :show
     end
   end
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.

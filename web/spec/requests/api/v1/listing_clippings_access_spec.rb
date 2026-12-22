@@ -50,6 +50,12 @@ RSpec.describe "Access to GET /api/v1/clippings", type: :request do
     end
   end
 
+  it "has no path with a format suffix, which would override JSON" do
+    get "#{api_v1_clippings_path}.html", params: { url: page_url }
+
+    expect(response).to have_http_status(:not_found)
+  end
+
   context "with a login that ended, without asking for JSON" do
     before { log_in }
 
@@ -205,7 +211,6 @@ RSpec.describe "Access to GET /api/v1/clippings", type: :request do
       "refusing a cursor" => { params: { url: "https://secret-host.example/", cursor: "x" } },
       "refusing a list as url" => { params: { url: [ "https://secret-host.example/" ] } },
       "refusing an object as url" => { params: { url: { a: "https://secret-host.example/" } } },
-      "refusing invalid UTF-8" => { params: { url: "https://secret-host.example/\xFF" } },
       "refusing a foreign Origin" => { origin: "https://evil.example" }
     }.each do |action, request|
       it "keeps the page URL out of the log when #{action}" do

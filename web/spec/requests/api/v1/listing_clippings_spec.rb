@@ -288,8 +288,7 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
       "with a whitespace-only url" => "url=%20%0A",
       "with a list as url" => "url[]=https://example.com/a",
       "with an object as url" => "url[a]=https://example.com/a",
-      "with a NUL byte in url" => "url=https://example.com/%00",
-      "with invalid UTF-8 in url" => "url=https://example.com/%FF"
+      "with a NUL byte in url" => "url=https://example.com/%00"
     }.each do |problem, query|
       it "is rejected #{problem}, even with a valid cursor" do
         get "#{api_v1_clippings_path}?#{query}&#{{ cursor: }.to_query}"
@@ -308,13 +307,21 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
       "with an id out of range" => { cursor: Base64.strict_encode64("[\"2026-12-01\",#{10**30}]") }.to_query,
       "that is a list" => "cursor[]=x",
       "that is an object" => "cursor[a]=x",
-      "with a NUL byte" => "cursor=%00",
-      "with invalid UTF-8" => "cursor=%FF"
+      "with a NUL byte" => "cursor=%00"
     }.each do |problem, query|
       it "is rejected with a cursor #{problem}" do
         get "#{api_v1_clippings_path}?#{{ url: page_url }.to_query}&#{query}"
 
         expect([ response.status, json ]).to eq([ 400, { "error" => "bad_request" } ])
+      end
+    end
+
+    # Rails refuses these before the endpoint runs, so only the status is part of the contract.
+    { "url" => "url=%FF", "cursor" => "url=https://example.com/a&cursor=%FF" }.each do |name, query|
+      it "is rejected with invalid UTF-8 in #{name}" do
+        get "#{api_v1_clippings_path}?#{query}"
+
+        expect(response).to have_http_status(:bad_request)
       end
     end
 
