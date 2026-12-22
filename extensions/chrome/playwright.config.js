@@ -3,7 +3,7 @@ import { defineConfig } from "@playwright/test";
 
 export const EXTENSION_ID = "gllcimlannaajggkaenonkfkloncnaee";
 
-// The env the web app runs with, also used to create test users with bin/rails runner. A run logs in about 40 times
+// The env the web app runs with, also used to create test users with bin/rails runner. A run logs in about 50 times
 // from one IP, so the login rate limit is raised well above that. The app does not boot without an SMTP server and
 // sender, nor without a Google OAuth client; the tests send no emails and do not log in with Google, so placeholders
 // will do.

@@ -118,6 +118,16 @@ function buildLogInButton() {
   return button;
 }
 
+/** @param {import("../shared/last-clip.js").LastClip} lastClip */
+function showNewClip(lastClip) {
+  showLastClipFailure(lastClip);
+  if (!lastClip.saved || !page || findPage(lastClip.url) !== page) return;
+
+  if (clippings) clippings.refresh();
+  // The clip was saved, so the user must be logged in.
+  else showClippings();
+}
+
 /** @param {import("../shared/last-clip.js").LastClip | undefined} lastClip */
 function showLastClipFailure(lastClip) {
   const reason = lastClip && !lastClip.saved ? lastClip.reason : undefined;
@@ -133,7 +143,7 @@ chrome.tabs.onActivated.addListener(followActiveTab);
 chrome.tabs.onUpdated.addListener(followActiveTab);
 followActiveTab();
 
-onLastClipChange(chrome.storage.session, showLastClipFailure);
+onLastClipChange(chrome.storage.session, showNewClip);
 findLastClip(chrome.storage.session).then(showLastClipFailure);
 
 // The panel now tells the user about the failure, so the ! badge has done its job.

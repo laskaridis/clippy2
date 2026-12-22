@@ -135,7 +135,7 @@
     {
       "id": "TASK-005",
       "objective": "The open side panel shows a newly saved clip by itself and picks up changes made elsewhere when it regains focus, without disturbing a list that has not changed.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": ["US-003"],
       "acceptance_criteria_addressed": ["AC-021", "AC-022", "AC-023", "AC-024"],
       "completion_criteria": [

@@ -242,3 +242,61 @@ Paths are relative to `extensions/chrome/`.
   the last e2e test was added, had 52 passed.
 - An independent review gave PASS with no critical findings. The tests caught 16 of the 17 defects it injected, and the
   added test catches the other one.
+
+## TASK-005 The open side panel shows a saved clip by itself and picks up changes made elsewhere on focus
+
+- **Outcome:** completed
+- **Date:** 2026-12-22
+- **Branch:** side-panel-clippings
+
+### Test scenarios
+
+Paths are relative to `extensions/chrome/`.
+
+| Scenario | Traces to | Test location | Result |
+| --- | --- | --- | --- |
+| A clip appears at the top without focus, and the same text again adds a second one | AC-021 | `e2e/sidepanel.e2e.js` | pass |
+| Every panel on the page goes back to its newest 20, whatever the fragment, and others stay | AC-021 | `test/sidepanel.test.js`, `e2e/sidepanel.e2e.js` | pass |
+| A saved clip from the current page replaces "Log in" with the list | AC-021 | `test/sidepanel.test.js`, `e2e/sidepanel.e2e.js` | pass |
+| A rejected clip sends nothing and is reported above an untouched list | AC-022 | `test/sidepanel.test.js`, `e2e/sidepanel.e2e.js` | pass |
+| Focus shows additions, deletions, a logout and a login made elsewhere | AC-023 | `test/sidepanel.test.js`, `e2e/sidepanel.e2e.js` | pass |
+| Focus with an unchanged or failed answer keeps expanded texts and added clippings | AC-024 | `test/clippings.test.js`, `e2e/sidepanel.e2e.js` | pass |
+| A failed focus refresh with nothing listed shows the unreachable message | AC-010 | `test/clippings.test.js` | pass |
+| Focus together with "Load more" or "Show more" keeps the click's effect, in any order | AC-024 | `test/clippings.test.js`, `test/sidepanel.test.js`, `e2e/sidepanel.e2e.js` | pass |
+| A failed focus refresh does not discard a saved clip's reload | Design, "Late answers" | `test/clippings.test.js` | pass |
+
+### Files changed
+
+| Path | Reason |
+| --- | --- |
+| `extensions/chrome/sidepanel/clippings.js` | Redraws only if the newest clippings changed. |
+| `extensions/chrome/sidepanel/sidepanel.js` | Refreshes when a clip from the current page is saved. |
+| `extensions/chrome/test/`, `extensions/chrome/e2e/` | Cover saved clips, focus and overlapping events. |
+| `extensions/chrome/playwright.config.js` | Corrects the login count in a comment. |
+| `extensions/chrome/README.md`, `docs/ARCHITECTURE.md` | Say when the list refreshes, and add manual checks 29 to 31. |
+
+### Assumptions made
+
+- A changed list is redrawn, so expanded texts are cut again. Rationale: the design says so and the spec is silent.
+- A clip saved from the current page while the login is unknown shows the clippings directly. Rationale: saving a clip
+  proves the login.
+- A `401` sent before a new login can still show "Log in" until the next focus. Rationale: the design's rules are
+  followed literally, and the case is rare.
+- Scroll position and keyboard focus are not handled after a redraw. Rationale: neither is specified.
+
+### Issues found
+
+- **exploration:** one e2e test expected no clippings request after a saved clip. Resolution: it now expects one, and
+  still none after a rejected clip.
+- **review:** the README and `docs/ARCHITECTURE.md` left out what happens on focus while "Log in" is shown, and when a
+  refresh fails with nothing listed. Resolution: added.
+
+### Verification
+
+- `make chrome:check`: passes, with 357 unit tests.
+- `pnpm exec playwright test --fully-parallel --workers=4`: 61 passed in 59 s, run twice.
+- A throwaway script passed manual checks 29 to 31 in a real side panel in Chromium. A real mouse press moved the focus
+  into the panel, which refreshed the list, and the click still took effect. The native context menu was replaced by its
+  click event.
+- An independent review gave PASS with no critical findings. The unit tests caught 25 of the 26 defects it injected. The
+  other one does not change behaviour.

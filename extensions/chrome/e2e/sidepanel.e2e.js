@@ -301,7 +301,11 @@ test.describe("the current page's clippings", () => {
     const otherTab = await openWebPage(context, buildWebPageUrl("other"));
     await openWebPage(context, buildWebPageUrl("one"));
     await expect(listedTexts(panelOne)).toHaveText(["from one"]);
-    const { panel: panelTwo, webPage: webPageTwo } = await openSecondWindow(context, serviceWorker, "two");
+    const { panel: panelTwo, webPage: webPageTwo } = await openSecondWindow(
+      context,
+      serviceWorker,
+      buildWebPageUrl("two"),
+    );
     await expect(listedTexts(panelTwo)).toHaveText(["from two"]);
 
     // Using the first window leaves the second window's list alone.
@@ -327,21 +331,20 @@ test.describe("the current page's clippings", () => {
    * Opens another browser window with a web page in front and the panel's page in a tab behind it.
    * @param {import("@playwright/test").BrowserContext} context
    * @param {import("@playwright/test").Worker} serviceWorker
-   * @param {string} name of the web page
+   * @param {string} url of the web page
    */
-  async function openSecondWindow(context, serviceWorker, name) {
-    const [webPage] = await Promise.all([
+  async function openSecondWindow(context, serviceWorker, url) {
+    const [webPage, windowId] = await Promise.all([
       context.waitForEvent("page"),
-      serviceWorker.evaluate((url) => chrome.windows.create({ url }), buildWebPageUrl(name)),
+      serviceWorker.evaluate(async (url) => (await chrome.windows.create({ url }))?.id, url),
     ]);
-    await webPage.waitForURL(buildWebPageUrl(name));
+    await webPage.waitForURL(url);
     const [panel] = await Promise.all([
       context.waitForEvent("page"),
-      serviceWorker.evaluate(async (webPageUrl) => {
-        const [tab] = await chrome.tabs.query({ url: webPageUrl });
+      serviceWorker.evaluate(async (windowId) => {
         const url = chrome.runtime.getURL("sidepanel/sidepanel.html");
-        await chrome.tabs.create({ windowId: tab.windowId, url, active: false });
-      }, buildWebPageUrl(name)),
+        await chrome.tabs.create({ windowId, url, active: false });
+      }, windowId),
     ]);
     return { panel, webPage };
   }
@@ -562,6 +565,211 @@ test.describe("the current page's clippings", () => {
     expect(sent).toEqual([buildWebPageUrl("second")]);
   });
 
+  test("clipping the same text twice adds two clippings at the top of an open panel, without focus", async ({
+    context,
+    serviceWorker,
+    extensionPage,
+  }) => {
+    await postClipping(serviceWorker, { text: "older", url: HOST_PAGE_URL });
+    const panel = await openPanel(context, serviceWorker);
+    await openSelection(context, "clipped");
+    await expect(listedTexts(panel)).toHaveText(["older"]);
+
+    await clip(extensionPage, { selectionText: "clipped" });
+    await expect(listedTexts(panel)).toHaveText(["clipped", "older"]);
+
+    await clip(extensionPage, { selectionText: "clipped" });
+    await expect(listedTexts(panel)).toHaveText(["clipped", "clipped", "older"]);
+  });
+
+  test("a saved clip brings every panel on the page back to its newest 20, whatever the fragment", async ({
+    context,
+    serviceWorker,
+    extensionPage,
+  }) => {
+    const texts = textsOf(await postClippings(serviceWorker, HOST_PAGE_URL, 25));
+    const panelOne = await openPanel(context, serviceWorker);
+    await openSelection(context, "clipped");
+    const { panel: panelTwo } = await openSecondWindow(context, serviceWorker, `${HOST_PAGE_URL}#section`);
+    for (const panel of [panelOne, panelTwo]) {
+      await expect(listedTexts(panel)).toHaveText(texts.slice(0, 20));
+      await clickInBackground(loadMoreButton(panel));
+      await expect(listedTexts(panel)).toHaveText(texts);
+    }
+
+    await clip(extensionPage, { selectionText: "clipped" });
+
+    for (const panel of [panelOne, panelTwo]) {
+      await expect(listedTexts(panel)).toHaveText(["clipped", ...texts.slice(0, 19)]);
+      await expect(loadMoreButton(panel)).toBeVisible();
+    }
+  });
+
+  /**
+   * Saves 21 clippings of one page, so one is older than the newest 20. The newest text is cut until "Show more".
+   * @param {import("@playwright/test").Worker} serviceWorker
+   * @param {string} url
+   */
+  async function postLongAndOlder(serviceWorker, url) {
+    const older = textsOf(await postClippings(serviceWorker, url, 20));
+    const longText = "a".repeat(301);
+    await postClipping(serviceWorker, { text: longText, url });
+    return [longText, ...older];
+  }
+
+  /**
+   * Expands the long text and adds the older clipping, so the list shows all of `texts` in full.
+   * @param {import("@playwright/test").Page} panel
+   * @param {string[]} texts
+   */
+  async function expandList(panel, texts) {
+    await expect(listedTexts(panel)).toHaveCount(20);
+    await clickInBackground(panel.getByRole("button", { name: "Show more" }));
+    await clickInBackground(loadMoreButton(panel));
+    await expect(listedTexts(panel)).toHaveText(texts);
+  }
+
+  test("a rejected clip is reported above the list, which stays as the user left it", async ({
+    context,
+    serviceWorker,
+    extensionPage,
+  }) => {
+    const texts = await postLongAndOlder(serviceWorker, HOST_PAGE_URL);
+    const panel = await openPanel(context, serviceWorker);
+    await openSelection(context, "clipped");
+    await expandList(panel, texts);
+    const sent = recordRequests(panel);
+
+    await context.route(API_URL, (route) => route.abort("connectionrefused"));
+    await clip(extensionPage, { selectionText: "clipped" });
+
+    const failure = panel.getByRole("alert");
+    await expect(failure).toHaveText(`${LAST_CLIP_NOT_SAVED}${UNREACHABLE}`);
+    await expect(listedTexts(panel)).toHaveText(texts);
+    expect((await failure.boundingBox()).y).toBeLessThan((await content(panel).boundingBox()).y);
+    expect(sent).toEqual([]);
+  });
+
+  /**
+   * Does `act`, which makes the panel ask for its clippings, and waits until it has had time to react to the answer.
+   * @param {import("@playwright/test").Page} panel
+   * @param {() => Promise<unknown>} act
+   */
+  async function waitUntilRefreshed(panel, act) {
+    const [request] = await Promise.all([panel.waitForRequest((request) => request.url().startsWith(API_URL)), act()]);
+    await (await request.response())?.finished();
+    await panel.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
+  }
+
+  test("on focus the panel shows a clipping added elsewhere and drops one deleted elsewhere", async ({
+    context,
+    serviceWorker,
+  }) => {
+    const pageUrl = buildWebPageUrl("edited");
+    const clippings = await postClippings(serviceWorker, pageUrl, 22);
+    const texts = textsOf(clippings);
+    const panel = await openPanel(context, serviceWorker);
+    await openWebPage(context, pageUrl);
+    await expect(listedTexts(panel)).toHaveText(texts.slice(0, 20));
+
+    await deleteClipping(context, clippings[5].id);
+    await expect(listedTexts(panel)).toHaveText(texts.slice(0, 20));
+    await returnToPanel(panel);
+    await expect(listedTexts(panel)).toHaveText([...texts.slice(0, 5), ...texts.slice(6, 21)]);
+
+    await postClipping(serviceWorker, { text: "added elsewhere", url: pageUrl });
+    await expect(listedTexts(panel).first()).toHaveText(texts[0]);
+    await returnToPanel(panel);
+    await expect(listedTexts(panel)).toHaveText(["added elsewhere", ...texts.slice(0, 5), ...texts.slice(6, 20)]);
+  });
+
+  test("on focus the panel keeps an unchanged list as the user left it, also when the refresh fails", async ({
+    context,
+    serviceWorker,
+  }) => {
+    const pageUrl = buildWebPageUrl("unchanged");
+    const texts = await postLongAndOlder(serviceWorker, pageUrl);
+    const panel = await openPanel(context, serviceWorker);
+    await openWebPage(context, pageUrl);
+    await expandList(panel, texts);
+
+    await waitUntilRefreshed(panel, () => returnToPanel(panel));
+    await expect(content(panel)).toHaveText(texts.join(""));
+
+    for (const respond of [
+      (route) => route.abort("connectionrefused"),
+      (route) => route.fulfill({ status: 403, json: { error: "forbidden_origin" } }),
+      (route) => route.fulfill({ status: 500, body: "{}" }),
+    ]) {
+      await panel.route(`${API_URL}?*`, respond);
+      await waitUntilRefreshed(panel, () => returnToPanel(panel));
+      await expect(content(panel)).toHaveText(texts.join(""));
+      await panel.unroute(`${API_URL}?*`);
+    }
+  });
+
+  test("Show more clicked together with the focus leaves the text expanded", async ({ context, serviceWorker }) => {
+    const pageUrl = buildWebPageUrl("clicked");
+    const longText = "a".repeat(301);
+    await postClipping(serviceWorker, { text: longText, url: pageUrl });
+    const panel = await openPanel(context, serviceWorker);
+    await openWebPage(context, pageUrl);
+    const showMore = panel.getByRole("button", { name: "Show more" });
+    await expect(showMore).toBeVisible();
+
+    await waitUntilRefreshed(panel, () =>
+      showMore.evaluate((button) => {
+        window.dispatchEvent(new Event("focus"));
+        button.click();
+      }),
+    );
+
+    await expect(content(panel)).toHaveText(longText);
+  });
+
+  test("on focus the panel shows Log in after a logout, and the current page's clippings after a login", async ({
+    context,
+    serviceWorker,
+  }) => {
+    await postClipping(serviceWorker, { text: "from first", url: buildWebPageUrl("first") });
+    const panel = await openPanel(context, serviceWorker);
+    const webPage = await openWebPage(context, buildWebPageUrl("first"));
+    await expect(listedTexts(panel)).toHaveText(["from first"]);
+
+    await context.clearCookies();
+    await expect(listedTexts(panel)).toHaveText(["from first"]);
+    await returnToPanel(panel);
+    await expect(content(panel)).toHaveText("Log in");
+
+    await webPage.goto(buildWebPageUrl("second"));
+    await logIn(context);
+    await postClipping(serviceWorker, { text: "from second", url: buildWebPageUrl("second") });
+    await webPage.bringToFront();
+    await waitUntilFollowed(panel, buildWebPageUrl("second"));
+    await expect(content(panel)).toHaveText("Log in");
+    await returnToPanel(panel);
+    await expect(listedTexts(panel)).toHaveText(["from second"]);
+  });
+
+  test("a saved clip replaces Log in with the list, without focus", async ({
+    context,
+    serviceWorker,
+    extensionPage,
+  }) => {
+    await context.clearCookies();
+    const panel = await openPanel(context, serviceWorker);
+    const hostPage = await openSelection(context, "clipped");
+    await logIn(context);
+    await postClipping(serviceWorker, { text: "older", url: HOST_PAGE_URL });
+    await hostPage.bringToFront();
+    await waitUntilFollowed(panel, HOST_PAGE_URL);
+    await expect(content(panel)).toHaveText("Log in");
+
+    await clip(extensionPage, { selectionText: "clipped" });
+
+    await expect(listedTexts(panel)).toHaveText(["clipped", "older"]);
+  });
+
   test("a refused request for clippings shows only could not be reached", async ({ context, serviceWorker }) => {
     const panel = await openPanel(context, serviceWorker);
     await panel.route(`${API_URL}?*`, (route) => route.abort("connectionrefused"));
@@ -696,7 +904,7 @@ test.describe("last clip failure", () => {
     await expect(failure).toHaveText(`${LAST_CLIP_NOT_SAVED}${UNREACHABLE}`);
   });
 
-  test("the panel asks for the session and the current page, but sends nothing for a clip", async ({
+  test("the panel asks for the current page again after a saved clip, but sends nothing for a rejected one", async ({
     context,
     serviceWorker,
     extensionPage,
@@ -719,13 +927,12 @@ test.describe("last clip failure", () => {
     await context.route(API_URL, (route) => route.abort("connectionrefused"));
     await clipSomeText(context, extensionPage);
     await expect(panel.getByText(LAST_CLIP_NOT_SAVED)).toBeVisible();
+    const pageRequest = `GET ${API_URL}?url=${encodeURIComponent(HOST_PAGE_URL)}`;
+    expect(panelRequests()).toEqual([`GET ${SESSION_URL}`, `GET ${SESSION_URL}`, pageRequest]);
+
     await context.unroute(API_URL);
     await clip(extensionPage, { selectionText: "Some text" });
-    await expect(panel.getByText(LAST_CLIP_NOT_SAVED)).toBeHidden();
-    expect(panelRequests()).toEqual([
-      `GET ${SESSION_URL}`,
-      `GET ${SESSION_URL}`,
-      `GET ${API_URL}?url=${encodeURIComponent(HOST_PAGE_URL)}`,
-    ]);
+    await expect(listedTexts(panel)).toHaveText(["Some text"]);
+    expect(panelRequests()).toEqual([`GET ${SESSION_URL}`, `GET ${SESSION_URL}`, pageRequest, pageRequest]);
   });
 });

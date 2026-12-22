@@ -9,10 +9,14 @@ const PREVIEW_LENGTH = 300;
  * @typedef {import("../shared/api.js").Clipping} Clipping
  * @typedef {import("../shared/api.js").ClippingsPage} ClippingsPage
  *
+ * The newest clippings, as the Web API answers without a cursor.
+ * @typedef {Pick<ClippingsPage, "clippings" | "nextCursor">} NewestPage
+ *
  * The clippings on show. Its state lives and dies with it, so what is still loading for a replaced list cannot affect
- * the next one. `nextCursor` is null when there are no clippings older than those listed.
- * @typedef {{ items: HTMLUListElement, loadMore: HTMLDivElement, nextCursor: string | null, isLoadingOlder: boolean
- *   }} List
+ * the next one. `newest` is the page it was drawn from. `nextCursor` moves on as older clippings are added, and is null
+ * when there are no clippings older than those listed.
+ * @typedef {{ newest: NewestPage, items: HTMLUListElement, loadMore: HTMLDivElement, nextCursor: string | null,
+ *   isLoadingOlder: boolean }} List
  */
 
 export class Clippings {
@@ -47,7 +51,7 @@ export class Clippings {
     this.refresh();
   }
 
-  /** Loads the newest clippings again. What is shown stays until they arrive. */
+  /** Loads the newest clippings again. What is shown stays until they arrive, and after that if nothing changed. */
   async refresh() {
     if (this.#url === null) return;
 
@@ -58,7 +62,7 @@ export class Clippings {
 
     if (result.ok) {
       this.#lastLoaded = request;
-      this.#draw(result);
+      this.#showNewest(result);
     } else if (result.reason === FailureReason.Unauthenticated) {
       this.#reportLoggedOut(request);
     } else if (!this.#list) {
@@ -98,8 +102,16 @@ export class Clippings {
     return request < this.#lastLoggedOut;
   }
 
-  /** @param {Pick<ClippingsPage, "clippings" | "nextCursor">} newest */
-  #draw({ clippings, nextCursor }) {
+  /** @param {NewestPage} newest */
+  #showNewest(newest) {
+    // Drawing the same list again would undo what the user expanded or added.
+    if (this.#list && isUnchanged(this.#list.newest, newest)) return;
+    this.#draw(newest);
+  }
+
+  /** @param {NewestPage} newest */
+  #draw(newest) {
+    const { clippings, nextCursor } = newest;
     this.#list = undefined;
     if (clippings.length === 0) {
       this.element.replaceChildren(buildMessage("No clippings for this page yet."));
@@ -109,11 +121,24 @@ export class Clippings {
     const items = document.createElement("ul");
     items.append(...clippings.map(buildListItem));
     const loadMore = document.createElement("div");
-    const list = { items, loadMore, nextCursor, isLoadingOlder: false };
+    const list = { newest, items, loadMore, nextCursor, isLoadingOlder: false };
     loadMore.append(buildButton("Load more", () => this.#loadOlder(list)));
     this.#list = list;
     this.element.replaceChildren(items, ...(nextCursor === null ? [] : [loadMore]));
   }
+}
+
+/**
+ * A clipping never changes after it is saved, so its id is enough to compare.
+ * @param {NewestPage} before
+ * @param {NewestPage} after
+ */
+function isUnchanged(before, after) {
+  return (
+    before.nextCursor === after.nextCursor &&
+    before.clippings.length === after.clippings.length &&
+    before.clippings.every(({ id }, index) => id === after.clippings[index].id)
+  );
 }
 
 /**
