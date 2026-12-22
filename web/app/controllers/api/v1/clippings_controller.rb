@@ -2,14 +2,6 @@ class Api::V1::ClippingsController < Api::V1::BaseController
   PER_PAGE = 20
   CLIPPING_FIELDS = %i[ id text url title host clipped_at ].freeze
 
-  # Rails would refuse invalid UTF-8 itself, but in HTML and with the page URL in the log. As bytes it gets this far.
-  param_encoding :index, :url, Encoding::BINARY
-  param_encoding :index, :cursor, Encoding::BINARY
-
-  # Devise answers a refused request in the requested format. Any other than JSON gets a redirect to the login, which
-  # stores the requested path, including the page URL, in the session.
-  prepend_before_action(only: :index) { request.format = :json }
-
   rescue_from ActionController::ParameterMissing, ActiveSupport::MessageVerifier::InvalidSignature do
     render json: { error: "bad_request" }, status: :bad_request
   end
@@ -41,14 +33,14 @@ class Api::V1::ClippingsController < Api::V1::BaseController
 
     def require_text(name)
       value = params[name]
-      return value if value.is_a?(String) && searchable_text?(value.force_encoding(Encoding::UTF_8))
+      return value if value.is_a?(String) && searchable_text?(value)
 
       raise ActionController::ParameterMissing.new(name)
     end
 
-    # PostgreSQL cannot take invalid UTF-8 or a NUL byte, so both are refused here instead of failing the query.
+    # PostgreSQL cannot take a NUL byte, so it is refused here instead of failing the query.
     def searchable_text?(text)
-      text.valid_encoding? && text.present? && text.exclude?("\0")
+      text.present? && text.exclude?("\0")
     end
 
     def clipping_params

@@ -40,15 +40,16 @@ Specs are in `web/spec/requests/api/v1/`. "Listing" is `listing_clippings_spec.r
   otherwise fail with a `500`.
 - The cursor is signed, but not tied to a user. Rationale: only cursors the API issued reach the query, and the query is
   already limited to the user's clippings. Changing `SECRET_KEY_BASE` invalidates cursors in use.
-- The JSON `401` is forced only for the new `GET`. Rationale: the design leaves existing endpoints unchanged.
+- The JSON `401` is forced in the routes for every `/api/v1` endpoint. Rationale: decided in the PR review, because it
+  is simpler than forcing it only for the new `GET`. The extension already asks for JSON everywhere.
 - The `:url` filter also hides the clipping URL of `POST` from the log. Rationale: filters apply to every endpoint.
 - A same-site page could guess from response times whether the user clipped a URL. Rationale: the ADR amendment accepts
   this, because there are no sibling subdomains today.
 
 ### Issues found
 
-- **exploration:** Rails answered invalid UTF-8 with an HTML `400` and logged the URL. Resolution: the endpoint handles
-  it itself.
+- **exploration:** Rails answered invalid UTF-8 with an HTML `400` and logged the URL. Resolution: accepted in
+  the PR review, because the extension never sends invalid UTF-8.
 - **review:** a request with a badly encoded query, such as a raw `;` or `%ZZ`, can still log part of the URL.
   Resolution: left open in the Web App. TASK-003 encodes the URL and tests it.
 - **review:** the access spec repeated the same cases. Resolution: trimmed from 118 to 78 examples.

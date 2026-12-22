@@ -137,17 +137,16 @@ extensions/chrome/
   current browser's cookies and expires the user's remember cookies, but a session cookie held elsewhere stays valid
   until it times out. Changing or resetting the password logs out other browsers. Chrome treats extension requests
   to hosts in `host_permissions` as same-site for cookie purposes, so the cookie is sent.
-- **API authentication:** the `Origin` check in `Api::V1::BaseController` runs first. The extension always sends
-  `Accept: application/json`, so Devise's default failure app answers every refused `/api/v1` request with a JSON
-  `401` instead of a redirect. This includes refusals by Warden hooks such as the session timeout or a locked or
-  unconfirmed account. The extension reads only the status. HTML requests keep Devise's redirects to the login page.
-  `GET /api/v1/clippings` answers in JSON whatever the `Accept` header, because Devise's redirect would store the
-  requested path, including the page URL, in the session.
+- **API authentication:** the `Origin` check in `Api::V1::BaseController` runs first. The `api` routes fix the format to
+  JSON whatever the `Accept` header, so Devise's default failure app answers every refused `/api/v1` request with a
+  JSON `401` instead of a redirect, which would store the requested path, including the page URL, in the session. This
+  includes refusals by Warden hooks such as the session timeout or a locked or unconfirmed account. The extension reads
+  only the status. HTML pages keep Devise's redirects to the login page.
   Action Cable identifies `current_user` from Warden and rejects other connections.
 - **Page URLs:** `GET /api/v1/clippings` lists the user's clippings of the page in its `url` parameter, 20 at a time.
   That page is one the user visits, not necessarily one they clipped, so its URL is never stored. The `:url` entry in
   `filter_parameter_logging.rb` filters it out of the logged path and parameters. Query logs at debug level still hold
-  it.
+  it. Rails logs a value with invalid UTF-8 in its error, but the extension never sends one.
 - **XSS:** clip text and titles come from arbitrary web pages and are always HTML-escaped (AC-028). Source links use `rel="noopener noreferrer"` and only `http(s)` URLs are accepted, so no `javascript:` links get through.
 - **Authorization:** every clipping query is scoped through `current_user.clippings`
   (see the [Clippy PoC spec](../specs/done/001-clippy-poc/clippy-poc.spec.md)).

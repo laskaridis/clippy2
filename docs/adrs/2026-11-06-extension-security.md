@@ -64,7 +64,7 @@ Reusing the session cookie exposes the endpoint to cross-site request forgery. R
 - Pages on other sites still get `401`, because `SameSite=Lax` withholds the cookie. A top-level navigation shows the
   answer to the user but not to the site that caused it.
 - The request carries the URL of a page the user is viewing. The Web App filters it from its logs and does not store it.
-  This endpoint always refuses in JSON, whatever the `Accept` header, because Devise's login redirect would keep the
+  Every `/api/v1` endpoint refuses in JSON, whatever the `Accept` header, because Devise's login redirect would keep the
   requested path in the session.
 
 ## Amendment (2026-12-22, `tabs` permission)
