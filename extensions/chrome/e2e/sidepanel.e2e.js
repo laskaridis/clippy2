@@ -5,6 +5,7 @@ import {
   BASE_URL,
   buildWebPageUrl,
   clip,
+  deleteClipping,
   expect,
   HOST_PAGE_URL,
   logIn,
@@ -416,6 +417,133 @@ test.describe("the current page's clippings", () => {
       await expect(content(panel)).toHaveText("from shown");
     });
   }
+
+  /**
+   * Saves `count` clippings of one page and returns them newest first.
+   * @param {import("@playwright/test").Worker} serviceWorker
+   * @param {string} url
+   * @param {number} count
+   */
+  async function postClippings(serviceWorker, url, count) {
+    const clippings = [];
+    for (let n = 1; n <= count; n++) {
+      const { body } = await postClipping(serviceWorker, { text: `clipping ${n}`, url });
+      clippings.unshift(body);
+    }
+    return clippings;
+  }
+
+  const textsOf = (clippings) => clippings.map(({ text }) => text);
+
+  /** @param {import("@playwright/test").Page} panel */
+  const loadMoreButton = (panel) => content(panel).getByRole("button", { name: "Load more" });
+
+  /**
+   * Clicks from inside, because bringing the panel's tab to the front would change the current page.
+   * @param {import("@playwright/test").Locator} button
+   */
+  const clickInBackground = (button) => button.evaluate((element) => element.click());
+
+  test("Load more shows 45 clippings 20 at a time, newest first", async ({ context, serviceWorker }) => {
+    const pageUrl = buildWebPageUrl("many");
+    const texts = textsOf(await postClippings(serviceWorker, pageUrl, 45));
+    const panel = await openPanel(context, serviceWorker);
+    await openWebPage(context, pageUrl);
+    await expect(listedTexts(panel)).toHaveText(texts.slice(0, 20));
+
+    await clickInBackground(loadMoreButton(panel));
+    await expect(listedTexts(panel)).toHaveText(texts.slice(0, 40));
+
+    await clickInBackground(loadMoreButton(panel));
+    await expect(listedTexts(panel)).toHaveText(texts);
+    await expect(loadMoreButton(panel)).toBeHidden();
+  });
+
+  test("a page with exactly 20 clippings has no Load more", async ({ context, serviceWorker }) => {
+    const pageUrl = buildWebPageUrl("twenty");
+    const texts = textsOf(await postClippings(serviceWorker, pageUrl, 20));
+    const panel = await openPanel(context, serviceWorker);
+
+    await openWebPage(context, pageUrl);
+
+    await expect(listedTexts(panel)).toHaveText(texts);
+    await expect(loadMoreButton(panel)).toBeHidden();
+  });
+
+  test("Load more neither repeats nor skips when clippings change elsewhere", async ({ context, serviceWorker }) => {
+    const pageUrl = buildWebPageUrl("changing");
+    const clippings = await postClippings(serviceWorker, pageUrl, 45);
+    const texts = textsOf(clippings);
+    const panel = await openPanel(context, serviceWorker);
+    await openWebPage(context, pageUrl);
+    await expect(listedTexts(panel)).toHaveText(texts.slice(0, 20));
+
+    // One more deleted than added, so paging by count would skip one. The 20th is where the next page starts.
+    await deleteClipping(context, clippings[10].id);
+    await deleteClipping(context, clippings[19].id);
+    await postClipping(serviceWorker, { text: "added elsewhere", url: pageUrl });
+
+    await clickInBackground(loadMoreButton(panel));
+    await expect(listedTexts(panel)).toHaveText(texts.slice(0, 40));
+    await clickInBackground(loadMoreButton(panel));
+    await expect(listedTexts(panel)).toHaveText(texts);
+  });
+
+  test("a late Load more answer for the previous page is ignored", async ({ context, serviceWorker }) => {
+    const pageUrl = buildWebPageUrl("left");
+    const texts = textsOf(await postClippings(serviceWorker, pageUrl, 21));
+    await postClipping(serviceWorker, { text: "from current", url: buildWebPageUrl("current") });
+    const panel = await openPanel(context, serviceWorker);
+    await openWebPage(context, pageUrl);
+    await expect(listedTexts(panel)).toHaveText(texts.slice(0, 20));
+    const olderClippings = await holdClippings(panel, pageUrl);
+
+    await Promise.all([
+      panel.waitForRequest((request) => request.url().includes("cursor=")),
+      clickInBackground(loadMoreButton(panel)),
+    ]);
+    await openWebPage(context, buildWebPageUrl("current"));
+    await expect(listedTexts(panel)).toHaveText(["from current"]);
+    await olderClippings.release();
+
+    await expect(content(panel)).toHaveText("from current");
+  });
+
+  test("Load more shows only Log in when the login has ended", async ({ context, serviceWorker }) => {
+    const pageUrl = buildWebPageUrl("ended");
+    await postClippings(serviceWorker, pageUrl, 21);
+    const panel = await openPanel(context, serviceWorker);
+    await openWebPage(context, pageUrl);
+    await expect(listedTexts(panel)).toHaveCount(20);
+    await context.clearCookies();
+
+    await clickInBackground(loadMoreButton(panel));
+
+    await expect(content(panel)).toHaveText("Log in");
+  });
+
+  test("expanded texts and added clippings survive Load more and a fragment-only change", async ({
+    context,
+    serviceWorker,
+  }) => {
+    const pageUrl = buildWebPageUrl("expanded");
+    const older = textsOf(await postClippings(serviceWorker, pageUrl, 20));
+    const longText = "a".repeat(301);
+    await postClipping(serviceWorker, { text: longText, url: pageUrl });
+    const panel = await openPanel(context, serviceWorker);
+    const sent = recordRequests(panel);
+    const webPage = await openWebPage(context, pageUrl);
+    await expect(listedTexts(panel)).toHaveCount(20);
+
+    await clickInBackground(panel.getByRole("button", { name: "Show more" }));
+    await clickInBackground(loadMoreButton(panel));
+    await expect(listedTexts(panel)).toHaveText([longText, ...older]);
+
+    await webPage.getByRole("link", { name: "Go to section" }).click();
+    await waitUntilFollowed(panel, `${pageUrl}#section`);
+    await expect(listedTexts(panel)).toHaveText([longText, ...older]);
+    expect(sent).toEqual([pageUrl, pageUrl]);
+  });
 
   test("a login that ended shows only Log in, and later browsing sends nothing", async ({ context, serviceWorker }) => {
     await postClipping(serviceWorker, { text: "from first", url: buildWebPageUrl("first") });
