@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test, vi } from "vitest";
-import { FailureReason } from "../shared/api.js";
-import { findLastClip, onLastClipChange, saveLastClip } from "../shared/last-clip.js";
+import { FailureReason } from "./api.js";
+import { findLastClip, onLastClipChange, saveLastClip } from "./last-clip.js";
 
 const SAVED = { saved: true, url: "https://example.com/article" };
 const TOO_LONG = { saved: false, reason: FailureReason.TooLong };

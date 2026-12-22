@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { CLIP_MENU_ITEM_ID } from "../background/menu.js";
+import { CLIP_MENU_ITEM_ID } from "./menu.js";
 import { LOGIN_URL } from "../config.js";
 import { findLastClip } from "../shared/last-clip.js";
 
@@ -50,7 +50,7 @@ describe("service worker", () => {
     stub = buildChromeGlobalStub();
     vi.stubGlobal("chrome", stub.chrome);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 201 })));
-    await import("../background/service-worker.js");
+    await import("./service-worker.js");
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -112,9 +112,9 @@ test("modules other than entry points load without a global chrome, so their dep
   vi.resetModules();
   expect(globalThis.chrome).toBeUndefined();
 
-  await expect(import("../background/clip.js")).resolves.toBeDefined();
-  await expect(import("../background/menu.js")).resolves.toBeDefined();
-  await expect(import("../background/notifications.js")).resolves.toBeDefined();
+  await expect(import("./clip.js")).resolves.toBeDefined();
+  await expect(import("./menu.js")).resolves.toBeDefined();
+  await expect(import("./notifications.js")).resolves.toBeDefined();
   await expect(import("../shared/api.js")).resolves.toBeDefined();
   await expect(import("../shared/badge.js")).resolves.toBeDefined();
   await expect(import("../shared/failure-messages.js")).resolves.toBeDefined();

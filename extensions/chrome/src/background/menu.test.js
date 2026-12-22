@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { CLIP_MENU_ITEM_ID, registerClipMenu } from "../background/menu.js";
+import { CLIP_MENU_ITEM_ID, registerClipMenu } from "./menu.js";
 
 function buildContextMenusStub() {
   return { removeAll: vi.fn().mockResolvedValue(undefined), create: vi.fn() };

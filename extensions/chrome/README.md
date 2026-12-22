@@ -26,7 +26,7 @@ until the next clip on that tab or until the panel is opened. The panel message 
 
 ## Extension ID
 
-The ID is pinned by the public `key` in `manifest.json`:
+The ID is pinned by the public `key` in `src/manifest.json`:
 
 ```
 gllcimlannaajggkaenonkfkloncnaee
@@ -53,13 +53,13 @@ openssl rsa -in clippy-key.pem -pubout -outform DER | base64 | tr -d '\n'
 openssl rsa -in clippy-key.pem -pubout -outform DER | shasum -a 256 | head -c 32 | tr 0-9a-f a-p
 ```
 
-Then update `key` in `manifest.json`, this README and `CLIPPY_EXTENSION_ID` in `web/.env` and `web/.env.example`.
+Then update `key` in `src/manifest.json`, this README and `CLIPPY_EXTENSION_ID` in `web/.env` and `web/.env.example`.
 
 ## Loading it in Chrome
 
 1. Start the web app on `http://localhost:3000` with `CLIPPY_EXTENSION_ID` set. See [web/README.md](../../web/README.md)
    for the other variables it needs to boot.
-2. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick `extensions/chrome/`.
+2. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick `extensions/chrome/src/`.
 3. Check the card shows the ID above. Chrome may warn that the folder contains a key file. It is harmless locally.
 4. Log in to the web app in the same Chrome profile. A new account must confirm its email first, through the link
    shown in Mailpit at http://localhost:8025, or log in with Google.

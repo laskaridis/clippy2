@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BASE_URL } from "../config.js";
 
-const PANEL_HTML = fs.readFileSync("sidepanel/sidepanel.html", "utf8");
+const PANEL_HTML = fs.readFileSync("src/sidepanel/sidepanel.html", "utf8");
 const X = "https://example.com/x";
 const Y = "https://example.com/y";
 const Z = "https://example.com/z";
@@ -107,7 +107,7 @@ async function openPanel(url, options) {
   vi.stubGlobal("chrome", browser.chrome);
   vi.stubGlobal("fetch", webApp.fetch);
   document.body.replaceWith(new DOMParser().parseFromString(PANEL_HTML, "text/html").body);
-  await import("../sidepanel/sidepanel.js");
+  await import("./sidepanel.js");
   await settle();
   return { ...browser, ...webApp };
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test, vi } from "vitest";
-import { Clippings } from "../sidepanel/clippings.js";
+import { Clippings } from "./clippings.js";
 
 const PAGE_URL = "https://example.com/article";
 const EMPTY = "No clippings for this page yet.";

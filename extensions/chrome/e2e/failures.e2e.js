@@ -1,4 +1,4 @@
-import { BADGE_CLEAR_DELAY_MS } from "../config.js";
+import { BADGE_CLEAR_DELAY_MS } from "../src/config.js";
 import {
   API_URL,
   badgeText,

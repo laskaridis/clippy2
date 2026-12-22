@@ -22,17 +22,24 @@ export default [
   },
   {
     // The context menu, side panel and test pages must work on http:// pages too, so these files name http:// URLs.
-    files: ["background/menu.js", "test/menu.test.js", "test/sidepanel.test.js", "e2e/fixtures.js"],
+    files: [
+      "src/background/menu.js",
+      "src/background/menu.test.js",
+      "src/sidepanel/sidepanel.test.js",
+      "e2e/fixtures.js",
+    ],
     rules: { "sonarjs/no-clear-text-protocols": "off" },
   },
-  // The service worker and the side panel share code only through shared/, which depends on neither.
+  // The service worker and the side panel share code only through shared/, which depends on neither. Tests may import
+  // across, for example to prove the service worker loads every module.
   ...Object.entries({ background: ["sidepanel"], sidepanel: ["background"], shared: ["background", "sidepanel"] }).map(
     ([folder, forbidden]) => ({
-      files: [`${folder}/**/*.js`],
+      files: [`src/${folder}/**/*.js`],
+      ignores: ["**/*.test.js"],
       rules: { "no-restricted-imports": ["error", { patterns: forbidden.map((name) => `**/${name}/**`) }] },
     }),
   ),
-  { files: ["test/**/*.js"], ...vitest.configs.recommended, languageOptions: { globals: globals.node } },
+  { files: ["**/*.test.js"], ...vitest.configs.recommended, languageOptions: { globals: globals.node } },
   {
     files: ["e2e/**/*.js", "playwright.config.js"],
     ...playwright.configs["flat/recommended"],
