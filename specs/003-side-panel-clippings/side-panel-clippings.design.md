@@ -327,7 +327,7 @@ Each operation returns either success or one of these reasons. Only `createClipp
 | `200` | `{ "clippings": [...], "next_cursor": "<string>" or null }`, at most 20, newest first. |
 | Each clipping | The same fields as the `POST` answer: `id`, `text`, `url`, `title`, `host`, `clipped_at`. |
 | `next_cursor` | `null` when no older clippings exist. |
-| `400` | `{ "error": "bad_request" }` if `url` is missing, blank or not a string, or `cursor` is malformed. |
+| `400` | `{ "error": "bad_request" }` if `url` is missing, or `url` or `cursor` is blank or not a string. |
 | `401` | JSON, never a redirect, whatever the `Accept` header. |
 | `403` | `{ "error": "forbidden_origin" }` for a foreign `Origin`, checked before the login. No `Origin` is accepted. |
 

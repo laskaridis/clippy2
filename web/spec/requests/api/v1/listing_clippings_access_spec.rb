@@ -208,7 +208,7 @@ RSpec.describe "Access to GET /api/v1/clippings", type: :request do
 
     {
       "listing" => {},
-      "refusing a cursor" => { params: { url: "https://secret-host.example/", cursor: "x" } },
+      "refusing a cursor" => { params: { url: "https://secret-host.example/", cursor: "" } },
       "refusing a list as url" => { params: { url: [ "https://secret-host.example/" ] } },
       "refusing an object as url" => { params: { url: { a: "https://secret-host.example/" } } },
       "refusing a foreign Origin" => { origin: "https://evil.example" }

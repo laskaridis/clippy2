@@ -17,7 +17,7 @@ Specs are in `web/spec/requests/api/v1/`. "Listing" is `listing_clippings_spec.r
 | Fragments are ignored, other URL differences are not | AC-002 | listing, "the page includes" and "the page excludes" | pass |
 | Another user's clippings are never listed, with or without their cursor | AC-003 | listing, "another user's clippings of the page" | pass |
 | Paging neither repeats nor skips with equal times, additions and deletions | AC-014 | listing, "lists every clipping of the page once" and "when clippings change" | pass |
-| A missing, blank or malformed `url` or `cursor` answers `400` | Design, API changes | listing, "a malformed request" | pass |
+| A missing `url`, and a blank or non-string `url` or `cursor`, answer `400` | Design, API changes | listing, "a malformed request" | pass |
 | Without a valid login the answer is a JSON `401` and the session keeps no trace of the URL | AC-028, AC-029 | access, "without a login" and "with a login that ended" | pass |
 | A foreign `Origin` answers `403`, a missing one is accepted | AC-029 | access, foreign `Origin` groups | pass |
 | The page URL is in neither the logged path nor the logged parameters | AC-028 | access, "keeps the page URL out of the log" | pass |
@@ -37,7 +37,8 @@ Specs are in `web/spec/requests/api/v1/`. "Listing" is `listing_clippings_spec.r
 ### Assumptions made
 
 - A blank `cursor`, a NUL byte and invalid UTF-8 answer `400`. Rationale: they are malformed, and PostgreSQL would
-  otherwise fail with a `500`.
+  otherwise fail with a `500`. A `cursor` that is not a number is not refused, and usually lists nothing. Rationale:
+  decided in the PR review, because the extension only sends cursors the API issued.
 - The cursor is the id of the last listed clipping, neither signed nor tied to a user. Rationale: decided in the PR
   review. Ids follow the clipped-at time, and the query is already limited to the user's clippings.
 - The JSON `401` is forced in the routes for every `/api/v1` endpoint. Rationale: decided in the PR review, because it
