@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { BASE_URL } from "../config.js";
-import { createClippyApi } from "../shared/api.js";
+import { createClippyApi } from "./api.js";
 
 const CLIPPING = { text: "selected text", url: "https://example.com/article", title: "An article" };
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { clipSelection } from "../background/clip.js";
-import { CLIP_MENU_ITEM_ID } from "../background/menu.js";
+import { clipSelection } from "./clip.js";
+import { CLIP_MENU_ITEM_ID } from "./menu.js";
 import { BADGE_CLEAR_DELAY_MS } from "../config.js";
 import { findLastClip } from "../shared/last-clip.js";
 

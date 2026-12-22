@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
-import { clipSelection } from "../background/clip.js";
-import { CLIP_MENU_ITEM_ID } from "../background/menu.js";
-import { handleNotificationClick } from "../background/notifications.js";
+import { clipSelection } from "./clip.js";
+import { CLIP_MENU_ITEM_ID } from "./menu.js";
+import { handleNotificationClick } from "./notifications.js";
 import { BASE_URL, LOGIN_URL } from "../config.js";
 
 function buildChromeStub() {
@@ -36,7 +36,7 @@ describe("handleNotificationClick", () => {
 
   test("needs only the notification id, so clicks still work after the service worker restarts", async () => {
     vi.resetModules();
-    const { handleNotificationClick: handleClickAfterRestart } = await import("../background/notifications.js");
+    const { handleNotificationClick: handleClickAfterRestart } = await import("./notifications.js");
     const deps = buildChromeStub();
 
     await handleClickAfterRestart(deps, "clippy-unauthenticated-3f1c2a9e-0000-4000-8000-000000000000");

@@ -19,19 +19,15 @@ export const CROSS_ORIGIN_FRAME_URL = "http://127.0.0.1:4000/e2e/frame.html";
 const WEB_PAGES_URL = "http://127.0.0.1:4000/e2e/";
 export const HOST_PAGE_TITLE = "Clippy e2e host page";
 
-const EXTENSION_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PACKAGE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const EXTENSION_DIR = path.join(PACKAGE_DIR, "src");
 const PASSWORD = "e2e-password";
-// Not part of the extension, and Chrome refuses to load some of them (e.g. names starting with "_").
-const EXCLUDED = new Set(["node_modules", "e2e", "test", "test-results", "playwright-report"]);
 
 export const test = base.extend({
   extensionDir: [
     async ({}, use) => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clippy-e2e-"));
-      fs.cpSync(EXTENSION_DIR, dir, {
-        recursive: true,
-        filter: (src) => !EXCLUDED.has(path.basename(src)) && !src.endsWith(".pem"),
-      });
+      fs.cpSync(EXTENSION_DIR, dir, { recursive: true });
       fs.writeFileSync(path.join(dir, "e2e.html"), "<!doctype html><title>Clippy e2e</title>\n");
       const manifest = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
       // Test only: webNavigation finds the frame id of a cross-origin iframe, which scripting cannot reach.
@@ -158,7 +154,7 @@ export async function logIn(context) {
  * @param {string} email
  */
 function createConfirmedUser(email) {
-  const webAppDir = path.resolve(EXTENSION_DIR, WEB_APP_DIR);
+  const webAppDir = path.resolve(PACKAGE_DIR, WEB_APP_DIR);
   const script = "User.create!(email: ARGV[0], password: ARGV[1], confirmed_at: Time.current)";
   execFileSync(path.join(webAppDir, "bin/rails"), ["runner", script, email, PASSWORD], {
     cwd: webAppDir,

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { FailureReason } from "../shared/api.js";
-import { describeFailureReason } from "../shared/failure-messages.js";
+import { FailureReason } from "./api.js";
+import { describeFailureReason } from "./failure-messages.js";
 
 describe("describeFailureReason", () => {
   test.each([
