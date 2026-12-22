@@ -27,6 +27,8 @@ const listing = (...texts) => ({ ok: true, clippings: texts.map(buildClipping), 
 /** An answer with clippings older than its own still to load, after `nextCursor`. */
 const listingBefore = (nextCursor, ...texts) => ({ ...listing(...texts), nextCursor });
 const failure = (reason) => ({ ok: false, reason });
+/** The same answer received again, as a new object. */
+const repeat = (answer) => structuredClone(answer);
 
 function showClippings(url = PAGE_URL) {
   const api = buildApiStub();
@@ -346,6 +348,117 @@ describe("refreshing", () => {
   });
 });
 
+describe("refreshing a list the user has worked with", () => {
+  const LONG_TEXT = "a".repeat(301);
+  const CUT_TEXT = `${"a".repeat(300)}…`;
+
+  /** An expanded text and an older clipping added by "Load more". Refreshes start with request 3. */
+  async function showWorkedWith() {
+    const newest = listingBefore("cursor", LONG_TEXT, "second");
+    const shown = await showAnswered(newest);
+    findButton(shown.clippings, "Show more").click();
+    clickLoadMore(shown.clippings);
+    await shown.api.answer(2, listingBefore("older cursor", "older"));
+    return { ...shown, newest };
+  }
+
+  test.each([
+    { label: "nothing changed", failures: [], request: 4 },
+    { label: "it fails", failures: ["unreachable", "failed"], request: 6 },
+  ])("keeps the list and where Load more continues when $label", async ({ failures, request }) => {
+    const { clippings, api, newest } = await showWorkedWith();
+    const answers = [...failures.map(failure), repeat(newest)];
+
+    for (const [index, answer] of answers.entries()) {
+      clippings.refresh();
+      await api.answer(3 + index, answer);
+      expect(clippings.element.textContent).toBe(`${LONG_TEXT}secondolderLoad more`);
+    }
+
+    clickLoadMore(clippings);
+    expect(api.listClippings).toHaveBeenCalledTimes(request);
+    expect(api.listClippings).toHaveBeenLastCalledWith({ url: PAGE_URL, cursor: "older cursor" });
+  });
+
+  test.each([
+    {
+      label: "a clipping was added",
+      change: ({ clippings }) => listingBefore("new cursor", "new", ...clippings.map(({ text }) => text)),
+      shown: `new${CUT_TEXT}Show moresecondLoad more`,
+    },
+    {
+      label: "a text was deleted and clipped again",
+      change: () => listingBefore("cursor", LONG_TEXT, "second"),
+      shown: `${CUT_TEXT}Show moresecondLoad more`,
+    },
+    {
+      label: "the older clippings were deleted",
+      change: (newest) => ({ ...repeat(newest), nextCursor: null }),
+      shown: `${CUT_TEXT}Show moresecond`,
+    },
+    {
+      label: "the last of the newest clippings was deleted",
+      change: ({ clippings, ...rest }) => ({ ...rest, clippings: clippings.slice(0, 1) }),
+      shown: `${CUT_TEXT}Show moreLoad more`,
+    },
+  ])("starts again from the newest clippings when $label", async ({ change, shown }) => {
+    const { clippings, api, newest } = await showWorkedWith();
+
+    clippings.refresh();
+    await api.answer(3, change(newest));
+
+    expect(clippings.element.textContent).toBe(shown);
+  });
+
+  test("keeps the message of a failed Load more when nothing changed", async () => {
+    const newest = listingBefore("cursor", "first");
+    const { clippings, api } = await showAnswered(newest);
+    clickLoadMore(clippings);
+    await api.answer(2, failure("failed"));
+
+    clippings.refresh();
+    await api.answer(3, repeat(newest));
+
+    expect(clippings.element.textContent).toBe(`firstLoad more${UNREACHABLE}`);
+  });
+
+  test.each(["before", "after"])("Show more works when clicked %s an unchanged answer arrives", async (moment) => {
+    const newest = listing(LONG_TEXT);
+    const { clippings, api } = await showAnswered(newest);
+    const showMore = findButton(clippings, "Show more");
+
+    clippings.refresh();
+    if (moment === "before") showMore.click();
+    await api.answer(2, repeat(newest));
+    if (moment === "after") showMore.click();
+
+    expect(clippings.element.textContent).toBe(LONG_TEXT);
+  });
+
+  test("keeps a text expanded between the answers to the first load and an overlapping refresh", async () => {
+    const newest = listing(LONG_TEXT);
+    const { clippings, api } = showClippings();
+    clippings.refresh();
+    await api.answer(1, newest);
+    findButton(clippings, "Show more").click();
+
+    await api.answer(2, repeat(newest));
+
+    expect(clippings.element.textContent).toBe(LONG_TEXT);
+  });
+
+  test("says again that there are no clippings once a refresh succeeds after one that failed", async () => {
+    const { clippings, api } = await showAnswered(listing());
+    clippings.refresh();
+    await api.answer(2, failure("unreachable"));
+
+    clippings.refresh();
+    await api.answer(3, listing());
+
+    expect(clippings.element.textContent).toBe(EMPTY);
+  });
+});
+
 describe("answers that overlap", () => {
   /** Two loads of the newest clippings, answered in the given order. */
   async function answerBoth(...answers) {
@@ -398,10 +511,11 @@ describe("loading older clippings while refreshing", () => {
 
   /** A listed page with requests 2 and 3 pending, sent by `first` and `second`. */
   async function showLoading(first, second) {
-    const shown = await showAnswered(listingBefore("old cursor", "old"));
+    const newest = listingBefore("old cursor", "old");
+    const shown = await showAnswered(newest);
     first(shown.clippings);
     second(shown.clippings);
-    return shown;
+    return { ...shown, newest };
   }
 
   describe.each([
@@ -472,6 +586,32 @@ describe("loading older clippings while refreshing", () => {
       }
 
       expect(clippings.element.textContent).toBe("oldolder");
+    });
+
+    describe.each(["before", "after"])("and an unchanged refresh answered %s it", (moment) => {
+      async function answerBoth({ api, newest }, olderAnswer) {
+        if (moment === "before") await api.answer(refreshed, repeat(newest));
+        await api.answer(older, olderAnswer);
+        if (moment === "after") await api.answer(refreshed, repeat(newest));
+      }
+
+      test("adds the older clippings once, and continues after them", async () => {
+        const shown = await showLoading(...acts);
+
+        await answerBoth(shown, listingBefore("older cursor", "older"));
+        expect(shown.clippings.element.textContent).toBe("oldolderLoad more");
+
+        clickLoadMore(shown.clippings);
+        expect(shown.api.listClippings).toHaveBeenLastCalledWith({ url: PAGE_URL, cursor: "older cursor" });
+      });
+
+      test("says once that Load more failed", async () => {
+        const shown = await showLoading(...acts);
+
+        await answerBoth(shown, failure("failed"));
+
+        expect(shown.clippings.element.textContent).toBe(`oldLoad more${UNREACHABLE}`);
+      });
     });
   });
 

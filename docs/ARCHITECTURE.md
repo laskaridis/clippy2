@@ -120,7 +120,11 @@ extensions/chrome/
 - **Side panel:** `sidepanel.js` reads the active tab of its own window again on every tab event, which needs the `tabs`
   permission. When the page changes, it replaces the `Clippings` component with a new one, so late answers for the
   previous page change nothing the user sees. It sends no page URL before the user is known to be logged in, nor while
-  "Log in" is shown.
+  "Log in" is shown. A saved clip proves the login, so one from the current page also replaces "Log in".
+- **Refreshing the list:** a saved clip from the current page, which `shared/last-clip.js` reports, and the panel
+  regaining focus both load the newest clippings again. The list is redrawn only if their ids or the cursor changed, so
+  an unchanged list keeps expanded texts and clippings added by "Load more". A failed refresh leaves the list alone,
+  and shows "Clippy could not be reached." if nothing is listed.
 
 ## Security
 

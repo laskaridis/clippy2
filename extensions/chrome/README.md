@@ -8,7 +8,13 @@ page (`/users/sign_in`) in a new tab. Logged in, it lists the user's newest 20 c
 of its window, and follows that window as the user switches tabs or navigates. "Load more" adds the next 20 older
 clippings below the list, and is there only while older ones exist. If that fails, the list stays, "Clippy could not be
 reached." appears next to the button, and clicking it again retries. Texts over 300 characters are cut until "Show more"
-is clicked. The panel asks again whenever the user returns to it.
+is clicked.
+
+An open panel asks for the newest 20 clippings again when a clip from its page is saved, also while "Log in" is shown,
+and when the user returns to it. If they changed, it shows only those 20, with long texts cut again. If they did not, or
+if the request fails, the list stays as the user left it, with expanded texts and clippings added by "Load more". If it
+fails with nothing listed, "Clippy could not be reached." is shown. A rejected clip or one from another page causes no
+request. While "Log in" is shown, returning to the panel checks the login instead.
 
 Following tabs needs the `tabs` permission, for which packaged installs show the warning "Read your browsing history".
 While the panel is open and the user is logged in, the web app receives the URL of each `http` or `https` page that is
@@ -73,8 +79,8 @@ from the repository root.
 `e2e/` drives Chromium with the real extension against the real web app, using Playwright. Playwright starts the web
 app on port 3000 in development (`bin/rails db:prepare && bin/rails server`) with the env in `WEB_APP_ENV` from
 `playwright.config.js`, or reuses one already running there outside CI. A reused app must have the same
-`CLIPPY_EXTENSION_ID` and a `LOGIN_RATE_LIMIT` well above 40, such as the 1000 in `web/.env.example`, because a run logs
-in about 40 times. Postgres must be running. Each test creates a confirmed user with `bin/rails runner` in the
+`CLIPPY_EXTENSION_ID` and a `LOGIN_RATE_LIMIT` well above 50, such as the 1000 in `web/.env.example`, because a run logs
+in about 50 times. Postgres must be running. Each test creates a confirmed user with `bin/rails runner` in the
 development database and logs in at `/users/sign_in`, so Mailpit is not needed.
 
 ```sh
@@ -93,8 +99,8 @@ Playwright, so the web app needs no test-only routes.
 `pnpm test:e2e` automates checks 1, 4, 6, 8, 9, 10, 13, 14, 15 and 18, and partly 16 (the click handler, not a real
 click), 17 (the message, not the absence of a retry), 19 (the message, not the menu), 20 (the panel settings, not a
 real click), 21 (the Close button closing its page, not the real panel), 22 (each step, in a tab instead of the real
-panel), 24 (the message, not the badge clearing), and 25, 26 and 27 (in a tab instead of the real panel, and 26 without
-the address bar). The rest are manual only.
+panel), 24 (the message, not the badge clearing), 25, 26 and 27 (in a tab instead of the real panel, and 26 without
+the address bar), 29 (in a tab, not from the menu) and 30 (in a tab, with a simulated focus). The rest are manual only.
 
 Run in Chrome with the extension loaded and the web app running. Inspect requests in the service worker DevTools
 (`chrome://extensions` > Clippy > "service worker"). Fill in Result (pass or fail) and Notes.
@@ -136,3 +142,6 @@ Tester:
 | 26 | Panel open, switch tabs, use a link, back, the address bar and an in-page URL change. The list follows. | | |
 | 27 | Panel open in two windows. Browse in one. Only its list follows. Swap and repeat. | | |
 | 28 | Close the panel and browse. The web app's log shows no `GET /api/v1/clippings`. | | |
+| 29 | Panel open, clip from the page's context menu. The clip appears at the top without a click in the panel. | | |
+| 30 | Click in the page, then "Show more" in the panel. One click expands the text, and it stays expanded. | | |
+| 31 | Over 20 clippings, click in the page, then "Load more". One click adds the older ones once, and they stay. | | |
