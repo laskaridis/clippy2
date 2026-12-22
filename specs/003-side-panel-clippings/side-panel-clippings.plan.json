@@ -33,7 +33,7 @@
     {
       "id": "TASK-002",
       "objective": "The extension is split into `background/`, `sidepanel/` and `shared/` as the design describes, with all Web API calls in one module and one record of the last clip, while clipping and the side panel work as before.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": ["US-001", "US-003"],
       "acceptance_criteria_addressed": ["AC-009", "AC-010", "AC-022"],
       "completion_criteria": [

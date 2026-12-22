@@ -7,11 +7,11 @@
   "permissions": ["contextMenus", "scripting", "activeTab", "notifications", "sidePanel", "storage"],
   "host_permissions": ["http://localhost:3000/*"],
   "background": {
-    "service_worker": "clippy.js",
+    "service_worker": "background/service-worker.js",
     "type": "module"
   },
   "side_panel": {
-    "default_path": "sidepanel.html"
+    "default_path": "sidepanel/sidepanel.html"
   },
   "action": {
     "default_icon": {

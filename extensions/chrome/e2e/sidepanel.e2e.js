@@ -14,7 +14,7 @@ const LAST_CLIP_NOT_SAVED = "Your last clip was not saved.";
 async function openPanel(context, serviceWorker) {
   const panel = await context.newPage();
   const sessionCheck = panel.waitForRequest(SESSION_URL);
-  await panel.goto(new URL("sidepanel.html", serviceWorker.url()).href);
+  await panel.goto(new URL("/sidepanel/sidepanel.html", serviceWorker.url()).href);
   // Resolves with null when the request fails, so a refused connection does not hang here.
   await (await sessionCheck).response();
   return panel;
@@ -31,14 +31,14 @@ async function returnToPanel(panel) {
 /** @param {import("@playwright/test").Page} panel */
 const logInButton = (panel) => panel.getByRole("button", { name: "Log in" });
 
-test("the toolbar icon opens sidepanel.html as the side panel", async ({ serviceWorker }) => {
+test("the toolbar icon opens sidepanel/sidepanel.html as the side panel", async ({ serviceWorker }) => {
   const { behavior, options } = await serviceWorker.evaluate(async () => ({
     behavior: await chrome.sidePanel.getPanelBehavior(),
     options: await chrome.sidePanel.getOptions({}),
   }));
 
   expect(behavior.openPanelOnActionClick).toBe(true);
-  expect(options.path).toBe("sidepanel.html");
+  expect(options.path).toBe("sidepanel/sidepanel.html");
 });
 
 test("the panel has a Close button at the top right of its header", async ({ context, serviceWorker }) => {
@@ -104,7 +104,7 @@ test.describe("logged in", () => {
   test("the panel's session check is accepted by the API", async ({ context, serviceWorker }) => {
     const panel = await context.newPage();
     const sessionChecked = panel.waitForResponse(SESSION_URL);
-    await panel.goto(new URL("sidepanel.html", serviceWorker.url()).href);
+    await panel.goto(new URL("/sidepanel/sidepanel.html", serviceWorker.url()).href);
 
     expect((await sessionChecked).status()).toBe(204);
   });
@@ -235,5 +235,64 @@ test.describe("last clip failure", () => {
     await clip(extensionPage, { selectionText: "Some text" });
 
     await expect(panel.getByText(LAST_CLIP_NOT_SAVED)).toBeHidden();
+  });
+
+  test("a panel opened after a saved clip shows no failure", async ({ context, serviceWorker, extensionPage }) => {
+    await clipSomeText(context, extensionPage);
+    await logIn(context);
+    await clip(extensionPage, { selectionText: "Some text" });
+
+    const panel = await openPanel(context, serviceWorker);
+    // Answered after the panel's own earlier read of the last clip, so the panel has drawn it by then.
+    await panel.evaluate(() => chrome.storage.session.get());
+
+    const failure = panel.locator("[role=alert]");
+    await expect(failure).toBeHidden();
+    await expect(failure).toBeEmpty();
+  });
+
+  test("a clip that fails for another reason replaces the failure shown", async ({
+    context,
+    serviceWorker,
+    extensionPage,
+  }) => {
+    await clipSomeText(context, extensionPage);
+    const panel = await openPanel(context, serviceWorker);
+    const failure = panel.getByRole("alert");
+    await expect(failure).toContainText("You are not logged in to Clippy.");
+
+    await context.route(API_URL, (route) => route.abort("connectionrefused"));
+    await clip(extensionPage, { selectionText: "Some text" });
+
+    await expect(failure).toHaveText(`${LAST_CLIP_NOT_SAVED}${UNREACHABLE}`);
+  });
+
+  test("the panel asks for the session on opening and on return, and sends nothing for a clip", async ({
+    context,
+    serviceWorker,
+    extensionPage,
+  }) => {
+    await logIn(context);
+    const requests = [];
+    context.on("request", (request) => {
+      if (request.url().startsWith(`${BASE_URL}/api/`)) requests.push(request);
+    });
+    const panel = await openPanel(context, serviceWorker);
+    const panelRequests = () =>
+      requests
+        .filter((request) => request.frame().page() === panel)
+        .map((request) => `${request.method()} ${request.url()}`);
+    expect(panelRequests()).toEqual([`GET ${SESSION_URL}`]);
+
+    await Promise.all([panel.waitForResponse(SESSION_URL), returnToPanel(panel)]);
+    expect(panelRequests()).toHaveLength(2);
+
+    await context.route(API_URL, (route) => route.abort("connectionrefused"));
+    await clipSomeText(context, extensionPage);
+    await expect(panel.getByText(LAST_CLIP_NOT_SAVED)).toBeVisible();
+    await context.unroute(API_URL);
+    await clip(extensionPage, { selectionText: "Some text" });
+    await expect(panel.getByText(LAST_CLIP_NOT_SAVED)).toBeHidden();
+    expect(panelRequests()).toEqual([`GET ${SESSION_URL}`, `GET ${SESSION_URL}`]);
   });
 });

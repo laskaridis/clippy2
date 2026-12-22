@@ -12,6 +12,6 @@
     "skipLibCheck": true
   },
   // Tests use partial stubs of the chrome APIs, so only the extension itself is type-checked.
-  "include": ["*.js", "lib"],
+  "include": ["*.js", "background", "sidepanel", "shared"],
   "exclude": ["eslint.config.js", "playwright.config.js"]
 }

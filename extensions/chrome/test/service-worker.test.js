@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { CLIP_MENU_ITEM_ID } from "../background/menu.js";
 import { LOGIN_URL } from "../config.js";
-import { CLIP_MENU_ITEM_ID } from "../lib/menu.js";
+import { findLastClip } from "../shared/last-clip.js";
+
+const CLICK = { menuItemId: CLIP_MENU_ITEM_ID, frameId: 0 };
+const TAB = { id: 1, url: "https://a.b/" };
 
 function buildChromeGlobalStub() {
   const listeners = {};
+  const storedItems = {};
   const captureListener = (name) => ({ addListener: vi.fn((listener) => (listeners[name] = listener)) });
   return {
     listeners,
@@ -20,7 +25,12 @@ function buildChromeGlobalStub() {
         setBadgeBackgroundColor: vi.fn(),
         getBadgeText: vi.fn().mockResolvedValue(""),
       },
-      storage: { session: { set: vi.fn().mockResolvedValue(undefined), remove: vi.fn().mockResolvedValue(undefined) } },
+      storage: {
+        session: {
+          get: async (key) => ({ [key]: storedItems[key] }),
+          set: async (items) => void Object.assign(storedItems, items),
+        },
+      },
       notifications: {
         onClicked: captureListener("notificationClicked"),
         create: vi.fn().mockResolvedValue(""),
@@ -32,7 +42,7 @@ function buildChromeGlobalStub() {
   };
 }
 
-describe("clippy.js service worker", () => {
+describe("service worker", () => {
   let stub;
 
   beforeEach(async () => {
@@ -40,7 +50,7 @@ describe("clippy.js service worker", () => {
     stub = buildChromeGlobalStub();
     vi.stubGlobal("chrome", stub.chrome);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 201 })));
-    await import("../clippy.js");
+    await import("../background/service-worker.js");
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -58,25 +68,36 @@ describe("clippy.js service worker", () => {
   });
 
   test("listens for menu clicks as soon as the worker starts, so clicks that wake it are handled", async () => {
-    await stub.listeners.clicked({ menuItemId: CLIP_MENU_ITEM_ID, frameId: 0 }, { id: 1, url: "https://a.b/" });
+    await stub.listeners.clicked(CLICK, TAB);
 
     expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  test("ignores a menu click without a tab", async () => {
+    await stub.listeners.clicked(CLICK, undefined);
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(stub.chrome.notifications.create).not.toHaveBeenCalled();
+    expect(await findLastClip(stub.chrome.storage.session)).toBeUndefined();
   });
 
   test("passes chrome.notifications to clipping, so failures are notified", async () => {
     fetch.mockResolvedValue(new Response("{}", { status: 500 }));
 
-    await stub.listeners.clicked({ menuItemId: CLIP_MENU_ITEM_ID, frameId: 0 }, { id: 1, url: "https://a.b/" });
+    await stub.listeners.clicked(CLICK, TAB);
 
     expect(stub.chrome.notifications.create).toHaveBeenCalledOnce();
   });
 
-  test("remembers a failure in session storage, so the side panel can show it", async () => {
-    fetch.mockResolvedValue(new Response("{}", { status: 500 }));
+  test.each([
+    [201, { saved: true, url: TAB.url }],
+    [500, { saved: false, reason: "failed" }],
+  ])("records a clip answered with %i in session storage, where the side panel finds it", async (status, outcome) => {
+    fetch.mockResolvedValue(new Response("{}", { status }));
 
-    await stub.listeners.clicked({ menuItemId: CLIP_MENU_ITEM_ID, frameId: 0 }, { id: 1, url: "https://a.b/" });
+    await stub.listeners.clicked(CLICK, TAB);
 
-    expect(stub.chrome.storage.session.set).toHaveBeenCalledWith({ lastClipFailure: "failed" });
+    expect(await findLastClip(stub.chrome.storage.session)).toMatchObject(outcome);
   });
 
   test("listens for notification clicks as soon as the worker starts, and opens tabs through chrome.tabs", async () => {
@@ -87,16 +108,15 @@ describe("clippy.js service worker", () => {
   });
 });
 
-describe("lib modules", () => {
-  test("import without a global chrome, so their dependencies are injected", async () => {
-    vi.resetModules();
-    expect(globalThis.chrome).toBeUndefined();
+test("modules other than entry points load without a global chrome, so their dependencies are injected", async () => {
+  vi.resetModules();
+  expect(globalThis.chrome).toBeUndefined();
 
-    await expect(import("../lib/clip.js")).resolves.toBeDefined();
-    await expect(import("../lib/menu.js")).resolves.toBeDefined();
-    await expect(import("../lib/badge.js")).resolves.toBeDefined();
-    await expect(import("../lib/notify.js")).resolves.toBeDefined();
-    await expect(import("../lib/session.js")).resolves.toBeDefined();
-    await expect(import("../lib/last-failure.js")).resolves.toBeDefined();
-  });
+  await expect(import("../background/clip.js")).resolves.toBeDefined();
+  await expect(import("../background/menu.js")).resolves.toBeDefined();
+  await expect(import("../background/notifications.js")).resolves.toBeDefined();
+  await expect(import("../shared/api.js")).resolves.toBeDefined();
+  await expect(import("../shared/badge.js")).resolves.toBeDefined();
+  await expect(import("../shared/failure-messages.js")).resolves.toBeDefined();
+  await expect(import("../shared/last-clip.js")).resolves.toBeDefined();
 });

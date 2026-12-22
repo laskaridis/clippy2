@@ -77,8 +77,9 @@ pnpm test:e2e
 
 The native context menu and notification clicks cannot be automated, so the tests load a copy of the extension with a
 blank `e2e.html` page and call the extension's own `clipSelection` and `handleNotificationClick` there, with the real
-Chrome APIs. The real side panel cannot be opened either, so the tests open `sidepanel.html` in a tab. Test pages are
-served by Playwright, so the web app needs no test-only routes.
+Chrome APIs. Two tests in `extension.e2e.js` instead dispatch the menu click in the real service worker. The real side
+panel cannot be opened either, so the tests open `sidepanel/sidepanel.html` in a tab. Test pages are served by
+Playwright, so the web app needs no test-only routes.
 
 ## Manual end-to-end checklist
 

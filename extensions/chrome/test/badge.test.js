@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { clearActiveTabBadge } from "../lib/badge.js";
+import { clearActiveTabBadge } from "../shared/badge.js";
 
 test("clears the badge of the active tab in the current window", async () => {
   const tabs = { query: vi.fn().mockResolvedValue([{ id: 7 }]) };

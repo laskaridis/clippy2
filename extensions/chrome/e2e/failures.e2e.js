@@ -37,11 +37,11 @@ test("logged out, a clip shows the not logged in notification", async ({ context
 test("clicking the not logged in notification opens the login page", async ({ context, extensionPage }) => {
   const id = await expectFailure({ context, extensionPage }, "Some text", NOT_LOGGED_IN);
 
-  // A real notification click cannot be automated, so call the handler clippy.js registers for it.
+  // A real notification click cannot be automated, so call the handler service-worker.js registers for it.
   const [loginPage] = await Promise.all([
     context.waitForEvent("page"),
     extensionPage.evaluate(async (id) => {
-      const { handleNotificationClick } = await import("/lib/notify.js");
+      const { handleNotificationClick } = await import("/background/notifications.js");
       await handleNotificationClick({ notifications: chrome.notifications, tabs: chrome.tabs }, id);
     }, id),
   ]);
