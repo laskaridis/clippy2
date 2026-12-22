@@ -47,3 +47,22 @@ Reusing the session cookie exposes the endpoint to cross-site request forgery. R
   answer.
 - A same-site page (e.g. a sibling subdomain) does get the cookie on a subresource GET without `Origin`, so it could
   tell logged in from logged out. This leaks nothing else and is accepted.
+
+## Amendment (2026-12-22)
+
+- `GET /api/v1/clippings` lists the user's own clippings of one page. It follows the same `Origin` and cookie rules, so
+  it also accepts a request without an `Origin`.
+- Until now a GET told only whether the user is logged in. This one returns the text, URL, title and time of clippings,
+  so the 2026-12-09 claim that a same-site page learns nothing but the login no longer rests on there being nothing else
+  to read. It now rests on the browser.
+- A same-site page can send the request with the cookie, but cannot read the answer, because the Web App sends no CORS
+  headers. It cannot load the answer as a script either, because it is a JSON object sent with `nosniff`. The status is
+  `200` whether or not the page has clippings, so it does not reveal them.
+- What remains is timing. A same-site page could try to guess from the response time whether the user clipped a given
+  URL. This is accepted. Revisit it before hosting untrusted content on a sibling subdomain, and before adding any CORS
+  header to `/api/v1`.
+- Pages on other sites still get `401`, because `SameSite=Lax` withholds the cookie. A top-level navigation shows the
+  answer to the user but not to the site that caused it.
+- The request carries the URL of a page the user is viewing. The Web App filters it from its logs and does not store it.
+  This endpoint always refuses in JSON, whatever the `Accept` header, because Devise's login redirect would keep the
+  requested path in the session.

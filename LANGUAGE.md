@@ -113,8 +113,8 @@ account, and view or delete clippings.
 
 ### Web API
 
-The Clippy API that the Browser Extension uses to create clippings and to check whether the user is logged in. It
-accepts clips only from the Clippy extension.
+The Clippy API that the Browser Extension uses to create clippings, to list the user's clippings of one page and to
+check whether the user is logged in. It accepts clips only from the Clippy extension.
 
 ## Open terminology questions
 

@@ -6,7 +6,7 @@
     {
       "id": "TASK-001",
       "objective": "A logged-in client can page through the user's own clippings for one page with `GET /api/v1/clippings`, without the page URL being logged or stored by the Web App.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": ["US-001", "US-002", "US-004"],
       "acceptance_criteria_addressed": ["AC-002", "AC-003", "AC-012", "AC-014", "AC-028", "AC-029"],
       "completion_criteria": [
