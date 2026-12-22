@@ -195,21 +195,161 @@ describe("createClipping", () => {
       expect(result).toEqual({ ok: false, reason: "unreachable" });
     });
   });
+});
 
-  describe("after a failure", () => {
-    beforeEach(() => vi.useFakeTimers());
-    afterEach(() => vi.useRealTimers());
+describe("listClippings", () => {
+  const PAGE_URL = "https://example.com/article";
+  const EMPTY_PAGE = JSON.stringify({ clippings: [], next_cursor: null });
+
+  function sentQuery(fetch) {
+    const [requestUrl] = fetch.mock.calls[0];
+    return requestUrl.slice(requestUrl.indexOf("?") + 1);
+  }
+
+  describe("the request", () => {
+    // Matches the whole URL, because the API refuses a blank cursor.
+    test.each([
+      ["no cursor", { url: PAGE_URL }],
+      ["an undefined cursor", { url: PAGE_URL, cursor: undefined }],
+    ])("GETs a page's newest clippings with the session cookie, given %s", async (_label, query) => {
+      const fetch = buildFetchAnswering(200, EMPTY_PAGE);
+
+      await createClippyApi(fetch).listClippings(query);
+
+      expect(fetch).toHaveBeenCalledExactlyOnceWith(
+        `${BASE_URL}/api/v1/clippings?url=https%3A%2F%2Fexample.com%2Farticle`,
+        { method: "GET", credentials: "include", headers: { Accept: "application/json" } },
+      );
+    });
+
+    // Asserts the raw query, because decoding it could hide a character that Rack reads differently.
+    test.each([
+      [
+        "a url, which it sends whole, with its fragment",
+        { url: "https://example.com/a;b?q=100%25&r=1+1&s=%ZZ#c" },
+        "url=https%3A%2F%2Fexample.com%2Fa%3Bb%3Fq%3D100%2525%26r%3D1%2B1%26s%3D%25ZZ%23c",
+      ],
+      [
+        "a cursor",
+        { url: PAGE_URL, cursor: "a+b/c==;d&e%f--9" },
+        "url=https%3A%2F%2Fexample.com%2Farticle&cursor=a%2Bb%2Fc%3D%3D%3Bd%26e%25f--9",
+      ],
+    ])("percent-encodes %s", async (_label, query, expected) => {
+      const fetch = buildFetchAnswering(200, EMPTY_PAGE);
+
+      await createClippyApi(fetch).listClippings(query);
+
+      expect(sentQuery(fetch)).toBe(expected);
+    });
+  });
+
+  describe("the result", () => {
+    test("has the id and unchanged text of each clipping in the order received, and the next cursor", async () => {
+      const source = { url: PAGE_URL, title: "An article", host: "example.com", clipped_at: "2026-12-22T10:00:00Z" };
+      const text = "  <b>first</b> & line\nδεύτερη ✓\n";
+      const body = JSON.stringify({
+        clippings: [
+          { id: 2, text, ...source },
+          { id: 1, text: "older", ...source },
+        ],
+        next_cursor: "abc--1",
+      });
+
+      const result = await createClippyApi(buildFetchAnswering(200, body)).listClippings({ url: PAGE_URL });
+
+      expect(result).toEqual({
+        ok: true,
+        clippings: [
+          { id: 2, text },
+          { id: 1, text: "older" },
+        ],
+        nextCursor: "abc--1",
+      });
+    });
+
+    test("is a success without clippings or a next cursor for a page that has none", async () => {
+      const result = await createClippyApi(buildFetchAnswering(200, EMPTY_PAGE)).listClippings({ url: PAGE_URL });
+
+      expect(result).toEqual({ ok: true, clippings: [], nextCursor: null });
+    });
 
     test.each([
-      ["no answer", buildFailingFetch],
-      ["a 500", () => buildFetchAnswering(500)],
-    ])("does not retry later after %s", async (_label, buildFetch) => {
-      const fetch = buildFetch();
+      ["a JSON", JSON.stringify({ error: "unauthenticated" })],
+      ["an HTML", "<html>Login</html>"],
+    ])("reports unauthenticated for a 401 with %s body", async (_label, body) => {
+      const result = await createClippyApi(buildFetchAnswering(401, body)).listClippings({ url: PAGE_URL });
 
-      await createClippyApi(fetch).createClipping(CLIPPING);
-      await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
-
-      expect(fetch).toHaveBeenCalledOnce();
+      expect(result).toEqual({ ok: false, reason: "unauthenticated" });
     });
+
+    test("reports unreachable when no answer arrives", async () => {
+      const result = await createClippyApi(buildFailingFetch()).listClippings({ url: PAGE_URL });
+
+      expect(result).toEqual({ ok: false, reason: "unreachable" });
+    });
+
+    // A 414 answers a page URL that is too long for a GET.
+    test.each([201, 400, 403, 404, 414, 500, 503])("reports failed for a %i", async (status) => {
+      const result = await createClippyApi(buildFetchAnswering(status, EMPTY_PAGE)).listClippings({ url: PAGE_URL });
+
+      expect(result).toEqual({ ok: false, reason: "failed" });
+    });
+
+    test("reports failed for a 422, because only a new clipping can have a text error", async () => {
+      const fetch = buildFetchAnswering(422, validationErrors({ text: [{ error: "too_long" }] }));
+
+      expect(await createClippyApi(fetch).listClippings({ url: PAGE_URL })).toEqual({ ok: false, reason: "failed" });
+    });
+
+    test.each([
+      ["an HTML body", "<html>Clippy</html>"],
+      ["an empty body", null],
+      ["JSON null", "null"],
+      ["an array", "[]"],
+      ["an empty object", "{}"],
+      ["clippings that are not an array", JSON.stringify({ clippings: {}, next_cursor: null })],
+      ["a clipping that is null", JSON.stringify({ clippings: [null], next_cursor: null })],
+      ["a clipping without an id", JSON.stringify({ clippings: [{ text: "a" }], next_cursor: null })],
+      ["a clipping without a text", JSON.stringify({ clippings: [{ id: 1 }], next_cursor: null })],
+      ["a text that is not a string", JSON.stringify({ clippings: [{ id: 1, text: 2 }], next_cursor: null })],
+      ["no next cursor", JSON.stringify({ clippings: [] })],
+      ["a next cursor that is a number", JSON.stringify({ clippings: [], next_cursor: 1 })],
+    ])("reports failed for a 200 with %s", async (_label, body) => {
+      const result = await createClippyApi(buildFetchAnswering(200, body)).listClippings({ url: PAGE_URL });
+
+      expect(result).toEqual({ ok: false, reason: "failed" });
+    });
+
+    test("reports failed when the connection drops while the clippings are read", async () => {
+      const body = new ReadableStream({ start: (controller) => controller.error(new TypeError("network error")) });
+
+      const result = await createClippyApi(buildFetchAnswering(200, body)).listClippings({ url: PAGE_URL });
+
+      expect(result).toEqual({ ok: false, reason: "failed" });
+    });
+  });
+});
+
+describe("after a failure", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  test.each([
+    { operation: "createClipping", input: CLIPPING, answer: "no answer", buildFetch: buildFailingFetch },
+    { operation: "createClipping", input: CLIPPING, answer: "a 500", buildFetch: () => buildFetchAnswering(500) },
+    { operation: "listClippings", input: { url: CLIPPING.url }, answer: "no answer", buildFetch: buildFailingFetch },
+    {
+      operation: "listClippings",
+      input: { url: CLIPPING.url },
+      answer: "a 500",
+      buildFetch: () => buildFetchAnswering(500),
+    },
+  ])("$operation does not retry later after $answer", async ({ operation, input, buildFetch }) => {
+    const fetch = buildFetch();
+
+    await createClippyApi(fetch)[operation](input);
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+
+    expect(fetch).toHaveBeenCalledOnce();
   });
 });

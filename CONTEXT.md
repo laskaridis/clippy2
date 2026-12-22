@@ -20,6 +20,7 @@ Browser Extension and the Web App are channels into this one model, not separate
 A [user](LANGUAGE.md#user) owns many [clippings](LANGUAGE.md#clipping). Each clipping holds the selected text and
 metadata about its [source](LANGUAGE.md#source). A user creates clippings by [clipping](LANGUAGE.md#clip) text in the
 [Browser Extension](LANGUAGE.md#browser-extension), and reads and deletes them in the [Web App](LANGUAGE.md#web-app).
+The extension's side panel also lists the clippings of the [current page](LANGUAGE.md#current-page).
 
 **Users and sessions**
 
@@ -78,6 +79,9 @@ metadata about its [source](LANGUAGE.md#source). A user creates clippings by [cl
 - A clipping cannot be edited after it is created.
 - Deleting a clipping is permanent and needs the user's confirmation first. There is no soft delete or undo.
 - Clippings are listed newest first by clipped-at time.
+- The side panel lists the newest 20 clippings from the [same page](LANGUAGE.md#same-page) as the current one. While it
+  is open and the user is logged in, Clippy learns the URL of each `http` or `https` page the user views in that window.
+  It uses the URL only to find clippings and keeps no record of it.
 - Clipping text and titles come from arbitrary pages and are always shown as plain text, never as markup.
 
 **Lifecycle of a clipping**
@@ -86,6 +90,7 @@ Clipped (created by an accepted clip) → deleted (permanently, by its owner). T
 
 Evidence: [Clippy PoC spec](specs/done/001-clippy-poc/clippy-poc.spec.md),
 [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md),
+[Side panel clippings spec](specs/003-side-panel-clippings/side-panel-clippings.spec.md),
 [ADR: Extension security](docs/adrs/2026-11-06-extension-security.md),
 [ADR: Devise for authentication](docs/adrs/2026-12-21-use-devise-for-authentication.md).
 

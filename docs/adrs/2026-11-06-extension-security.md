@@ -66,3 +66,17 @@ Reusing the session cookie exposes the endpoint to cross-site request forgery. R
 - The request carries the URL of a page the user is viewing. The Web App filters it from its logs and does not store it.
   This endpoint always refuses in JSON, whatever the `Accept` header, because Devise's login redirect would keep the
   requested path in the session.
+
+## Amendment (2026-12-22, `tabs` permission)
+
+- The extension asks for the `tabs` permission, so that the side panel can follow the page in the active tab of its
+  window. `activeTab` does not reveal URLs as the user switches tabs or navigates. It stays, because reading the
+  selection needs it.
+- Packaged installs show the warning "Read your browsing history". This is accepted.
+- While the side panel is open and the user is logged in, the Web App receives the URL, without its fragment, of each
+  `http` or `https` page that becomes current in the panel's window. The Web App does not log or store it, as above.
+- No page URL is sent while the panel is closed, before the login is confirmed or while "Log in" is shown, except when
+  the user clips. If the user was logged out elsewhere, the extension learns it from its next request, and that one may
+  carry a page URL.
+- Hashing the URLs, or filtering all clippings in the extension, would hide more from the Web App. Both were rejected as
+  too complex.

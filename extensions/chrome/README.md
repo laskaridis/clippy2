@@ -4,8 +4,13 @@ Adds a "Clip to Clippy" context-menu item that saves the selected text to the Cl
 session cookie (see [extension security ADR](../../docs/adrs/2026-11-06-extension-security.md)).
 
 Clicking the toolbar icon opens a side panel. Logged out, it shows a "Log in" button that opens the web app's login
-page (`/users/sign_in`) in a new tab. Logged in, it shows nothing yet. The panel checks again whenever the user
-returns to it.
+page (`/users/sign_in`) in a new tab. Logged in, it lists the user's newest 20 clippings of the page in the active tab
+of its window, and follows that window as the user switches tabs or navigates. Texts over 300 characters are cut until
+"Show more" is clicked. The panel asks again whenever the user returns to it.
+
+Following tabs needs the `tabs` permission, for which packaged installs show the warning "Read your browsing history".
+While the panel is open and the user is logged in, the web app receives the URL of each `http` or `https` page that is
+shown, without its fragment. It does not log or store it.
 
 A failed clip is reported three ways, because the OS may block Chrome's notifications: a notification, a red `!` badge
 on the tab's icon, and "Your last clip was not saved." with the reason at the top of the side panel. The badge stays
@@ -66,8 +71,8 @@ from the repository root.
 `e2e/` drives Chromium with the real extension against the real web app, using Playwright. Playwright starts the web
 app on port 3000 in development (`bin/rails db:prepare && bin/rails server`) with the env in `WEB_APP_ENV` from
 `playwright.config.js`, or reuses one already running there outside CI. A reused app must have the same
-`CLIPPY_EXTENSION_ID` and a `LOGIN_RATE_LIMIT` well above 30, such as the 1000 in `web/.env.example`, because a run logs
-in about 30 times. Postgres must be running. Each test creates a confirmed user with `bin/rails runner` in the
+`CLIPPY_EXTENSION_ID` and a `LOGIN_RATE_LIMIT` well above 35, such as the 1000 in `web/.env.example`, because a run logs
+in about 35 times. Postgres must be running. Each test creates a confirmed user with `bin/rails runner` in the
 development database and logs in at `/users/sign_in`, so Mailpit is not needed.
 
 ```sh
@@ -86,8 +91,8 @@ Playwright, so the web app needs no test-only routes.
 `pnpm test:e2e` automates checks 1, 4, 6, 8, 9, 10, 13, 14, 15 and 18, and partly 16 (the click handler, not a real
 click), 17 (the message, not the absence of a retry), 19 (the message, not the menu), 20 (the panel settings, not a
 real click), 21 (the Close button closing its page, not the real panel), 22 (each step, in a tab instead of the real
-panel), 24 (the message, not the badge clearing) and 25 (in a tab instead of the real panel). The rest are manual
-only.
+panel), 24 (the message, not the badge clearing), and 25, 26 and 27 (in a tab instead of the real panel, and 26 without
+the address bar). The rest are manual only.
 
 Run in Chrome with the extension loaded and the web app running. Inspect requests in the service worker DevTools
 (`chrome://extensions` > Clippy > "service worker"). Fill in Result (pass or fail) and Notes.
@@ -122,7 +127,10 @@ Tester:
 | 19 | Clip a whitespace-only selection (e.g. only line breaks). "No text to clip" is shown. Note it if no menu. | | |
 | 20 | Click the Clippy toolbar icon. The side panel opens next to the page. | | |
 | 21 | Click X at the top right of the side panel. It closes. Clicking the icon again reopens it. | | |
-| 22 | Logged out, open the panel, click "Log in", log in (confirmed account), click back. No button. | | |
+| 22 | Logged out, open the panel, click "Log in", log in (confirmed account), click back. Clippings, no button. | | |
 | 23 | Block Chrome's notifications in the OS settings, fail a clip. The icon shows a red `!` that does not clear. | | |
 | 24 | After a failed clip, open the panel. It shows "Your last clip was not saved." and why. The `!` clears. | | |
 | 25 | Panel open, fail a clip, then save one on the same tab. The message comes and goes, `!` becomes ✓. | | |
+| 26 | Panel open, switch tabs, use a link, back, the address bar and an in-page URL change. The list follows. | | |
+| 27 | Panel open in two windows. Browse in one. Only its list follows. Swap and repeat. | | |
+| 28 | Close the panel and browse. The web app's log shows no `GET /api/v1/clippings`. | | |

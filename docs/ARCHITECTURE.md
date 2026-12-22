@@ -15,6 +15,7 @@ The application consists of a monorepo with two separate components:
 │                              • badge / notifications            │
 │                              side panel (toolbar icon)          │
 │                              • "Log in" when logged out         │
+│                              • current page's clippings         │
 │                              • last clip failure                │
 │                                   │                             │
 │                                   │ POST /api/v1/clippings JSON │
@@ -99,7 +100,9 @@ extensions/chrome/
 │   └── notifications.js        # The failure notification and its click
 ├── sidepanel/
 │   ├── sidepanel.html
-│   └── sidepanel.js            # Entry point, shows the login state and the last clip failure
+│   ├── sidepanel.js            # Container for the login, the current page and the last clip failure
+│   ├── clippings.js            # The current page's clippings
+│   └── messages.js             # Messages the two above share
 └── shared/
     ├── api.js                  # All calls to the Web API
     ├── last-clip.js            # The outcome of the last clip
@@ -112,7 +115,12 @@ extensions/chrome/
   through `shared/last-clip.js`, which keeps the last clip in `chrome.storage.session`.
 - **Web API access:** `shared/api.js` is the extension's only way to call the Web API. Entry points pass `fetch` to
   `createClippyApi`, and no other module calls `fetch` or sees a `Response`, a status code or an `/api/v1` path. Its
-  operations return `{ ok: true }` or `{ ok: false, reason }` and do not throw when a request fails.
+  operations return `{ ok: true }`, with the result if there is one, or `{ ok: false, reason }` and do not throw when
+  a request fails.
+- **Side panel:** `sidepanel.js` reads the active tab of its own window again on every tab event, which needs the `tabs`
+  permission. When the page changes, it replaces the `Clippings` component with a new one, so late answers for the
+  previous page change nothing the user sees. It sends no page URL before the user is known to be logged in, nor while
+  "Log in" is shown.
 
 ## Security
 

@@ -7,7 +7,8 @@
 
 ## `extensions/chrome`
 
-- Use `vitest` for unit testing.
+- Use `vitest` for unit testing. Tests of modules that draw the side panel run in `jsdom`, set by a
+  `@vitest-environment jsdom` comment at the top of the file.
 - Use Playwright for end-to-end testing (`pnpm test:e2e`, tests in `e2e/*.e2e.js`). They drive Chromium with the
   real extension against the real web app. See
   [extensions/chrome/README.md](../extensions/chrome/README.md#end-to-end-tests).

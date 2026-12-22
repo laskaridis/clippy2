@@ -61,7 +61,7 @@
     {
       "id": "TASK-003",
       "objective": "The side panel lists the newest 20 of the user's clippings for the current page and follows the active tab of its own window.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": ["US-001", "US-003", "US-004"],
       "acceptance_criteria_addressed": [
         "AC-001",

@@ -21,8 +21,8 @@ export default [
     },
   },
   {
-    // The context menu and test pages must work on http:// pages too, so these files name http:// URL patterns.
-    files: ["background/menu.js", "test/menu.test.js", "e2e/fixtures.js"],
+    // The context menu, side panel and test pages must work on http:// pages too, so these files name http:// URLs.
+    files: ["background/menu.js", "test/menu.test.js", "test/sidepanel.test.js", "e2e/fixtures.js"],
     rules: { "sonarjs/no-clear-text-protocols": "off" },
   },
   // The service worker and the side panel share code only through shared/, which depends on neither.

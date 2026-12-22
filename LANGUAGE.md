@@ -96,6 +96,23 @@ The time the Web App received the clip. Clippings are ordered by it, newest firs
 
 - Synonyms / deprecated names: "date retrieved" (product memo). Use clipped-at time.
 
+### Current page
+
+The page open in the active tab of the browser window that the side panel belongs to. Two windows can each have their
+own current page.
+
+- Related terms: [Same page](#same-page), [Browser Extension](#browser-extension).
+- Evidence: [Side panel clippings spec](specs/003-side-panel-clippings/side-panel-clippings.spec.md).
+
+### Same page
+
+Two URLs are the same page when they are identical once the fragment (`#` and all that follows) is removed from both.
+Any other difference, such as the query, makes them different pages.
+
+- Usage: "`https://example.com/a#intro` and `https://example.com/a` are the same page."
+- Related terms: [Current page](#current-page), [Source](#source).
+- Evidence: [Side panel clippings spec](specs/003-side-panel-clippings/side-panel-clippings.spec.md).
+
 ### Selection
 
 The text the user has highlighted on a page when they clip. It is plain text with line breaks kept. A selection that is
@@ -104,7 +121,8 @@ whitespace only, or longer than 50,000 characters after trimming, cannot be clip
 ### Browser Extension
 
 The Clippy Chrome extension, the channel used to clip. It has no login of its own and relies on the user's
-[session](#session). Its side panel, opened from the toolbar icon, offers to log in when the user is logged out.
+[session](#session). Its side panel, opened from the toolbar icon, lists the user's newest 20 clippings of the
+[current page](#current-page), or offers to log in when the user is logged out.
 
 ### Web App
 

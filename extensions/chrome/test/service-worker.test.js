@@ -119,4 +119,6 @@ test("modules other than entry points load without a global chrome, so their dep
   await expect(import("../shared/badge.js")).resolves.toBeDefined();
   await expect(import("../shared/failure-messages.js")).resolves.toBeDefined();
   await expect(import("../shared/last-clip.js")).resolves.toBeDefined();
+  await expect(import("../sidepanel/clippings.js")).resolves.toBeDefined();
+  await expect(import("../sidepanel/messages.js")).resolves.toBeDefined();
 });
