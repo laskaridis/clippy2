@@ -3,20 +3,16 @@ require "rails_helper"
 RSpec.describe "GET /api/v1/clippings", type: :request do
   let!(:me) { create_confirmed_user }
   let(:page_url) { "https://example.com/a?id=1" }
-  let(:noon) { Time.utc(2026, 12, 1, 12) }
 
   before { post user_session_path, params: { user: { email: "me@example.com", password: "password" } } }
 
-  # Creates a clipping with the exact clipped-at time, which the model otherwise takes from the clock.
-  def create_clipping(at: noon, user: me, **attributes)
-    travel_to(at, with_usec: true) do
-      user.clippings.create!({ text: "Some text", url: page_url }.merge(attributes))
-    end
+  def create_clipping(user: me, **attributes)
+    user.clippings.create!({ text: "Some text", url: page_url }.merge(attributes))
   end
 
-  # Creates clippings one minute apart and returns their ids, newest first.
+  # Returns the ids, newest first.
   def create_page_clippings(count, **)
-    Array.new(count) { |index| create_clipping(at: noon + index.minutes, **).id }.reverse
+    Array.new(count) { create_clipping(**).id }.reverse
   end
 
   def list(url: page_url, **params)
@@ -53,7 +49,7 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
     end
 
     it "lists the newest first" do
-      middle, oldest, newest = [ 2, 1, 3 ].map { |hours| create_clipping(at: noon + hours.hours).id }
+      oldest, middle, newest = Array.new(3) { create_clipping.id }
 
       list
 
@@ -88,9 +84,9 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
     end
 
     it "has all clippings and no next cursor for exactly 20" do
-      ids = create_page_clippings(20)
       # Older, but not from the page.
-      create_clipping(at: noon - 1.hour, url: "https://example.com/other")
+      create_clipping(url: "https://example.com/other")
+      ids = create_page_clippings(20)
 
       expect(list).to include("clippings" => have_attributes(size: ids.size), "next_cursor" => nil)
     end
@@ -149,13 +145,11 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
     end
 
     it "includes clippings with different fragments in one list" do
-      ids = [ "#a", "", "#b" ].each_with_index.map do |fragment, index|
-        create_clipping(at: noon - index.minutes, url: "#{page_url}#{fragment}").id
-      end
+      ids = [ "#a", "", "#b" ].map { |fragment| create_clipping(url: "#{page_url}#{fragment}").id }
 
       list
 
-      expect(listed_ids).to eq(ids)
+      expect(listed_ids).to eq(ids.reverse)
     end
   end
 
@@ -176,16 +170,7 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
     end
 
     it "lists every clipping once when all have the same clipped-at time" do
-      ids = Array.new(45) { create_clipping.id }
-
-      newest = list
-
-      expect([ newest, *list_older_than(newest) ].flat_map { |answer| listed_ids(answer) }).to eq(ids.reverse)
-    end
-
-    it "lists every clipping once when their times differ by microseconds" do
-      # The oldest has the highest id, so only the time can give this order.
-      ids = Array.new(45) { |index| create_clipping(at: noon + Rational(100 - index, 1_000_000)).id }
+      ids = freeze_time { create_page_clippings(45) }
 
       newest = list
 
@@ -213,7 +198,7 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
       let!(:newest) { list }
 
       it "leaves out a clipping added since" do
-        create_clipping(at: noon + 1.day)
+        create_clipping
 
         expect(list_older_than(newest).flat_map { |answer| listed_ids(answer) }).to eq(ids.last(5))
       end
@@ -259,6 +244,7 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
     end
 
     context "with a cursor from that user's answer" do
+      let!(:mine) { create_clipping }
       let!(:cursor) do
         create_page_clippings(25, user: other_user)
         sign_in other_user
@@ -266,7 +252,6 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
       end
 
       it "are left out" do
-        mine = create_clipping(at: noon - 1.hour)
         sign_in me
 
         list(cursor:)
@@ -301,10 +286,10 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
       "blank" => "cursor=",
       "without a value" => "cursor",
       "that is free text" => "cursor=not+a+cursor",
-      "that is Base64 of random bytes" => { cursor: Base64.strict_encode64("\xFF\x00\x9C") }.to_query,
-      "that is Base64 of {}" => { cursor: Base64.strict_encode64("{}") }.to_query,
-      "with an impossible time" => { cursor: Base64.strict_encode64('["9999999-99-99",1]') }.to_query,
-      "with an id out of range" => { cursor: Base64.strict_encode64("[\"2026-12-01\",#{10**30}]") }.to_query,
+      "that only starts with an id" => "cursor=1abc",
+      "with an id on one of its lines" => "cursor=1%0Aabc",
+      "that is negative" => "cursor=-1",
+      "that is a decimal" => "cursor=1.5",
       "that is a list" => "cursor[]=x",
       "that is an object" => "cursor[a]=x",
       "with a NUL byte" => "cursor=%00"
@@ -325,13 +310,12 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
       end
     end
 
-    it "is rejected with a cursor whose position was altered" do
-      position, signature = cursor.split("--")
-      altered = Base64.strict_encode64(Base64.decode64(position).sub("2026", "9999"))
+    it "does not include a cursor above every possible id, which lists the newest clippings" do
+      clipping = create_clipping
 
-      list(cursor: "#{altered}--#{signature}")
+      list(cursor: (10**30).to_s)
 
-      expect([ response.status, json ]).to eq([ 400, { "error" => "bad_request" } ])
+      expect([ response.status, listed_ids ]).to eq([ 200, [ clipping.id ] ])
     end
   end
 end

@@ -2,7 +2,7 @@ class Api::V1::ClippingsController < Api::V1::BaseController
   PER_PAGE = 20
   CLIPPING_FIELDS = %i[ id text url title host clipped_at ].freeze
 
-  rescue_from ActionController::ParameterMissing, ActiveSupport::MessageVerifier::InvalidSignature do
+  rescue_from ActionController::ParameterMissing do
     render json: { error: "bad_request" }, status: :bad_request
   end
 
@@ -10,7 +10,7 @@ class Api::V1::ClippingsController < Api::V1::BaseController
     # One extra row tells whether older clippings exist without a separate count query.
     found = requested_clippings.limit(PER_PAGE + 1).to_a
     listed = found.first(PER_PAGE)
-    next_cursor = listed.last.cursor if found.size > PER_PAGE
+    next_cursor = listed.last.id.to_s if found.size > PER_PAGE
 
     render json: { clippings: listed.as_json(only: CLIPPING_FIELDS), next_cursor: }
   end
@@ -28,12 +28,19 @@ class Api::V1::ClippingsController < Api::V1::BaseController
   private
     def requested_clippings
       clippings = current_user.clippings.from_page(require_text(:url)).newest_first
-      params.key?(:cursor) ? clippings.older_than(require_text(:cursor)) : clippings
+      params.key?(:cursor) ? clippings.older_than(require_id(:cursor)) : clippings
     end
 
     def require_text(name)
       value = params[name]
       return value if value.is_a?(String) && searchable_text?(value)
+
+      raise ActionController::ParameterMissing.new(name)
+    end
+
+    def require_id(name)
+      value = require_text(name)
+      return value.to_i if value.match?(/\A\d+\z/)
 
       raise ActionController::ParameterMissing.new(name)
     end
