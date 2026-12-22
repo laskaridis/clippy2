@@ -28,19 +28,12 @@ class Api::V1::ClippingsController < Api::V1::BaseController
   private
     def requested_clippings
       clippings = current_user.clippings.from_page(require_text(:url)).newest_first
-      params.key?(:cursor) ? clippings.older_than(require_id(:cursor)) : clippings
+      params.key?(:cursor) ? clippings.older_than(require_text(:cursor)) : clippings
     end
 
     def require_text(name)
       value = params[name]
       return value if value.is_a?(String) && searchable_text?(value)
-
-      raise ActionController::ParameterMissing.new(name)
-    end
-
-    def require_id(name)
-      value = require_text(name)
-      return value.to_i if value.match?(/\A\d+\z/)
 
       raise ActionController::ParameterMissing.new(name)
     end

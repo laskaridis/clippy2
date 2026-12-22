@@ -285,11 +285,6 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
     {
       "blank" => "cursor=",
       "without a value" => "cursor",
-      "that is free text" => "cursor=not+a+cursor",
-      "that only starts with an id" => "cursor=1abc",
-      "with an id on one of its lines" => "cursor=1%0Aabc",
-      "that is negative" => "cursor=-1",
-      "that is a decimal" => "cursor=1.5",
       "that is a list" => "cursor[]=x",
       "that is an object" => "cursor[a]=x",
       "with a NUL byte" => "cursor=%00"
@@ -308,6 +303,12 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
 
         expect(response).to have_http_status(:bad_request)
       end
+    end
+
+    it "does not include a cursor that is not a number, which lists nothing" do
+      create_clipping
+
+      expect([ list(cursor: "abc"), response.status ]).to eq([ { "clippings" => [], "next_cursor" => nil }, 200 ])
     end
 
     it "does not include a cursor above every possible id, which lists the newest clippings" do
