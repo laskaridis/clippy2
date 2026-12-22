@@ -1,74 +1,109 @@
+import { isDeepStrictEqual } from "node:util";
 import { describe, expect, test, vi } from "vitest";
-import { FailureReason } from "../lib/notify.js";
-import {
-  findLastClipFailure,
-  forgetLastClipFailure,
-  onLastClipFailureChange,
-  saveLastClipFailure,
-} from "../lib/last-failure.js";
+import { FailureReason } from "../shared/api.js";
+import { findLastClip, onLastClipChange, saveLastClip } from "../shared/last-clip.js";
 
-/** An in-memory stand-in for chrome.storage.session. */
+const SAVED = { saved: true, url: "https://example.com/article" };
+const TOO_LONG = { saved: false, reason: FailureReason.TooLong };
+const UNREACHABLE = { saved: false, reason: FailureReason.Unreachable };
+
+/** An in-memory stand-in for chrome.storage.session. Like Chrome, it reports no change when an equal value is set. */
 function buildStorageArea() {
   const items = {};
   const listeners = [];
-  const notify = (changes) => listeners.forEach((listener) => listener(changes));
   return {
-    get: vi.fn(async (key) => (key in items ? { [key]: items[key] } : {})),
-    set: vi.fn(async (newItems) => {
+    items,
+    get: async (key) => (key in items ? { [key]: items[key] } : {}),
+    set: async (newItems) => {
       const changes = {};
       for (const [key, newValue] of Object.entries(newItems)) {
-        changes[key] = { oldValue: items[key], newValue };
+        if (!isDeepStrictEqual(items[key], newValue)) changes[key] = { oldValue: items[key], newValue };
         items[key] = newValue;
       }
-      notify(changes);
-    }),
-    remove: vi.fn(async (key) => {
-      if (!(key in items)) return;
-      const changes = { [key]: { oldValue: items[key] } };
-      delete items[key];
-      notify(changes);
-    }),
+      if (Object.keys(changes).length > 0) listeners.forEach((listener) => listener(changes));
+    },
     onChanged: { addListener: (listener) => listeners.push(listener) },
   };
 }
 
-describe("last clip failure", () => {
-  test("is found after it is saved", async () => {
-    const storage = buildStorageArea();
+const withAnyId = (outcome) => ({ id: expect.any(String), ...outcome });
 
-    await saveLastClipFailure(storage, FailureReason.TooLong);
-
-    expect(await findLastClipFailure(storage)).toBe(FailureReason.TooLong);
+describe("last clip", () => {
+  test("is not found before any clip", async () => {
+    expect(await findLastClip(buildStorageArea())).toBeUndefined();
   });
 
-  test("is not found before any failure or after it is forgotten", async () => {
+  test.each([SAVED, ...Object.values(FailureReason).map((reason) => ({ saved: false, reason }))])(
+    "is found later when it was %o",
+    async (outcome) => {
+      const storage = buildStorageArea();
+
+      await saveLastClip(storage, outcome);
+
+      expect(await findLastClip(storage)).toEqual(withAnyId(outcome));
+    },
+  );
+
+  test.each([
+    ["a saved clip replaces a failed one", TOO_LONG, SAVED],
+    ["a failed clip replaces a saved one", SAVED, TOO_LONG],
+    ["a failed clip replaces one that failed for another reason", TOO_LONG, UNREACHABLE],
+  ])("is only the newest one: %s", async (_label, earlier, newest) => {
     const storage = buildStorageArea();
-    expect(await findLastClipFailure(storage)).toBeUndefined();
 
-    await saveLastClipFailure(storage, FailureReason.Blank);
-    await forgetLastClipFailure(storage);
+    await saveLastClip(storage, earlier);
+    await saveLastClip(storage, newest);
 
-    expect(await findLastClipFailure(storage)).toBeUndefined();
+    expect(await findLastClip(storage)).toStrictEqual(withAnyId(newest));
+    expect(Object.keys(storage.items)).toHaveLength(1);
   });
 
-  test("reports each change to listeners, undefined when forgotten", async () => {
+  test.each([
+    ["saved clips", SAVED],
+    ["failures", TOO_LONG],
+  ])("is reported twice for two identical %s in a row", async (_label, outcome) => {
     const storage = buildStorageArea();
     const listener = vi.fn();
-    onLastClipFailureChange(storage, listener);
+    onLastClipChange(storage, listener);
 
-    await saveLastClipFailure(storage, FailureReason.Unreachable);
-    await forgetLastClipFailure(storage);
+    await saveLastClip(storage, outcome);
+    await saveLastClip(storage, outcome);
 
-    expect(listener.mock.calls).toEqual([[FailureReason.Unreachable], [undefined]]);
+    expect(listener.mock.calls).toEqual([[withAnyId(outcome)], [withAnyId(outcome)]]);
   });
 
-  test("ignores changes to other items", async () => {
+  test("is reported to every listener, in order", async () => {
+    const storage = buildStorageArea();
+    const listeners = [vi.fn(), vi.fn()];
+    listeners.forEach((listener) => onLastClipChange(storage, listener));
+
+    await saveLastClip(storage, SAVED);
+    await saveLastClip(storage, UNREACHABLE);
+
+    for (const listener of listeners) {
+      expect(listener.mock.calls).toEqual([[withAnyId(SAVED)], [withAnyId(UNREACHABLE)]]);
+    }
+  });
+
+  test("is not reported when another item changes", async () => {
     const storage = buildStorageArea();
     const listener = vi.fn();
-    onLastClipFailureChange(storage, listener);
+    onLastClipChange(storage, listener);
 
     await storage.set({ somethingElse: 1 });
 
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  test("is not reported to a listener added after it", async () => {
+    const storage = buildStorageArea();
+    const listener = vi.fn();
+    await saveLastClip(storage, TOO_LONG);
+
+    onLastClipChange(storage, listener);
+    expect(listener).not.toHaveBeenCalled();
+
+    await saveLastClip(storage, SAVED);
+    expect(listener).toHaveBeenCalledExactlyOnceWith(withAnyId(SAVED));
   });
 });

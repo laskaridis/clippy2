@@ -80,11 +80,39 @@ clippy2/
         ├── package.json      
         ├── pnpm-lock.yaml    
         ├── config.js         
-        ├── clippy.js           # Service worker
-        ├── lib/                # Extension logic
+        ├── background/         # Service worker, runs when the user clips
+        ├── sidepanel/          # Side panel, runs while it is open
+        ├── shared/             # Used by both
         ├── test/               # Unit tests
+        ├── e2e/                # End-to-end tests
         └── icons/              # Assets
 ```
+
+### Chrome extension modules
+
+```
+extensions/chrome/
+├── background/
+│   ├── service-worker.js       # Entry point, connects Chrome events
+│   ├── menu.js                 # The "Clip to Clippy" menu item
+│   ├── clip.js                 # Reads the selection, saves it and reports the outcome
+│   └── notifications.js        # The failure notification and its click
+├── sidepanel/
+│   ├── sidepanel.html
+│   └── sidepanel.js            # Entry point, shows the login state and the last clip failure
+└── shared/
+    ├── api.js                  # All calls to the Web API
+    ├── last-clip.js            # The outcome of the last clip
+    ├── failure-messages.js     # What the user is told for each failure reason
+    └── badge.js                # The badge on the toolbar icon
+```
+
+- **Import rules:** `background/` and `sidepanel/` never import from each other, and `shared/` imports from neither.
+  ESLint enforces this for `import` statements, but not for types imported in JSDoc. The two parts communicate only
+  through `shared/last-clip.js`, which keeps the last clip in `chrome.storage.session`.
+- **Web API access:** `shared/api.js` is the extension's only way to call the Web API. Entry points pass `fetch` to
+  `createClippyApi`, and no other module calls `fetch` or sees a `Response`, a status code or an `/api/v1` path. Its
+  operations return `{ ok: true }` or `{ ok: false, reason }` and do not throw when a request fails.
 
 ## Security
 

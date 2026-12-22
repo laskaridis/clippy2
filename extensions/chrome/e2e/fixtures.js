@@ -60,7 +60,7 @@ export const test = base.extend({
 
   extensionPage: async ({ context, serviceWorker }, use) => {
     const extensionPage = await context.newPage();
-    await extensionPage.goto(new URL("e2e.html", serviceWorker.url()).href);
+    await extensionPage.goto(new URL("/e2e.html", serviceWorker.url()).href);
     await use(extensionPage);
   },
 });
@@ -138,7 +138,8 @@ export async function openSelection(context, text, frameUrl) {
 export function clip(extensionPage, { selectionText, frameUrl }) {
   return extensionPage.evaluate(
     async ({ hostUrl, selectionText, frameUrl }) => {
-      const { clipSelection } = await import("/lib/clip.js");
+      const { clipSelection } = await import("/background/clip.js");
+      const { createClippyApi } = await import("/shared/api.js");
       const tab = (await chrome.tabs.query({})).find((tab) => tab.url === hostUrl);
       if (tab?.id === undefined) throw new Error(`No tab at ${hostUrl}`);
       const frames = (await chrome.webNavigation.getAllFrames({ tabId: tab.id })) ?? [];
@@ -150,7 +151,7 @@ export function clip(extensionPage, { selectionText, frameUrl }) {
         scripting: chrome.scripting,
         action: chrome.action,
         storage: chrome.storage.session,
-        fetch: fetch.bind(globalThis),
+        api: createClippyApi(fetch.bind(globalThis)),
         notifications: {
           create: (id, options) => {
             notifications.push({ id, message: options.message });

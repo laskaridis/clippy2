@@ -22,9 +22,16 @@ export default [
   },
   {
     // The context menu and test pages must work on http:// pages too, so these files name http:// URL patterns.
-    files: ["lib/menu.js", "test/menu.test.js", "e2e/fixtures.js"],
+    files: ["background/menu.js", "test/menu.test.js", "e2e/fixtures.js"],
     rules: { "sonarjs/no-clear-text-protocols": "off" },
   },
+  // The service worker and the side panel share code only through shared/, which depends on neither.
+  ...Object.entries({ background: ["sidepanel"], sidepanel: ["background"], shared: ["background", "sidepanel"] }).map(
+    ([folder, forbidden]) => ({
+      files: [`${folder}/**/*.js`],
+      rules: { "no-restricted-imports": ["error", { patterns: forbidden.map((name) => `**/${name}/**`) }] },
+    }),
+  ),
   { files: ["test/**/*.js"], ...vitest.configs.recommended, languageOptions: { globals: globals.node } },
   {
     files: ["e2e/**/*.js", "playwright.config.js"],

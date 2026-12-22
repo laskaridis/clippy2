@@ -62,3 +62,60 @@ Specs are in `web/spec/requests/api/v1/`. "Listing" is `listing_clippings_spec.r
   unique ids, and saw `url=[FILTERED]` in the logged path and parameters.
 - Five defects injected on purpose, such as a millisecond cursor and a missing user scope, each made specs fail.
 - Existing specs have no diff.
+
+## TASK-002 The extension is split into `background/`, `sidepanel/` and `shared/`, with one module for the Web API
+
+- **Outcome:** completed
+- **Date:** 2026-12-22
+- **Branch:** side-panel-clippings
+
+### Test scenarios
+
+Paths are relative to `extensions/chrome/`.
+
+| Scenario | Traces to | Test location | Result |
+| --- | --- | --- | --- |
+| Each API operation sends its request, maps every answer to a reason and never rejects | AC-009, AC-010 | `test/api.test.js` | pass |
+| The last clip is replaced, can be read later, and two identical clips in a row are both reported | Completion criterion 5 | `test/last-clip.test.js` | pass |
+| Each clip outcome shows the same badge and notification as before and is recorded | AC-022 | `test/clip.test.js` | pass |
+| Messages, notifications, badge, menu and worker events work as before | Constraint 1 | `test/failure-messages.test.js`, `notifications`, `badge`, `menu`, `service-worker` | pass |
+| A failed clip in the real service worker shows a notification with its icon | Completion criterion 7 | `e2e/extension.e2e.js` | pass |
+| The panel shows no failure after a saved clip, and the latest failure after another one | AC-022 | `e2e/sidepanel.e2e.js`, "last clip failure" | pass |
+| The panel sends only the session checks it sent before | Constraint 1 | `e2e/sidepanel.e2e.js`, "the panel asks for the session" | pass |
+
+### Files changed
+
+| Path | Reason |
+| --- | --- |
+| `extensions/chrome/background/` | Holds the service worker's modules, moved from the root and `lib/`. |
+| `extensions/chrome/sidepanel/` | Holds the panel, moved from the root. |
+| `extensions/chrome/shared/` | Holds the Clippy API, the last clip, the failure messages and the badge. |
+| `extensions/chrome/manifest.json`, `tsconfig.json`, `eslint.config.js` | Name the new paths, and ESLint enforces the import rules. |
+| `extensions/chrome/test/`, `extensions/chrome/e2e/` | Follow the modules they test and cover the new behaviour. |
+| `docs/ARCHITECTURE.md`, `extensions/chrome/README.md` | Describe the layout, the import rules and the API module. |
+
+### Assumptions made
+
+- API operations return `{ ok: true }` or `{ ok: false, reason }`. Rationale: the design asks for a type checked result
+  without naming its shape.
+- `FailureReason` lives in `shared/api.js`. Rationale: the API is what produces the reasons.
+- The last clip keeps the raw tab URL. Rationale: the design has the side panel remove fragments.
+- A `201` with an unreadable body stays a success. Rationale: the clipping was saved, and this is today's behaviour.
+
+### Issues found
+
+- **exploration:** a relative icon path shows no notification from the new service worker folder. Resolution: the path is
+  absolute, and a test in the real service worker covers it.
+- **exploration:** that test uses `chrome.contextMenus.onClicked.dispatch`, which is undocumented. Resolution: accepted,
+  because a service worker cannot `import()` the module under test.
+- **exploration:** ESLint does not see types imported in JSDoc. Resolution: documented in `docs/ARCHITECTURE.md`.
+- **review:** a screen reader may announce two identical failures in a row twice. Resolution: left as is, the design
+  requires each clip to be reported.
+
+### Verification
+
+- `make chrome:check`: passes, with 135 unit tests in 9 files.
+- `pnpm test:e2e`: 36 passed in 75 s, 31 existing and 5 new. Existing expectations changed only in file paths.
+- A type error, a lint error and a forbidden import in each of the three folders were reported, then removed.
+- An independent review gave PASS with no critical or optional findings. The unit tests caught all eight defects it
+  injected.
