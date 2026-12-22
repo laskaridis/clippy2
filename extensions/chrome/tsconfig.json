@@ -13,5 +13,5 @@
   },
   // Tests use partial stubs of the chrome APIs, so only the extension itself is type-checked.
   "include": ["*.js", "background", "sidepanel", "shared"],
-  "exclude": ["eslint.config.js", "playwright.config.js"]
+  "exclude": ["eslint.config.js", "playwright.config.js", "vitest.config.js"]
 }

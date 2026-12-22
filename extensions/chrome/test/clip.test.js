@@ -66,6 +66,17 @@ describe("clipSelection", () => {
       );
     });
 
+    test("injects a function that reads the page's selection", async () => {
+      const deps = buildDeps();
+      vi.stubGlobal("getSelection", () => ({ toString: () => "page selection" }));
+
+      await clipSelection(deps, buildClickInfo(), TAB);
+      const [{ func }] = deps.scripting.executeScript.mock.calls[0];
+
+      expect(func()).toBe("page selection");
+      vi.unstubAllGlobals();
+    });
+
     test("keeps line breaks and surrounding whitespace of the page selection", async () => {
       const deps = buildDeps({ pageSelection: "  first line\nsecond line\n" });
 

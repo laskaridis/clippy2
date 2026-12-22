@@ -19,7 +19,7 @@ chrome\:check:
 	cd extensions/chrome && pnpm format:check
 	cd extensions/chrome && pnpm typecheck
 	cd extensions/chrome && pnpm audit
-	cd extensions/chrome && pnpm test
+	cd extensions/chrome && pnpm test:coverage
 
 .PHONY: secrets\:check
 
