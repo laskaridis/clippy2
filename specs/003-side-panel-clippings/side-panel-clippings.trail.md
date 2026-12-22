@@ -16,7 +16,7 @@ Specs are in `web/spec/requests/api/v1/`. "Listing" is `listing_clippings_spec.r
 | Newest 20 first, same fields as `POST`, `next_cursor` null for 20 and a string for 21 | AC-012 | listing, "the answer" | pass |
 | Fragments are ignored, other URL differences are not | AC-002 | listing, "the page includes" and "the page excludes" | pass |
 | Another user's clippings are never listed, with or without their cursor | AC-003 | listing, "another user's clippings of the page" | pass |
-| Paging neither repeats nor skips with equal times, microseconds, additions and deletions | AC-014 | listing, "lists every clipping of the page once" and "when clippings change" | pass |
+| Paging neither repeats nor skips with equal times, additions and deletions | AC-014 | listing, "lists every clipping of the page once" and "when clippings change" | pass |
 | A missing, blank or malformed `url` or `cursor` answers `400` | Design, API changes | listing, "a malformed request" | pass |
 | Without a valid login the answer is a JSON `401` and the session keeps no trace of the URL | AC-028, AC-029 | access, "without a login" and "with a login that ended" | pass |
 | A foreign `Origin` answers `403`, a missing one is accepted | AC-029 | access, foreign `Origin` groups | pass |
@@ -38,8 +38,8 @@ Specs are in `web/spec/requests/api/v1/`. "Listing" is `listing_clippings_spec.r
 
 - A blank `cursor`, a NUL byte and invalid UTF-8 answer `400`. Rationale: they are malformed, and PostgreSQL would
   otherwise fail with a `500`.
-- The cursor is signed, but not tied to a user. Rationale: only cursors the API issued reach the query, and the query is
-  already limited to the user's clippings. Changing `SECRET_KEY_BASE` invalidates cursors in use.
+- The cursor is the id of the last listed clipping, neither signed nor tied to a user. Rationale: decided in the PR
+  review. Ids follow the clipped-at time, and the query is already limited to the user's clippings.
 - The JSON `401` is forced in the routes for every `/api/v1` endpoint. Rationale: decided in the PR review, because it
   is simpler than forcing it only for the new `GET`. The extension already asks for JSON everywhere.
 - The `:url` filter also hides the clipping URL of `POST` from the log. Rationale: filters apply to every endpoint.

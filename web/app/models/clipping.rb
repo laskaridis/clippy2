@@ -13,29 +13,12 @@ class Clipping < ApplicationRecord
   # The page is the URL without its fragment. Both sides are otherwise compared as they are.
   scope :from_page, ->(url) { where("split_part(url, '#', 1) = ?", url.partition("#").first) }
 
-  # The id orders clippings with the same clipped-at time.
-  scope :newest_first, -> { order(clipped_at: :desc, id: :desc) }
+  # Ids grow with the clipped-at time, because it is set on creation. An import with older times would break this.
+  scope :newest_first, -> { order(id: :desc) }
+  scope :older_than, ->(id) { where(id: ...id) }
 
   before_validation :derive_host_from_url
   before_create { self.clipped_at = Time.current }
-
-  # Lists the clippings after the one the cursor was taken from, even if that one was deleted since. Raises
-  # ActiveSupport::MessageVerifier::InvalidSignature for a cursor that was not issued by a clipping.
-  def self.older_than(cursor)
-    clipped_at, id = cursor_verifier.verify(cursor)
-    where("(clipped_at, id) < (?, ?)", Time.iso8601(clipped_at), id)
-  end
-
-  # Signed, so a cursor from outside always holds a valid position and needs no further checks.
-  def self.cursor_verifier
-    Rails.application.message_verifier(:clipping_cursor)
-  end
-
-  # Marks this clipping's position in the list. The time keeps the microseconds of the database, because rounding it
-  # would repeat or skip clippings.
-  def cursor
-    self.class.cursor_verifier.generate([ clipped_at.iso8601(6), id ])
-  end
 
   private
     def derive_host_from_url

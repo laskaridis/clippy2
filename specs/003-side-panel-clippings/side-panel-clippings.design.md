@@ -23,10 +23,9 @@
 
 ## Key decisions and trade-offs
 
-- **Cursor paging.** The API returns an opaque `next_cursor` that identifies the last returned clipping by clipped-at
-  time and id, the existing list order. It must carry the full microsecond precision of the database, because the JSON
-  form of a time has only milliseconds and would repeat or skip clippings. It must also work after that clipping is
-  deleted.
+- **Cursor paging.** The API returns an opaque `next_cursor` that is the id of the last returned clipping.
+  Clipped-at times are set on creation, so ids alone give the newest first order. Importing clippings with older times
+  would break this. The cursor must also work after that clipping is deleted.
 - **The page rule is applied to stored URLs in the query.** Both sides are compared as exact strings after removing the
   fragment, with no other normalisation. There is no new column or index. The query is limited to one user's clippings,
   and long URLs would not fit in a B-tree index.
