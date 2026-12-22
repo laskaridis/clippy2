@@ -1,0 +1,4 @@
+interface:
+  display_name: "Retro"
+  short_description: "Find gaps in your process and agent harness from a delivered task plan"
+  default_prompt: "Use $retro to run a retrospective on this implemented task plan."

@@ -56,6 +56,13 @@
       "source": "laskaridis/skills",
       "sourceType": "github"
     },
+    "retro": {
+      "commit": "280f31fd9256b1abf280692ce934fa96faf4dddf",
+      "computedHash": "a3847af8bf795c9304a6ac337bed5eb2dbd281533f451ce9562a1a09f345ae87",
+      "skillPath": "skills/retro/SKILL.md",
+      "source": "laskaridis/skills",
+      "sourceType": "github"
+    },
     "tdd": {
       "commit": "aaacf826be7647dd6767efb0b42eea0d4b12cdf4",
       "computedHash": "acdce5451e48f278345b64ddfd404cab2c42ba24444e834bb54a200eeb2df0d2",
