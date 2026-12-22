@@ -12,13 +12,10 @@ Deliver one coding task as a reviewed and verified pull request.
 The user is expected to provide the **TASK**: a description of a change to implement,
 optionally with additional supporting resources that provide context.
 
-The user may also provide a **TRAIL**: a path to a markdown file that keeps an audit trail of
-implemented tasks.
-
 If the task description is missing, is ambiguous or references resources you 
 cannot access, stop and inform the user.
 
-## Core rules
+## Boundaries
 
 - Assume that the user is AFK. When a decision is needed, pick the option that 
   best fits the requirements or the project's architecture and proceed. Record 
@@ -29,18 +26,14 @@ cannot access, stop and inform the user.
     and neither the provided requirements nor the codebase clearly favors one.
   * No option is safe.
   * Your decision leads to a destructive or irreversible action.
-- Keep the changes scoped to the TASK. Do not add unrequested behavior or 
+- Keep the changes scoped to the TASK provided. Do not add unrequested behavior or 
   unrelated changes.
-- Give subagents a sparse brief. Do not replicate information that already 
-  exists in the codebase. Where possible use pointers instead, such as paths to
-  files, commit hashes, etc.
+- Give subagents a sparse brief. Do not replicate information that readily exists
+  in the codebase. Use pointers instead, such as paths to files, commit hashes,
+  etc.
 - Treat subagent reports as claims. Check key claims before acting on them.
-- Never merge pull requests into the mainline, unless explicitly asked by the
-  user.
-- If a TRAIL is given, append a record of the task to it before returning, whether the task
-  is done or stopped (see step 7). The trail is append only. Never edit or remove existing
-  content, and if the task was attempted before, append a new record rather than changing
-  the old one. Never write secrets into the trail.
+- Never commit or merge pull requests into the mainline, unless explicitly asked by 
+  the user.
 
 ## Workflow
 
@@ -49,25 +42,11 @@ cannot access, stop and inform the user.
 - Read the task description and every resource provided by the user (specs, plans, issues, docs).
 - Extract the expected behavior, acceptance criteria, constraints, and out-of-scope items.
 
-### 2. Explore the codebase
-
-Spawn an exploration subagent with a fresh context to assess the impact of the changes in the
-codebase. Ask to explore without editing any files:
-
-- Files and modules the change affects with the reason for each.
-- Existing tests that may be affected by the change.
-- Documentation that must change with the behavior.
-- Relevant contracts, architectural constraints, and patterns to follow.
-- Save your notes in a temporary session file outside the repository that can be referenced
-  by other subagents.
-
-Call out any gaps, ambiguity or open questions that block development and if needed escalated
-to the user. Don't proceed unless this step has finished. 
-
-### 3. Create a list of ground-truth test scenarios
+### 2. Create a list of ground-truth test scenarios
 
 Spawn a subagent with a fresh context to create a list of test scenarios. Instruct it to:
 
+- Explore the codebase to identify files and contracts that are affected by the task.
 - Identify the expected behavior directly from the specifications and acceptance criteria.
 - Identify edge cases and failure modes.
 - Create a list of vertical test scenarios that exhaustively cover the expected behavior and
@@ -81,25 +60,22 @@ Spawn a subagent with a fresh context to create a list of test scenarios. Instru
   criterion.
 - Save the list of proposed test cases in a temporary session file outside the repository that 
   can be referenced by other subagents. Make sure that each test case can be traced back to 
-  the requirement or acceptance criteria they enable. 
+  the requirement or acceptance criterion it enables.
 
-### 4. Implement 
+### 3. Implement 
 
-Make sure work happens on a feature branch, not the default branch. If no
-feature branch is available create one following the specification's name:
-`feature/<spec-file-name>`.
+Make sure work happens on a feature branch, not the default branch. If no feature branch is 
+available create one branched from the mainline, following a short description of the feature:
+`feature/<feature-description>`.
 
 Spawn a coding subagent with a fresh context instructing it to implement the task using the `tdd`
 skill (if available). Brief it with:
 
-- Pointers to the task, acceptance criteria, and constraints from step 1.
-- Pointer to the test scenario list file from step 3.
-- Pointers to the findings from step 2 (affected files, tests, docs, contracts). These 
-  should be treated as a starting point not an authoritative list of files that need to change. 
-  The subagent is free to explore the codebase as needed and revise the list if necessary.
-- Ask to run pre-commit checks before returning and make sure they pass.
+- Pointers to the task, spec, design and context documents provided by the user. **Do not** copy 
+  their content.
+- Pointer to the test scenario list file from step 2.
 
-### 5. Verify
+### 4. Verify
 
 Spawn a verification subagent with a fresh context to review the generated code and identify 
 critical problems that need fixing. Ask for:
@@ -109,38 +85,42 @@ critical problems that need fixing. Ask for:
 - Run the broadest verification command the project defines, as documented in project 
   instructions or build files.
 
-Delegate findings to the previous coding subagent to fix them. Repeat the review if the fixes were
-substantial, re-using the previous verification and coding subagents as needed.
-
-### 6. Create or pull request (or update it)
-
-- Commit the changes with a clear message following the project's conventions.
-- Open a pull request (if one is not available) and push your changes. If a PR is already present use it.
-- Wait until the CI/CD checks are all green. If they fail, spawn a troubleshooting subagent to 
-  identify the cause. Delegate the fix back to the existing coding subagent. Then push upstream and 
-  verify the fix.
-
-### 7. Record the trail
-
-Skip this step if no TRAIL was given. Otherwise, also run it when stopping at any earlier step.
-
-- Append one record to the TRAIL using `references/task-record-template.md`. Create the file if
-  it does not exist.
-- Build it from the test scenario file (step 3), the checked subagent reports (steps 4 and 5)
-  and the CI results (step 6). Record "Decisions for review" as assumptions. Leave out sections
-  a stopped task never reached, and say so.
-- Commit the record. Push it, unless the caller said it will push it.
+Delegate findings to the previous coding subagent to fix them. Repeat the review if the fixes
+were substantial, re-using the previous verification and coding subagents as needed.
 
 ## Reporting
 
-When done, report:
+When finished, report back using the following format.
 
-- The pull request link.
-- The TRAIL path, if a record was appended.
-- A short summary of the change and the files affected.
-- The list of identified test scenarios traced to the corresponding requirements and acceptance criteria. 
-- Code review findings and how each was resolved or why it was skipped.
-- Evidence that proves that the code delivers what was intended and why it works (including verification 
-  commands run and their results).
-- If the CI/CD pipeline failed, mention why and how it was fixed.
-- Anything left unresolved or needing the user's attention.
+```markdown
+## <task id> <one line task objective>
+
+- **Outcome:** completed | blocked. If blocked, why and what is needed to unblock.
+- **Date:** <YYYY-MM-DD>
+- **Branch:** <branch name>
+
+### Test scenarios
+
+| Scenario | Traces to | Test location | Result |
+| --- | --- | --- | --- |
+| <behavior under test> | <reference to requirement or acceptance criterion> | <file and test name> | pass / fail / not run |
+
+### Files changed
+
+| Path | Reason |
+| --- | --- |
+| <repository relative path> | <why it changed in 1 sentence> |
+
+### Assumptions made
+
+- <assumption or decision made without the user>. Rationale: <explain why in 1 sentence>.
+
+### Issues found
+
+- **<exploration | review | CI | other>:** <issue>. Resolution: <how it was fixed, or why it was skipped or left open>.
+
+### Verification
+
+- `<command run>`: <result>, with a short excerpt of the relevant output.
+- <acceptance criterion or completion criterion>: <evidence that it holds>.
+```
