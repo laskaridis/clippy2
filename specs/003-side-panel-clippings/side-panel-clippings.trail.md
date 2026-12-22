@@ -119,3 +119,68 @@ Paths are relative to `extensions/chrome/`.
 - A type error, a lint error and a forbidden import in each of the three folders were reported, then removed.
 - An independent review gave PASS with no critical or optional findings. The unit tests caught all eight defects it
   injected.
+
+## TASK-003 The side panel lists the newest 20 clippings of the current page and follows its window's active tab
+
+- **Outcome:** completed
+- **Date:** 2026-12-22
+- **Branch:** side-panel-clippings
+
+### Test scenarios
+
+Paths are relative to `extensions/chrome/`.
+
+| Scenario | Traces to | Test location | Result |
+| --- | --- | --- | --- |
+| `listClippings` sends an encoded query and maps every answer to clippings or a reason | AC-002, AC-009, AC-010 | `test/api.test.js` | pass |
+| Only the current page's clippings are listed, newest first, whatever the fragment | AC-001, AC-002, AC-003, AC-019 | `e2e/sidepanel.e2e.js` | pass |
+| The list follows tab switches, closed tabs, links, back, forward and `pushState` | AC-017, AC-018 | `e2e/sidepanel.e2e.js` | pass |
+| A panel follows only its own window | AC-025 | `e2e/sidepanel.e2e.js` | pass |
+| Text only, with line breaks, literal markup and "Show more" over 300 characters | AC-004, AC-005, AC-006 | `test/clippings.test.js`, `e2e/sidepanel.e2e.js` | pass |
+| The empty, "Log in" and unreachable states are shown alone, and nothing is claimed while loading | AC-007 to AC-011 | `test/sidepanel.test.js`, `test/clippings.test.js`, `e2e/sidepanel.e2e.js` | pass |
+| A page change clears the list, and a late answer or a late `401` changes nothing | AC-020 | `test/sidepanel.test.js`, `e2e/sidepanel.e2e.js` | pass |
+| Page URLs are sent only when logged in, and never with a fragment | AC-026, AC-027 | `test/sidepanel.test.js`, `e2e/sidepanel.e2e.js` | pass |
+
+### Files changed
+
+| Path | Reason |
+| --- | --- |
+| `extensions/chrome/shared/api.js` | Adds `listClippings`. |
+| `extensions/chrome/sidepanel/clippings.js` | Loads and draws the clippings of one page. |
+| `extensions/chrome/sidepanel/messages.js` | Holds the message builders both panel modules use. |
+| `extensions/chrome/sidepanel/sidepanel.js`, `sidepanel.html` | Own the login and the current page, and style the list. |
+| `extensions/chrome/manifest.json` | Adds the `tabs` permission. |
+| `extensions/chrome/package.json`, `pnpm-lock.yaml` | Add `jsdom` for the unit tests. |
+| `extensions/chrome/eslint.config.js`, `playwright.config.js` | Allow `http://` test URLs, and correct the login count in a comment. |
+| `extensions/chrome/test/`, `extensions/chrome/e2e/` | Cover the list, the panel and the API. |
+| `docs/`, `LANGUAGE.md`, `CONTEXT.md`, `extensions/chrome/README.md` | Describe the list, the permission and the page URLs sent. |
+
+### Assumptions made
+
+- A failed session check with nothing listed shows "Clippy could not be reached." on any page. Rationale: the design's
+  failure rule has no exception for pages that are not `http` or `https`.
+- After a failed session check the login counts as unknown. Rationale: the next page change then asks for the session
+  before it sends a page URL.
+- Only the latest session check and tab read count. Rationale: the design has no rule for them, and an older answer
+  could show a wrong list or "Log in".
+- The empty message stays visible during a refresh. Rationale: AC-011 is about clippings that were never loaded.
+- `jsdom` is version 29. Rationale: newer versions need a newer Node than `package.json` asks for.
+- `sidepanel/messages.js` is not in the design. Rationale: it avoids writing the unreachable message twice.
+
+### Issues found
+
+- **exploration:** one existing e2e test expected no clippings request from the panel. Resolution: it now expects the
+  one request that the list adds.
+- **review:** removing the state reset after a logout or a failed check broke no unit test, although it would leak a
+  page URL. Resolution: three tests added, each shown to fail with its defect.
+- **other:** opening a new tab in the real panel requested one page's clippings twice. Resolution: left open. The
+  likely cause is a focus event, which refreshes by design. This was not confirmed.
+
+### Verification
+
+- `make chrome:check`: passes, with 263 unit tests.
+- `pnpm test:e2e`: 47 passed in 1.6 minutes, and again in the independent review. Only tests and docs changed since.
+- Without the `tabs` permission, all 10 e2e tests for the current page's clippings fail.
+- A throwaway script drove real side panels in Chromium. All 17 checks passed, in one window and in two.
+- An independent review gave PASS with no critical findings.
+- Not run by hand: README checks 26 to 28 in branded Chrome.

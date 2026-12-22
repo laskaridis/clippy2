@@ -17,9 +17,13 @@ export const FailureReason = Object.freeze({
 /**
  * @typedef {{ ok: false, reason: FailureReason }} ApiFailure
  * @typedef {{ ok: true } | ApiFailure} ApiResult
+ * @typedef {{ id: number, text: string }} Clipping
+ * @typedef {{ ok: true, clippings: Clipping[], nextCursor: string | null }} ClippingsPage
  * @typedef {{ text: string | undefined, url: string | undefined, title: string | undefined }} NewClipping
  * @typedef {ReturnType<typeof createClippyApi>} ClippyApi
  */
+
+const GET_JSON = Object.freeze({ method: "GET", headers: { Accept: "application/json" } });
 
 /**
  * Its operations authenticate with the web app's session cookie. Their promises never reject because of the network
@@ -33,10 +37,7 @@ export function createClippyApi(fetch) {
      * @returns {Promise<ApiResult>}
      */
     async checkSession() {
-      const response = await sendRequest(fetch, "/api/v1/session", {
-        method: "GET",
-        headers: { Accept: "application/json" },
-      });
+      const response = await sendRequest(fetch, "/api/v1/session", GET_JSON);
       if (response?.status === 204) return { ok: true };
       return { ok: false, reason: findFailureReason(response) };
     },
@@ -55,6 +56,19 @@ export function createClippyApi(fetch) {
       if (response?.status === 201) return { ok: true };
       if (response?.status === 422) return { ok: false, reason: findTextErrorReason(await readJsonBody(response)) };
       return { ok: false, reason: findFailureReason(response) };
+    },
+
+    /**
+     * Lists up to 20 of the user's clippings of the page at `url`, newest first. `cursor` is the `nextCursor` of an
+     * earlier answer and gives the clippings older than those. `nextCursor` is null when there are no older ones.
+     * @param {{ url: string, cursor?: string }} query
+     * @returns {Promise<ClippingsPage | ApiFailure>}
+     */
+    async listClippings({ url, cursor }) {
+      const query = new URLSearchParams({ url, ...(cursor === undefined ? {} : { cursor }) });
+      const response = await sendRequest(fetch, `/api/v1/clippings?${query}`, GET_JSON);
+      if (response?.status !== 200) return { ok: false, reason: findFailureReason(response) };
+      return parseClippingsPage(await readJsonBody(response));
     },
   };
 }
@@ -95,6 +109,35 @@ function findTextErrorReason(body) {
   if (codes.includes("too_long")) return FailureReason.TooLong;
   if (codes.includes("blank")) return FailureReason.Blank;
   return FailureReason.Failed;
+}
+
+/**
+ * @param {any} body a 200 body, `{ clippings: [{ id, text, ... }], next_cursor }` when well formed
+ * @returns {ClippingsPage | ApiFailure}
+ */
+function parseClippingsPage(body) {
+  if (!isClippingsPage(body)) return { ok: false, reason: FailureReason.Failed };
+
+  const clippings = body.clippings.map(({ id, text }) => ({ id, text }));
+  return { ok: true, clippings, nextCursor: body.next_cursor };
+}
+
+/**
+ * @param {any} body
+ * @returns {body is { clippings: Clipping[], next_cursor: string | null }}
+ */
+function isClippingsPage(body) {
+  return Array.isArray(body?.clippings) && body.clippings.every(isClipping) && isStringOrNull(body.next_cursor);
+}
+
+/** @param {any} clipping */
+function isClipping(clipping) {
+  return typeof clipping?.id === "number" && typeof clipping.text === "string";
+}
+
+/** @param {unknown} value */
+function isStringOrNull(value) {
+  return value === null || typeof value === "string";
 }
 
 /** @param {Response} response */

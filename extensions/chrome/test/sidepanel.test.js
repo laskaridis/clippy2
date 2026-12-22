@@ -1,0 +1,567 @@
+// @vitest-environment jsdom
+// Runs the side panel's entry point on its own page, with a stubbed browser and web app.
+import fs from "node:fs";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { BASE_URL } from "../config.js";
+
+const PANEL_HTML = fs.readFileSync("sidepanel/sidepanel.html", "utf8");
+const X = "https://example.com/x";
+const Y = "https://example.com/y";
+const Z = "https://example.com/z";
+const SETTINGS = "chrome://settings/";
+
+const EMPTY = "No clippings for this page yet.";
+const UNREACHABLE = "Clippy could not be reached.";
+const LOG_IN = "Log in";
+const NOTHING = "";
+const UNREACHABLE_ANSWERS = [undefined, 400, 403, 500];
+
+const captureListener = (listeners, name) => ({ addListener: (listener) => (listeners[name] = listener) });
+
+/** Waits until the panel has handled everything that already happened. */
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+/** Sent requests, named "session" or after the page URL whose clippings are asked for. The test answers each one. */
+function buildWebAppStub() {
+  const requests = [];
+  return {
+    fetch: (input) =>
+      new Promise((resolve, reject) => {
+        const { pathname, searchParams } = new URL(input);
+        const name = pathname === "/api/v1/session" ? "session" : searchParams.get("url");
+        requests.push({ name, resolve, reject });
+      }),
+    sent: () => requests.map((request) => request.name),
+    /** Answers the nth request with a status and texts, or refuses the connection when there is no status. */
+    async answer(n, status, ...texts) {
+      const { resolve, reject } = requests[n - 1];
+      const clippings = texts.map((text, index) => ({ id: index + 1, text }));
+      const body = status === 204 ? null : JSON.stringify({ clippings, next_cursor: null });
+      if (status) resolve(new Response(body, { status }));
+      else reject(new TypeError("Failed to fetch"));
+      await settle();
+    },
+  };
+}
+
+/** A window with one active tab. The test answers the tab reads itself while they are held. */
+function buildBrowserStub(url, { holdTabReads: startHeld = false } = {}) {
+  const listeners = {};
+  const heldReads = [];
+  let activeTab = url === null ? undefined : { id: 1, url };
+  let holdReads = startHeld;
+  return {
+    chrome: {
+      tabs: {
+        query: async () => {
+          const tabs = activeTab ? [activeTab] : [];
+          if (holdReads) await new Promise((resolve) => heldReads.push(resolve));
+          return tabs;
+        },
+        create: vi.fn(),
+        onActivated: captureListener(listeners, "activated"),
+        onUpdated: captureListener(listeners, "updated"),
+      },
+      action: { setBadgeText: vi.fn().mockResolvedValue(undefined) },
+      storage: { session: { get: async () => ({}), onChanged: captureListener(listeners, "stored") } },
+    },
+    async switchTo(url) {
+      activeTab = { id: 2, url };
+      listeners.activated({ tabId: 2, windowId: 1 });
+      await settle();
+    },
+    async navigateTo(url) {
+      activeTab = { ...activeTab, url };
+      listeners.updated(activeTab.id, { url }, activeTab);
+      await settle();
+    },
+    async updateTab(changes, tab = activeTab) {
+      listeners.updated(tab.id, changes, tab);
+      await settle();
+    },
+    async failClip() {
+      listeners.stored({ lastClip: { newValue: { id: "1", saved: false, reason: "blank" } } });
+      await settle();
+    },
+    holdTabReads: () => (holdReads = true),
+    async answerTabRead(n) {
+      heldReads[n - 1]();
+      await settle();
+    },
+  };
+}
+
+async function openPanel(url, options) {
+  const browser = buildBrowserStub(url, options);
+  const webApp = buildWebAppStub();
+  vi.stubGlobal("chrome", browser.chrome);
+  vi.stubGlobal("fetch", webApp.fetch);
+  document.body.replaceWith(new DOMParser().parseFromString(PANEL_HTML, "text/html").body);
+  await import("../sidepanel/sidepanel.js");
+  await settle();
+  return { ...browser, ...webApp };
+}
+
+async function openLoggedIn(url, ...texts) {
+  const panel = await openPanel(url);
+  await panel.answer(1, 204);
+  if (url.startsWith("http")) await panel.answer(2, 200, ...texts);
+  return panel;
+}
+
+async function openLoggedOut(url) {
+  const panel = await openPanel(url);
+  await panel.answer(1, 401);
+  return panel;
+}
+
+async function focusPanel() {
+  window.dispatchEvent(new Event("focus"));
+  await settle();
+}
+
+const shown = () => document.querySelector("main").textContent;
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.spyOn(window, "addEventListener");
+});
+
+afterEach(() => {
+  // Every opened panel listens on the same window, so the earlier ones must stop.
+  for (const [name, listener] of window.addEventListener.mock.calls) window.removeEventListener(name, listener);
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("opening the panel", () => {
+  test("shows nothing until the login is known, then only Log in, without sending the page", async () => {
+    const panel = await openPanel(X);
+    expect(shown()).toBe(NOTHING);
+
+    await panel.answer(1, 401);
+
+    expect(shown()).toBe(LOG_IN);
+    expect(panel.sent()).toEqual(["session"]);
+  });
+
+  test("asks for the page's clippings once the user is known to be logged in", async () => {
+    const panel = await openPanel(X);
+    expect(panel.sent()).toEqual(["session"]);
+
+    await panel.answer(1, 204);
+    expect(shown()).toBe(NOTHING);
+    await panel.answer(2, 200, "first", "second");
+
+    expect(shown()).toBe("firstsecond");
+    expect(panel.sent()).toEqual(["session", X]);
+  });
+
+  test.each([
+    SETTINGS,
+    "file:///tmp/a.html",
+    "about:blank",
+    "chrome-extension://abc/page.html",
+    `view-source:${X}`,
+    `blob:${X}`,
+    undefined,
+    null,
+  ])("shows the empty message for a tab at %s without asking for clippings", async (url) => {
+    const panel = await openPanel(url);
+    expect(shown()).toBe(NOTHING);
+
+    await panel.answer(1, 204);
+
+    expect(shown()).toBe(EMPTY);
+    expect(panel.sent()).toEqual(["session"]);
+  });
+
+  test.each([undefined, 403, 500])("says that Clippy could not be reached for a check answered %s", async (status) => {
+    const panel = await openPanel(X);
+
+    await panel.answer(1, status);
+
+    expect(shown()).toBe(UNREACHABLE);
+    expect(panel.sent()).toEqual(["session"]);
+  });
+
+  test("uses the page that is current when the login is confirmed", async () => {
+    const panel = await openPanel(X);
+
+    await panel.switchTo(Y);
+    await panel.answer(1, 204);
+
+    expect(panel.sent()).toEqual(["session", Y]);
+  });
+
+  test("sends no page when the user moved to a page that cannot be clipped before the login is confirmed", async () => {
+    const panel = await openPanel(X);
+
+    await panel.switchTo(SETTINGS);
+    await panel.answer(1, 204);
+
+    expect(shown()).toBe(EMPTY);
+    expect(panel.sent()).toEqual(["session"]);
+  });
+
+  test("sends nothing on focus until the first page is read", async () => {
+    const panel = await openPanel(X, { holdTabReads: true });
+
+    await focusPanel();
+    expect(panel.sent()).toEqual([]);
+
+    // The first read is the panel's own, the second clears the badge.
+    await panel.answerTabRead(1);
+    expect(panel.sent()).toEqual(["session"]);
+  });
+
+  test("sends no page visited before the user turns out to be logged out", async () => {
+    const panel = await openPanel(X);
+
+    await panel.switchTo(Y);
+    await panel.navigateTo(Z);
+    await panel.answer(1, 401);
+
+    expect(shown()).toBe(LOG_IN);
+    expect(panel.sent()).toEqual(["session"]);
+  });
+});
+
+describe("following the current page", () => {
+  test.each(["switchTo", "navigateTo"])("clears the list at once and shows the new page's on %s", async (move) => {
+    const panel = await openLoggedIn(X, "from x");
+
+    await panel[move](Y);
+    expect(shown()).toBe(NOTHING);
+    await panel.answer(3, 200, "from y");
+
+    expect(shown()).toBe("from y");
+    expect(panel.sent()).toEqual(["session", X, Y]);
+  });
+
+  test.each([
+    ["https://example.com/a?id=1#x", "https://example.com/a?id=1"],
+    ["https://example.com/a#", "https://example.com/a"],
+    ["https://example.com/#/route?q=1#z", "https://example.com/"],
+  ])("asks for %s without its fragment", async (url, page) => {
+    const panel = await openLoggedIn(url, "text");
+
+    expect(panel.sent()).toEqual(["session", page]);
+  });
+
+  test("leaves an expanded text alone when only the fragment changes or nothing does", async () => {
+    const longText = "a".repeat(301);
+    const panel = await openLoggedIn(X, longText);
+    document.querySelector("main button").click();
+
+    await panel.navigateTo(`${X}#one`);
+    await panel.navigateTo(`${X}#two`);
+    await panel.navigateTo(X);
+    await panel.updateTab({ status: "loading" });
+    await panel.updateTab({ title: "New title" });
+    await panel.switchTo(X);
+
+    expect(shown()).toBe(longText);
+    expect(panel.sent()).toEqual(["session", X]);
+  });
+
+  test.each(["https://e.com/a?id=2", "https://e.com/a", "https://e.com/a/?id=1", "http://e.com/a?id=1"])(
+    "treats %s as another page than https://e.com/a?id=1",
+    async (url) => {
+      const panel = await openLoggedIn("https://e.com/a?id=1", "text");
+
+      await panel.navigateTo(url);
+
+      expect(panel.sent().at(-1)).toBe(url);
+      expect(shown()).toBe(NOTHING);
+    },
+  );
+
+  test("ignores a tab in the background", async () => {
+    const panel = await openLoggedIn(X, "from x");
+
+    await panel.updateTab({ url: Y }, { id: 9, url: Y });
+
+    expect(shown()).toBe("from x");
+    expect(panel.sent()).toEqual(["session", X]);
+  });
+
+  test("shows the empty message on a page that cannot be clipped without a request, and lists on return", async () => {
+    const panel = await openLoggedIn(X, "from x");
+
+    await panel.switchTo(SETTINGS);
+    expect(shown()).toBe(EMPTY);
+    expect(panel.sent()).toEqual(["session", X]);
+
+    await panel.switchTo(X);
+    await panel.answer(3, 200, "from x again");
+    expect(shown()).toBe("from x again");
+  });
+
+  test.each(UNREACHABLE_ANSWERS)(
+    "says that Clippy could not be reached for a page answered %s, and still follows",
+    async (status) => {
+      const panel = await openLoggedIn(X, "from x");
+
+      await panel.switchTo(Y);
+      await panel.answer(3, status);
+      expect(shown()).toBe(UNREACHABLE);
+
+      await panel.switchTo(Z);
+      await panel.answer(4, 200, "from z");
+      expect(shown()).toBe("from z");
+      expect(panel.sent()).toEqual(["session", X, Y, Z]);
+    },
+  );
+
+  test("leaves the list alone and sends nothing when a clip fails", async () => {
+    const panel = await openLoggedIn(X, "from x");
+
+    await panel.failClip();
+
+    expect(document.querySelector("[role=alert]").textContent).toContain("There is no text to clip.");
+    expect(shown()).toBe("from x");
+    expect(panel.sent()).toEqual(["session", X]);
+  });
+});
+
+describe("late answers", () => {
+  test.each([
+    ["clippings", 200, ["from x"]],
+    ["no clippings", 200, []],
+    ["a failure", 500, []],
+    ["a logout", 401, []],
+  ])("ignores %s for a previous page", async (_label, status, texts) => {
+    const panel = await openPanel(X);
+    await panel.answer(1, 204);
+    await panel.switchTo(Y);
+
+    await panel.answer(2, status, ...texts);
+    expect(shown()).toBe(NOTHING);
+
+    await panel.answer(3, 200, "from y");
+    expect(shown()).toBe("from y");
+    await panel.switchTo(Z);
+    expect(panel.sent()).toEqual(["session", X, Y, Z]);
+  });
+
+  test("keeps the empty message of a page that cannot be clipped", async () => {
+    const panel = await openPanel(X);
+    await panel.answer(1, 204);
+    await panel.switchTo(SETTINGS);
+
+    await panel.answer(2, 401);
+
+    expect(shown()).toBe(EMPTY);
+  });
+
+  test("shows the last answer for a page the user left and came back to", async () => {
+    const panel = await openPanel(X);
+    await panel.answer(1, 204);
+    await panel.switchTo(Y);
+    await panel.switchTo(X);
+
+    await panel.answer(4, 200, "from x, second");
+    await panel.answer(3, 200, "from y");
+    await panel.answer(2, 200, "from x, first");
+
+    expect(shown()).toBe("from x, second");
+  });
+
+  test("ends on the later page when tab reads are answered out of order", async () => {
+    const panel = await openLoggedIn(X, "from x");
+    panel.holdTabReads();
+    await panel.switchTo(Y);
+    await panel.switchTo(Z);
+
+    await panel.answerTabRead(2);
+    await panel.answerTabRead(1);
+
+    expect(panel.sent()).toEqual(["session", X, Z]);
+  });
+});
+
+describe("logged out", () => {
+  test("replaces the list with Log in when the user turns out to be logged out", async () => {
+    const panel = await openLoggedIn(X, "from x");
+
+    await panel.switchTo(Y);
+    await panel.answer(3, 401);
+
+    expect(shown()).toBe(LOG_IN);
+  });
+
+  test("sends nothing while Log in is shown", async () => {
+    const panel = await openLoggedOut(X);
+
+    await panel.switchTo(Y);
+    await panel.navigateTo(Z);
+    await panel.navigateTo(`${Z}#fragment`);
+    await panel.switchTo(SETTINGS);
+
+    expect(shown()).toBe(LOG_IN);
+    expect(panel.sent()).toEqual(["session"]);
+  });
+
+  test("keeps Log in when an earlier request is answered later", async () => {
+    const panel = await openPanel(X);
+    await panel.answer(1, 204);
+    await focusPanel();
+    await panel.answer(3, 401);
+
+    await panel.answer(2, 200, "from x");
+
+    expect(shown()).toBe(LOG_IN);
+  });
+});
+
+describe("returning to the panel", () => {
+  test("lists the page that is current now after logging in elsewhere", async () => {
+    const panel = await openLoggedOut(X);
+    await panel.switchTo(Y);
+
+    await focusPanel();
+    await panel.answer(2, 204);
+    await panel.answer(3, 200, "from y");
+
+    expect(shown()).toBe("from y");
+    expect(panel.sent()).toEqual(["session", "session", Y]);
+  });
+
+  test("checks the login again after a list gave way to Log in", async () => {
+    const panel = await openLoggedIn(X, "from x");
+    await focusPanel();
+    await panel.answer(3, 401);
+
+    await focusPanel();
+    expect(panel.sent()).toEqual(["session", X, X, "session"]);
+    await panel.answer(4, 204);
+    await panel.answer(5, 200, "from x again");
+
+    expect(shown()).toBe("from x again");
+    expect(panel.sent()).toEqual(["session", X, X, "session", X]);
+  });
+
+  test("keeps Log in when the user is still logged out", async () => {
+    const panel = await openLoggedOut(X);
+
+    await focusPanel();
+    await panel.answer(2, 401);
+
+    expect(shown()).toBe(LOG_IN);
+    expect(panel.sent()).toEqual(["session", "session"]);
+  });
+
+  test.each([
+    [200, "new"],
+    [401, LOG_IN],
+    [500, "from x"],
+  ])("asks only for the listed page's clippings, answered %i", async (status, expected) => {
+    const panel = await openLoggedIn(X, "from x");
+
+    await focusPanel();
+    expect(shown()).toBe("from x");
+    await panel.answer(3, status, "new");
+
+    expect(shown()).toBe(expected);
+    expect(panel.sent()).toEqual(["session", X, X]);
+  });
+
+  test.each([
+    [204, EMPTY],
+    [401, LOG_IN],
+    [500, UNREACHABLE],
+  ])("checks only the login on a page that cannot be clipped, answered %i", async (status, expected) => {
+    const panel = await openLoggedIn(SETTINGS);
+
+    await focusPanel();
+    expect(shown()).toBe(EMPTY);
+    await panel.answer(2, status);
+
+    expect(shown()).toBe(expected);
+    expect(panel.sent()).toEqual(["session", "session"]);
+  });
+
+  test.each([
+    ["the panel gets focus", focusPanel, X],
+    ["the user moves to another page", (panel) => panel.switchTo(Y), Y],
+  ])("checks the login again after a failed check when %s", async (_label, act, page) => {
+    const panel = await openPanel(X);
+    await panel.answer(1, 500);
+
+    await act(panel);
+    expect(panel.sent()).toEqual(["session", "session"]);
+    await panel.answer(2, 204);
+    await panel.answer(3, 200, "text");
+
+    expect(shown()).toBe("text");
+    expect(panel.sent()).toEqual(["session", "session", page]);
+  });
+
+  test.each([
+    ["logged in on a page that cannot be clipped", () => openLoggedIn(SETTINGS)],
+    ["logged out", () => openLoggedOut(X)],
+  ])("forgets the login of a user who was %s when a check on focus fails", async (_label, open) => {
+    const panel = await open();
+    await focusPanel();
+    await panel.answer(2, 500);
+
+    await panel.switchTo(Y);
+    expect(panel.sent()).toEqual(["session", "session", "session"]);
+    await panel.answer(3, 500);
+    await focusPanel();
+
+    expect(shown()).toBe(UNREACHABLE);
+    expect(panel.sent()).toEqual(["session", "session", "session", "session"]);
+  });
+
+  test("checks the login again after a failed check when moving to a page that cannot be clipped", async () => {
+    const panel = await openPanel(X);
+    await panel.answer(1, 500);
+
+    await panel.switchTo(SETTINGS);
+    await panel.answer(2, 204);
+
+    expect(shown()).toBe(EMPTY);
+    expect(panel.sent()).toEqual(["session", "session"]);
+  });
+});
+
+describe("overlapping login checks", () => {
+  test.each([
+    [204, 401, NOTHING, ["session", "session", "session", X]],
+    [401, 204, LOG_IN, ["session", "session", "session"]],
+    [204, 204, NOTHING, ["session", "session", "session", X]],
+  ])("a check answered %i wins over an earlier one answered later with %i", async (...row) => {
+    const [later, earlier, expected, sent] = row;
+    const panel = await openLoggedOut(X);
+    await focusPanel();
+    await focusPanel();
+
+    await panel.answer(3, later);
+    await panel.answer(2, earlier);
+
+    expect(shown()).toBe(expected);
+    expect(panel.sent()).toEqual(sent);
+  });
+
+  test("a check from a page the user left does not undo a later logout", async () => {
+    const panel = await openLoggedIn(SETTINGS);
+    await focusPanel();
+    await panel.switchTo(X);
+    await panel.answer(3, 401);
+
+    await panel.answer(2, 204);
+
+    expect(shown()).toBe(LOG_IN);
+    expect(panel.sent()).toEqual(["session", "session", X]);
+  });
+});
+
+test("Log in opens the login page in a new tab", async () => {
+  const panel = await openLoggedOut(X);
+
+  document.querySelector("main button").click();
+
+  expect(panel.chrome.tabs.create).toHaveBeenCalledExactlyOnceWith({ url: `${BASE_URL}/users/sign_in` });
+});

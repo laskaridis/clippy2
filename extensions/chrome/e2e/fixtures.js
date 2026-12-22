@@ -16,6 +16,7 @@ export const API_URL = `${BASE_URL}/api/v1/clippings`;
 export const HOST_PAGE_URL = `${BASE_URL}/e2e/host.html`;
 export const SAME_ORIGIN_FRAME_URL = `${BASE_URL}/e2e/frame.html`;
 export const CROSS_ORIGIN_FRAME_URL = "http://127.0.0.1:4000/e2e/frame.html";
+const WEB_PAGES_URL = "http://127.0.0.1:4000/e2e/";
 export const HOST_PAGE_TITLE = "Clippy e2e host page";
 
 const EXTENSION_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -72,7 +73,52 @@ function page(route) {
     return `<!doctype html><title>${HOST_PAGE_TITLE}</title>
       <iframe src="${SAME_ORIGIN_FRAME_URL}"></iframe><iframe src="${CROSS_ORIGIN_FRAME_URL}"></iframe>`;
   }
-  return "<!doctype html><title>Clippy e2e frame</title>";
+  if (url === CROSS_ORIGIN_FRAME_URL || url === SAME_ORIGIN_FRAME_URL) {
+    return "<!doctype html><title>Clippy e2e frame</title>";
+  }
+  return `<!doctype html><title>Clippy e2e web page</title>
+    <a href="#section">Go to section</a> <a href="${buildWebPageUrl("linked")}">Go to linked page</a>`;
+}
+
+/**
+ * A page for the side panel to follow. Chrome reveals the URLs of BASE_URL tabs through host_permissions alone, so
+ * only pages on another origin prove that the extension can follow tabs.
+ * @param {string} name its path, with an optional query and fragment
+ */
+export function buildWebPageUrl(name) {
+  return `${WEB_PAGES_URL}${name}`;
+}
+
+/**
+ * Opens a page in a new tab and brings it to the front of its window.
+ * @param {import("@playwright/test").BrowserContext} context
+ * @param {string} url
+ */
+export async function openWebPage(context, url) {
+  const webPage = await context.newPage();
+  await webPage.goto(url);
+  await webPage.bringToFront();
+  return webPage;
+}
+
+/**
+ * Saves a clipping from the service worker the same way shared/api.js does, without a page to clip from.
+ * @param {import("@playwright/test").Worker} serviceWorker
+ * @param {{ text: string, url: string }} clipping
+ */
+export function postClipping(serviceWorker, clipping) {
+  return serviceWorker.evaluate(
+    async ({ apiUrl, clipping }) => {
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ clipping }),
+      });
+      return { status: response.status, body: await response.json() };
+    },
+    { apiUrl: API_URL, clipping },
+  );
 }
 
 /**

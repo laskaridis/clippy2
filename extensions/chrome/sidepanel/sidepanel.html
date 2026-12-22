@@ -34,8 +34,25 @@
         background: #fdecea;
         color: #c62828;
       }
-      [role="alert"] p {
+      [role="alert"] p,
+      main p {
         margin: 0;
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        padding: 12px 0;
+        border-bottom: 1px solid #ddd;
+      }
+      li p {
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+      li button {
+        margin-top: 8px;
       }
     </style>
     <script type="module" src="sidepanel.js"></script>

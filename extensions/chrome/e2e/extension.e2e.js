@@ -1,20 +1,15 @@
-import { API_URL, EXTENSION_ID, expect, HOST_PAGE_URL, logIn, openSelection, savedTexts, test } from "./fixtures.js";
+import {
+  EXTENSION_ID,
+  expect,
+  HOST_PAGE_URL,
+  logIn,
+  openSelection,
+  postClipping,
+  savedTexts,
+  test,
+} from "./fixtures.js";
 
-/**
- * Posts a clipping from the service worker the same way shared/api.js does.
- * @param {import("@playwright/test").Worker} serviceWorker
- */
-function postClipping(serviceWorker) {
-  return serviceWorker.evaluate(async (apiUrl) => {
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ clipping: { text: "From the service worker", url: "https://example.com/" } }),
-    });
-    return { status: response.status, body: await response.json() };
-  }, API_URL);
-}
+const CLIPPING = { text: "From the service worker", url: "https://example.com/" };
 
 /**
  * Makes the service worker's own click listener clip the selection on the host page. Relies on the undocumented
@@ -47,14 +42,14 @@ test("the extension loads with the pinned ID", async ({ serviceWorker }) => {
 });
 
 test("the API rejects a clip from the service worker when logged out", async ({ serviceWorker }) => {
-  expect(await postClipping(serviceWorker)).toMatchObject({ status: 401 });
+  expect(await postClipping(serviceWorker, CLIPPING)).toMatchObject({ status: 401 });
 });
 
 // The API requires both the session cookie and the extension Origin, so a 201 proves Chrome sends them.
 test("the API saves a clip from the service worker when logged in", async ({ context, serviceWorker }) => {
   await logIn(context);
 
-  expect(await postClipping(serviceWorker)).toMatchObject({ status: 201, body: { text: "From the service worker" } });
+  expect(await postClipping(serviceWorker, CLIPPING)).toMatchObject({ status: 201, body: CLIPPING });
 });
 
 // Chrome resolves a relative icon path against the service worker's folder and shows no notification without its icon.
