@@ -45,6 +45,9 @@ gem "opentelemetry-exporter-otlp", "~> 0.37"
 gem "opentelemetry-instrumentation-rails", "~> 0.42"
 gem "opentelemetry-instrumentation-pg", "~> 0.37"
 
+# One JSON log line per request [https://github.com/roidrage/lograge]
+gem "lograge", "~> 0.16"
+
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
 
