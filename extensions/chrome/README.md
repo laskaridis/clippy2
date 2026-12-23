@@ -82,8 +82,9 @@ with coverage), run `make chrome:check` from the repository root.
 app on port 3000 in development (`bin/rails db:prepare && bin/rails server`) with the env in `WEB_APP_ENV` from
 `playwright.config.js`, or reuses one already running there outside CI. A reused app must have the same
 `CLIPPY_EXTENSION_ID` and a `LOGIN_RATE_LIMIT` well above 50, such as the 1000 in `web/.env.example`, because a run logs
-in about 50 times. Postgres must be running. Each test creates a confirmed user with `bin/rails runner` in the
-development database and logs in at `/users/sign_in`, so Mailpit is not needed.
+in about 50 times. Postgres must be running. `e2e/users.js` creates a batch of confirmed users with `bin/rails runner`
+in the development database before the tests run, and another if they run out. Each login at `/users/sign_in` takes an
+unused one, so Mailpit is not needed.
 
 ```sh
 pnpm exec playwright install chromium
