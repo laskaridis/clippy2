@@ -32,11 +32,15 @@ change.
 - The app does not depend on OpenTelemetry APIs that are still in development.
 - Metrics and logs never block on the collector, because it scrapes the first and reads the second. Only traces are
   pushed, and their export is off when no endpoint is set.
-- The app follows factor XI in every environment. Production can route the same `stdout` stream elsewhere without code
-  changes.
+- The app follows factor XI in development and production. Tests still write `web/log/test.log`, the Rails default.
+- Production can route the same `stdout` stream elsewhere, but its `log_tags` setting puts the request id before the
+  JSON of each request line. A collector there must expect that, or the setting must go.
 - Logs reach Loki only when the app is started through `bin/dev`, because its process runner does the copying.
 - Developers maintain three libraries and three collection paths instead of one.
 - Custom counters are written against Yabeda. Moving to OpenTelemetry metrics later means rewriting them.
+- Metrics live in the memory of the process that records them, and only the one Puma process serves them. Several Puma
+  workers would give incomplete request metrics, and Solid Queue running jobs in its own processes, as in production,
+  would lose the account email counters. Production needs a solution for both.
 - Logs are linked to traces only if Lograge adds the trace id to each line.
 - `stdout` mixes request lines with all other `Rails.logger` messages, including SQL values and email bodies. The
   collector must keep only the request lines, and a mistake in that filter would send sensitive values to Loki.
@@ -50,7 +54,7 @@ change.
   **Cons:** The Ruby implementations of metrics and logs are still in development.
   **Rejected:** Two of the three signals would rest on APIs that are not stable.
 
-- Let the app write request logs to a dedicated file, as issue 43 proposes.
+- Let the app write request logs to a dedicated file.
   **Pros:** The file holds only request lines, so no sensitive message can reach Loki.
   **Cons:** The app writes and manages a log file.
   **Rejected:** It breaks factor XI, which the Twelve-Factor App ADR adopts.

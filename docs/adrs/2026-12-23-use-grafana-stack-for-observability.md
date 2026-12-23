@@ -33,7 +33,7 @@ five, and agents can query all of them from the shell with Grafana's CLI, [gcx](
   them.
 - We maintain a copy of the image's collector configuration, which must be compared with the default on every image
   upgrade.
-- Agents and developers must know three query languages, so we need to document example queries.
+- Agents and developers must know three query languages, so we maintain [example queries](../OBSERVABILITY.md).
 - Production will need its own decision on how to host these services. The app's instrumentation and most dashboards and
   queries can be reused there, but the container cannot.
 
@@ -58,6 +58,7 @@ five, and agents can query all of them from the shell with Grafana's CLI, [gcx](
   **Pros:** The lightest option, with one container and no storage to manage.
   **Cons:** It is made for short-term diagnostics and accepts only OpenTelemetry data.
   **Rejected:** It cannot scrape metrics or read log files, and it has no custom dashboards.
+
 - A hosted service such as Grafana Cloud, Datadog or Honeycomb.
   **Pros:** Nothing to run locally, and ready for production.
   **Cons:** Every developer needs an account and a network connection, and telemetry leaves the machine.
