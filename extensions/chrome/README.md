@@ -60,7 +60,7 @@ Then update `key` in `src/manifest.json`, this README and `CLIPPY_EXTENSION_ID` 
 1. Start the web app on `http://localhost:3000` with `CLIPPY_EXTENSION_ID` set. See [web/README.md](../../web/README.md)
    for the other variables it needs to boot.
 2. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick `extensions/chrome/src/`.
-3. Check the card shows the ID above. Chrome may warn that the folder contains a key file. It is harmless locally.
+3. Check the card shows the ID above.
 4. Log in to the web app in the same Chrome profile. A new account must confirm its email first, through the link
    shown in Mailpit at http://localhost:8025, or log in with Google.
 
@@ -73,8 +73,8 @@ pnpm test
 
 `pnpm test:coverage` runs the unit tests with a coverage report.
 
-To run every check CI runs (lint, formatting, type check, dependency audit and unit tests with coverage), run
-`make chrome:check` from the repository root.
+To run every check CI runs except the end-to-end tests (lint, formatting, type check, dependency audit and unit tests
+with coverage), run `make chrome:check` from the repository root.
 
 ### End-to-end tests
 

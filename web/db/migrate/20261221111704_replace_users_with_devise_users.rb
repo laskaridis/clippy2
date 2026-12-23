@@ -1,5 +1,5 @@
 # Devise replaces the PoC authentication: logins move to the cookie session and users get Devise's columns. PoC
-# accounts and their clippings are not carried over (see specs/002-devise-authentication).
+# accounts and their clippings are not carried over (see specs/done/002-devise-authentication).
 class ReplaceUsersWithDeviseUsers < ActiveRecord::Migration[8.1]
   def up
     drop_table :sessions

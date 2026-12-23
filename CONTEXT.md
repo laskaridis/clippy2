@@ -90,7 +90,7 @@ The extension's side panel also lists the clippings of the [current page](LANGUA
 Clipped (created by an accepted clip) → deleted (permanently, by its owner). There are no other states.
 
 Evidence: [Clippy PoC spec](specs/done/001-clippy-poc/clippy-poc.spec.md),
-[Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md),
+[Devise authentication spec](specs/done/002-devise-authentication/devise-authentication.spec.md),
 [Side panel clippings spec](specs/003-side-panel-clippings/side-panel-clippings.spec.md),
 [ADR: Extension security](docs/adrs/2026-11-06-extension-security.md),
 [ADR: Devise for authentication](docs/adrs/2026-12-21-use-devise-for-authentication.md).
