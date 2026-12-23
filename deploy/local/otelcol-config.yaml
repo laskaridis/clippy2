@@ -1,6 +1,6 @@
 # Copy of /otel-lgtm/otelcol-config.yaml in grafana/otel-lgtm:0.44.0.
 # Compare it with the default on every image upgrade.
-# Added to the default: the file_log receiver.
+# Added to the default: the file_log and prometheus/clippy-web receivers.
 receivers:
   otlp:
     protocols:
@@ -18,6 +18,14 @@ receivers:
           scrape_interval: 1s
           static_configs:
             - targets: ["127.0.0.1:8888"]
+  # The metrics of the Rails app on the host (web/lib/metrics_server.rb). Compose sets METRICS_HOST.
+  prometheus/clippy-web:
+    config:
+      scrape_configs:
+        - job_name: clippy-web
+          scrape_interval: 5s
+          static_configs:
+            - targets: ["${env:METRICS_HOST}:9394"]
   # The output of the Rails app, which bin/dev copies to this file. It also holds SQL values and email bodies, so only
   # request lines (web/config/initializers/request_log.rb) may pass. A deliberately forged request line can pass too.
   file_log:
@@ -72,7 +80,7 @@ service:
       exporters: [otlp_http/traces]
       #exporters: [otlp_http/traces,debug/traces]
     metrics:
-      receivers: [otlp, prometheus/collector]
+      receivers: [otlp, prometheus/collector, prometheus/clippy-web]
       processors: [batch]
       exporters: [otlp_http/metrics]
       #exporters: [otlp_http/metrics,debug/metrics]

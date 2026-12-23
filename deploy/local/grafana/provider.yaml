@@ -1,0 +1,10 @@
+apiVersion: 1
+
+providers:
+  - name: Clippy
+    type: file
+    # Above 10 seconds Grafana reads the files again. Otherwise it waits for file events, which do not reach Docker on
+    # a Mac.
+    updateIntervalSeconds: 15
+    options:
+      path: /var/lib/clippy-dashboards

@@ -79,6 +79,8 @@ GEM
       public_suffix (>= 2.0.2, < 8.0)
     anonymous_loader (0.1.7)
       version_gem (~> 1.1, >= 1.1.19)
+    anyway_config (2.9.1)
+      ruby-next-core (~> 1.0)
     ast (2.4.3)
     auth-sanitizer (0.2.7)
       version_gem (~> 1.1, >= 1.1.18)
@@ -399,6 +401,8 @@ GEM
     prism (2.3.0-x86_64-darwin)
     prism (2.3.0-x86_64-linux-gnu)
     prism (2.3.0-x86_64-linux-musl)
+    prometheus-client (4.2.5)
+      base64
     propshaft (1.3.2)
       actionpack (>= 7.0.0)
       activesupport (>= 7.0.0)
@@ -529,6 +533,7 @@ GEM
     rubocop-rspec (3.11.0)
       lint_roller (~> 1.1)
       rubocop (~> 1.92)
+    ruby-next-core (1.2.1)
     ruby-progressbar (1.13.0)
     rubyzip (3.9.0)
     securerandom (0.4.1)
@@ -601,6 +606,23 @@ GEM
     websocket-extensions (0.3.0)
     xpath (3.2.0)
       nokogiri (~> 1.8)
+    yabeda (0.16.0)
+      anyway_config (>= 1.0, < 3)
+      concurrent-ruby
+      dry-initializer
+    yabeda-prometheus (0.9.1)
+      prometheus-client (>= 3.0, < 5.0)
+      rack
+      yabeda (~> 0.10)
+    yabeda-puma-plugin (0.9.0)
+      json
+      puma
+      yabeda (~> 0.5)
+    yabeda-rails (0.11.0)
+      activesupport
+      anyway_config (>= 1.3, < 3)
+      railties
+      yabeda (~> 0.8)
     zeitwerk (2.8.3)
 
 PLATFORMS
@@ -657,6 +679,9 @@ DEPENDENCIES
   turbo-rails
   tzinfo-data
   web-console
+  yabeda-prometheus (~> 0.9)
+  yabeda-puma-plugin (~> 0.9)
+  yabeda-rails (~> 0.11)
 
 BUNDLED WITH
    2.6.9
