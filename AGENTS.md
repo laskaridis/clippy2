@@ -29,7 +29,6 @@
 ## Commands
 
 - `make local:env:up` starts the local external services and `make local:env:down` stops them.
-- `make local:gcx:env` prints the env variables `gcx` needs to query the local telemetry, with a new read only token.
 - `make web:check` runs all pre-commit checks for `web/`.
 - `make chrome:check` runs all pre-commit checks for `extensions/chrome`.
 - `make secrets:check` scans the whole git history for leaked secrets with `gitleaks`. Requires `gitleaks` installed.

@@ -6,37 +6,21 @@ the shell. People can use Grafana at http://localhost:3001 instead.
 ## Set up
 
 1. [Install `gcx`](https://github.com/grafana/gcx/blob/main/docs/sources/installation.md). The examples were tested with
-   version 1.12.0. You also need `jq`.
+   version 1.12.0.
 2. Start the services with `make local:env:up` and the app with `bin/dev` in `web/`. In the background use
    `bin/dev web`, because the Tailwind watcher stops when `stdin` is closed and takes the app with it.
    This does not rebuild the CSS.
-3. Add a new token to the git ignored `.env` next to the `.envrc` that `direnv` loads in your checkout. A worktree can
-   have its own copy of both. `direnv status` shows the path. The `.envrc` must load `.env` with `dotenv`. The output
-   also turns off the usage statistics `gcx` sends to Grafana Labs.
+3. Point `gcx` at the local Grafana. The last variable turns off the usage statistics it sends to Grafana Labs.
 
    ```sh
-   make -s local:gcx:env >> .env
+   export GRAFANA_SERVER=http://localhost:3001 GRAFANA_ORG_ID=1 GCX_TELEMETRY=disabled
    ```
 
-4. Check the token. This prints a name that starts with `sa-`, or fails with a 401 if the token is missing or no longer
-   valid.
+Each new shell needs step 3 again. If you are an agent whose commands each run in a new shell, start every command that
+uses `gcx` with that line.
 
-   ```sh
-   gcx api /api/user --jq .login
-   ```
-
-If your shell does not load `direnv`, put `direnv exec .` before each `gcx` command.
-
-The token is lost when the container is recreated. Repeat steps 3 and 4 then. The last token in `.env` wins.
-
-## What the token protects
-
-The token has Grafana's Viewer role. It can query all data sources, but cannot change dashboards, data sources or
-telemetry. It guards against mistakes, not against misuse.
-
-- The image gives anyone on this machine without a valid token the Admin role. Queries still work with a missing or old
-  token, but so do changes, so do step 4 before you rely on it.
-- Grafana passes GET requests on to the stores, and one of them shuts Loki down. Use `gcx api` only for the check above.
+`gcx` needs no login and has full access to the local Grafana. Agents must only query and never change or delete
+anything. Do not use `gcx api`, because Grafana passes requests on to the stores and one of them shuts Loki down.
 
 ## Example queries
 
@@ -83,7 +67,7 @@ gcx traces query -d tempo '{ resource.service.name = "clippy-web" && kind = serv
   with (most_recent=true)' --since 1h -o table
 ```
 
-Which queries did a request run, and how long did each take? This uses the `trace_id` from above.
+Which queries did a request run, and how long did each take? In a new shell, set `trace_id` first, as above.
 
 ```sh
 gcx traces get -d tempo "$trace_id" --llm --jq '[.trace.services[].scopes[].spans[]
