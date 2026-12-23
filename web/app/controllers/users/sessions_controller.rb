@@ -11,6 +11,7 @@ class Users::SessionsController < Devise::SessionsController
       attempts = cache_store.increment("login-attempts:#{request.remote_ip}", 1, expires_in: LOGIN_ATTEMPTS_WINDOW)
       return unless attempts && attempts > Rails.configuration.x.login_rate_limit
 
+      Yabeda.clippy.logins_total.increment({ method: :password, result: :rate_limited })
       redirect_to new_user_session_path, alert: t(".rate_limited"), status: :see_other
     end
 end
