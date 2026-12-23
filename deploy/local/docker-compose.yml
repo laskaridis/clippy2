@@ -27,8 +27,9 @@ services:
   otel-lgtm:
     image: grafana/otel-lgtm:0.44.0
     ports:
-      - "3001:3000"
-      - "4318:4318"
+      # This machine only, because the image makes every visitor an admin and accepts telemetry from anyone.
+      - "127.0.0.1:3001:3000"
+      - "127.0.0.1:4318:4318"
     environment:
       METRICS_HOST: ${METRICS_HOST:-host.docker.internal}
     volumes:
