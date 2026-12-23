@@ -26,6 +26,7 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   reporter: "list",
+  globalSetup: "./e2e/users.js",
   webServer: {
     command: "bin/rails db:prepare && bin/rails server -p 3000",
     cwd: WEB_APP_DIR,
