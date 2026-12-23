@@ -176,10 +176,10 @@ RSpec.describe "Access to GET /api/v1/clippings", type: :request do
       log.string
     end
 
-    # The path and parameters must be logged, so that an empty log does not pass.
+    # The path must be logged, so that an empty log does not pass.
     def expect_request_without_page_url(logged)
-      expect([ logged.scan(/Started GET|Parameters:/), logged[page_url_trace] ])
-        .to eq([ [ "Started GET", "Parameters:" ], nil ])
+      expect([ logged.scan(/"path":"[^"]+"/), logged[page_url_trace] ])
+        .to eq([ [ '"path":"/api/v1/clippings"' ], nil ])
     end
 
     it "saves no clipping when listing" do

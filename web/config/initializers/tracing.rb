@@ -52,6 +52,8 @@ end
 
 # Without this the SDK adds its own exporter, which sends to localhost when no endpoint is set and does not redact.
 ENV["OTEL_TRACES_EXPORTER"] = "none"
+# The list of installed instrumentations would show in the output of every Rails command.
+ENV["OTEL_LOG_LEVEL"] ||= "warn"
 
 OpenTelemetry::SDK.configure do |config|
   config.logger = Rails.logger

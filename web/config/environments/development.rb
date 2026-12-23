@@ -40,6 +40,9 @@ Rails.application.configure do
   # Set localhost to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
 
+  # Log to STDOUT only (Twelve-Factor XI). bin/dev copies it to log/development.log.
+  config.logger = ActiveSupport::TaggedLogging.logger(STDOUT)
+
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log
 

@@ -1,5 +1,6 @@
 # Copy of /otel-lgtm/otelcol-config.yaml in grafana/otel-lgtm:0.44.0.
 # Compare it with the default on every image upgrade.
+# Added to the default: the file_log receiver.
 receivers:
   otlp:
     protocols:
@@ -17,6 +18,18 @@ receivers:
           scrape_interval: 1s
           static_configs:
             - targets: ["127.0.0.1:8888"]
+  # The output of the Rails app, which bin/dev copies to this file. It also holds SQL values and email bodies, so only
+  # request lines (web/config/initializers/request_log.rb) may pass. A deliberately forged request line can pass too.
+  file_log:
+    include: [/var/log/clippy-web/development.log]
+    include_file_name: false
+    resource:
+      service.name: clippy-web
+    operators:
+      # Loki stores trace_id next to the line, where Grafana's data source finds it to link the trace.
+      - type: regex_parser
+        regex: '^\{"method":"[A-Z]+","path":.+,"trace_id":"(?P<trace_id>[0-9a-f]{32})"\}$'
+        on_error: drop_quiet
 
 extensions:
   health_check:
@@ -64,7 +77,7 @@ service:
       exporters: [otlp_http/metrics]
       #exporters: [otlp_http/metrics,debug/metrics]
     logs:
-      receivers: [otlp]
+      receivers: [otlp, file_log]
       processors: [batch]
       exporters: [otlp_http/logs]
       #exporters: [otlp_http/logs,debug/logs]

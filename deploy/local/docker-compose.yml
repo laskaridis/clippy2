@@ -31,6 +31,7 @@ services:
       - "4318:4318"
     volumes:
       - ./otelcol-config.yaml:/otel-lgtm/otelcol-config.yaml:ro
+      - ../../web/log:/var/log/clippy-web:ro
     # The image brings the test but runs it only every 30 seconds.
     healthcheck:
       interval: 5s
