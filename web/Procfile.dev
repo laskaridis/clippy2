@@ -1,2 +1,4 @@
-web: bin/rails server
+# The copy of the output lets the local collector read the request lines. Rails replaces the shell, so it gets the
+# signals and sets the exit code. tee ignores Ctrl-C to also copy what Rails prints while it stops.
+web: exec bash -c 'exec bin/rails server > >(exec tee -ia log/development.log)'
 css: bin/rails tailwindcss:watch

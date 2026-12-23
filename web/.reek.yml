@@ -21,6 +21,7 @@ detectors:
       - "UserFixtures"
       - "GoogleAccountMocks"
       - "ExportedSpans"
+      - "LoggedOutput"
 
 directories:
   # Controllers hand data to views through instance variables set in actions.
