@@ -39,6 +39,12 @@ gem "solid_cable"
 # Catches unsafe migrations that would lock Postgres tables [https://github.com/ankane/strong_migrations]
 gem "strong_migrations"
 
+# Traces of requests, jobs and queries, sent with OTLP [https://opentelemetry.io/docs/languages/ruby/]
+gem "opentelemetry-sdk", "~> 1.14"
+gem "opentelemetry-exporter-otlp", "~> 0.37"
+gem "opentelemetry-instrumentation-rails", "~> 0.42"
+gem "opentelemetry-instrumentation-pg", "~> 0.37"
+
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
 

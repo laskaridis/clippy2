@@ -20,6 +20,7 @@ detectors:
     exclude:
       - "UserFixtures"
       - "GoogleAccountMocks"
+      - "ExportedSpans"
 
 directories:
   # Controllers hand data to views through instance variables set in actions.
