@@ -26,3 +26,19 @@ chrome\:check:
 # Scans the git history for leaked secrets.
 secrets\:check:
 	gitleaks git --no-banner --redact
+
+# Created from the template only when missing, so local changes are kept.
+deploy/local/.env:
+	cp deploy/local/.env.template $@
+
+.PHONY: local\:env\:up
+
+# Starts the external services the app needs locally and waits until they are ready.
+local\:env\:up: deploy/local/.env
+	cd deploy/local && docker compose up -d --wait
+
+.PHONY: local\:env\:down
+
+# Stops the local services and keeps their data. Compose needs the .env file to stop them too.
+local\:env\:down: deploy/local/.env
+	cd deploy/local && docker compose down
