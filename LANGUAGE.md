@@ -12,7 +12,7 @@ password, a linked Google account, or both.
 - Related terms: [Confirmed user](#confirmed-user), [Google-only user](#google-only-user), [Session](#session),
   [Clipping](#clipping).
 - Evidence: [PoC spec](specs/done/001-clippy-poc/clippy-poc.spec.md), domain language and US-001,
-  [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md).
+  [Devise authentication spec](specs/done/002-devise-authentication/devise-authentication.spec.md).
 
 ### Confirmed user
 
@@ -20,7 +20,7 @@ A user whose email is verified, by following the link emailed at registration or
 confirmed user can log in.
 
 - Usage: "You have to confirm your email address before continuing."
-- Evidence: [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md).
+- Evidence: [Devise authentication spec](specs/done/002-devise-authentication/devise-authentication.spec.md).
 
 ### Google-only user
 
@@ -28,14 +28,14 @@ A user who logs in only with Google and has no password. Changing or deleting th
 Setting a password, through the account page or a password reset, makes them a user with both.
 
 - Related terms: [User](#user).
-- Evidence: [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md).
+- Evidence: [Devise authentication spec](specs/done/002-devise-authentication/devise-authentication.spec.md).
 
 ### Locked account
 
 An account that cannot log in, with a password or with Google, after 5 wrong passwords in a row. It unlocks after 1
 hour, through an emailed unlock link, or by resetting the password.
 
-- Evidence: [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md).
+- Evidence: [Devise authentication spec](specs/done/002-devise-authentication/devise-authentication.spec.md).
 
 ### Remember me
 
@@ -43,7 +43,7 @@ The login option that keeps a [session](#session) across browser restarts for 2 
 Google logins are always remembered.
 
 - Related terms: [Session](#session).
-- Evidence: [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md).
+- Evidence: [Devise authentication spec](specs/done/002-devise-authentication/devise-authentication.spec.md).
 
 ### Session
 
@@ -56,7 +56,7 @@ then end when their browser closes. The Browser Extension uses the same session 
 - Synonyms / deprecated names: "login" is used informally for the same thing. "Log in" and "Log out" start and end
   it.
 - Evidence: [PoC spec](specs/done/001-clippy-poc/clippy-poc.spec.md) assumptions,
-  [Devise authentication spec](specs/002-devise-authentication/devise-authentication.spec.md),
+  [Devise authentication spec](specs/done/002-devise-authentication/devise-authentication.spec.md),
   [ADR: Extension security](docs/adrs/2026-11-06-extension-security.md).
 
 ### Clip

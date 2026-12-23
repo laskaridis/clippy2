@@ -30,19 +30,21 @@ The application consists of a monorepo with two separate components:
 
 ## Tech stack
 
-- **Web app & backend:** Ruby on Rails 8.x. See [ADR: Rails monolith](adrs/2026-11-06-rails-monolith.md).
+- **Web app & backend:** Ruby on Rails 8.x. See [ADR: Rails monolith](adrs/2026-11-06-use-rails-monolith.md).
 - **Frontend:** server-rendered ERB views with Hotwire (Turbo, Stimulus). Tailwind CSS via `tailwindcss-rails`.
 - **Authentication:** Devise 5 with the `database_authenticatable`, `registerable`, `confirmable`, `recoverable`,
   `rememberable`, `timeoutable`, `validatable`, `lockable` and `omniauthable` modules. Google login through OmniAuth
   (`google_oauth2`). Logins are held in cookies, not the database. See
   [ADR: Devise for authentication](adrs/2026-12-21-use-devise-for-authentication.md).
-- **Database:** PostgreSQL 16. See [ADR: PostgreSQL](adrs/2026-11-06-postgresql-persistence.md).
-- **Browser extension:** Chrome Manifest V3 in plain JavaScript, Node ≥ 22 and pnpm.
+- **Database:** PostgreSQL 16. See [ADR: PostgreSQL](adrs/2026-11-06-use-postgresql.md).
+- **Browser extension:** Chrome Manifest V3 in plain JavaScript, Node ≥ 22.13 and pnpm.
 - **Security:** session cookies plus `Origin` whitelisting in the server side for the API. See [ADR: Extension security](adrs/2026-11-06-extension-security.md).
-- **Testing:** RSpec, plus Capybara system specs run in headless Chrome for the web app. Vitest for unit tests of the extension, plus manual end-to-end checklist in Chrome.
+- **Testing:** RSpec, plus Capybara system specs run in headless Chrome for the web app. Vitest for unit tests of the
+  extension, Playwright for its end-to-end tests, plus a manual checklist in Chrome.
 - **CI/CD:** GitHub Actions.
 - **Web APIs:** RESTful JSON. See [ADR: REST for web APIs](adrs/2026-11-06-use-rest-web-apis.md).
-- **Methodology:** the web app follows [Twelve-Factor App](https://12factor./). See [ADR: Twelve-Factor App](adrs/2026-11-06-twelve-factor-app.md).
+- **Methodology:** the web app follows [Twelve-Factor App](https://12factor.net/). See [ADR: Twelve-Factor
+  App](adrs/2026-11-06-twelve-factor-app.md).
 
 ## Deliverables
 
@@ -60,14 +62,15 @@ clippy2/
 ├── .github/
 │   └── workflows/                  # GitHub Actions CI/CD workflows
 │       ├── ci-web.yml              # CI for web/
-│       └── ci-extension-chrome.yml # CI for extensions/chrome/
+│       ├── ci-extension-chrome.yml # CI for extensions/chrome/
+│       └── ci-e2e-chrome.yml       # End-to-end tests of the extension against web/
 ├── docs/                           # All project documentation goes here
 │   └── adrs/                       # Architecture Decision Records
 │       ├── TEMPLATE.md
 │       └── ...
 ├── specs/                      # feature specifications
 ├── deploy/                     # All deployment scripts go here
-│   └── local/                  # Deployement scripts for local environment
+│   └── local/                  # Deployment scripts for local environment
 │       └── docker-compose.yml  # Local service dependencies (PostgreSQL and Mailpit)
 ├── web/                        # Monolithic rails app
 │   ├── app/controllers/
@@ -77,22 +80,22 @@ clippy2/
 │   └── .env.example                       
 └── extensions/                 # Browser extension apps
     └── chrome/                 # Chrome browser extension app
-        ├── manifest.json
-        ├── package.json      
-        ├── pnpm-lock.yaml    
-        ├── config.js         
-        ├── background/         # Service worker, runs when the user clips
-        ├── sidepanel/          # Side panel, runs while it is open
-        ├── shared/             # Used by both
-        ├── test/               # Unit tests
+        ├── package.json
+        ├── pnpm-lock.yaml
         ├── e2e/                # End-to-end tests
-        └── icons/              # Assets
+        └── src/                # The extension Chrome loads, with unit tests (*.test.js) beside the modules
+            ├── manifest.json
+            ├── config.js
+            ├── background/     # Service worker, runs when the user clips
+            ├── sidepanel/      # Side panel, runs while it is open
+            ├── shared/         # Used by both
+            └── icons/          # Assets
 ```
 
 ### Chrome extension modules
 
 ```
-extensions/chrome/
+extensions/chrome/src/
 ├── background/
 │   ├── service-worker.js       # Entry point, connects Chrome events
 │   ├── menu.js                 # The "Clip to Clippy" menu item
@@ -147,13 +150,15 @@ extensions/chrome/
   That page is one the user visits, not necessarily one they clipped, so its URL is never stored. The `:url` entry in
   `filter_parameter_logging.rb` filters it out of the logged path and parameters. Query logs at debug level still hold
   it. Rails logs a value with invalid UTF-8 in its error, but the extension never sends one.
-- **XSS:** clip text and titles come from arbitrary web pages and are always HTML-escaped (AC-028). Source links use `rel="noopener noreferrer"` and only `http(s)` URLs are accepted, so no `javascript:` links get through.
+- **XSS:** clip text and titles come from arbitrary web pages and are always HTML-escaped (AC-028 of the [Clippy PoC
+  spec](../specs/done/001-clippy-poc/clippy-poc.spec.md)). Source links use `rel="noopener noreferrer"` and only
+  `http(s)` URLs are accepted, so no `javascript:` links get through.
 - **Authorization:** every clipping query is scoped through `current_user.clippings`
   (see the [Clippy PoC spec](../specs/done/001-clippy-poc/clippy-poc.spec.md)).
 - **Account enumeration:** Devise runs in paranoid mode, so the login error is generic and the password reset,
   confirmation and unlock forms answer the same whether or not the email exists. Registration still reveals a taken
   email, which is accepted (see the
-  [Devise authentication spec](../specs/002-devise-authentication/devise-authentication.spec.md)).
+  [Devise authentication spec](../specs/done/002-devise-authentication/devise-authentication.spec.md)).
 - **Password guessing:** an account locks after 5 wrong passwords and unlocks after 1 hour, through an emailed link
   or by resetting the password. A locked account cannot log in with Google either. Login attempts are also limited per
   IP address to `LOGIN_RATE_LIMIT` (default 10) within 3 minutes.
@@ -176,7 +181,7 @@ extensions/chrome/
 - Use GitHub Actions 
 - Pipelines:
   * A release pipeline that runs on every  (TBD)
-  * A release pipleine for the chrome extension (TBD)
+  * A release pipeline for the chrome extension (TBD)
 
 ## Risks (verify early)
 
