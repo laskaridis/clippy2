@@ -262,6 +262,141 @@
           "expr": "{service_name=\"clippy-web\"} | json | line_format \"{{.status}} {{.method}} {{.path}} {{.duration}} ms\""
         }
       ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Clips",
+      "description": "Clippings created, and clips rejected by reason, counted since the app started. A count shows a single one, which a rate would miss.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "showPoints": "auto",
+            "fillOpacity": 10
+          },
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(clippy_clippings_created_total)",
+          "legendFormat": "created",
+          "interval": "15s"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (reason) (clippy_clips_rejected_total)",
+          "legendFormat": "rejected: {{reason}}",
+          "interval": "15s"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Logins",
+      "description": "Attempts to log in with a password or Google, by result, counted since the app started. A count shows a single one, which a rate would miss. Remembered logins are not counted.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "showPoints": "auto",
+            "fillOpacity": 10
+          },
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (method, result) (clippy_logins_total)",
+          "legendFormat": "{{method}}: {{result}}",
+          "interval": "15s"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Account emails",
+      "description": "Confirmation, password reset and unlock emails sent, and those given up on, counted since the app started. A count shows a single one, which a rate would miss.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "showPoints": "auto",
+            "fillOpacity": 10
+          },
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(clippy_account_emails_sent_total)",
+          "legendFormat": "sent",
+          "interval": "15s"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(clippy_account_emails_failed_total)",
+          "legendFormat": "failed",
+          "interval": "15s"
+        }
+      ]
     }
   ]
 }
