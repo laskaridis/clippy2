@@ -22,6 +22,7 @@ detectors:
       - "GoogleAccountMocks"
       - "ExportedSpans"
       - "LoggedOutput"
+      - "RecordedMetrics"
 
 directories:
   # Controllers hand data to views through instance variables set in actions.

@@ -37,6 +37,12 @@ plugin :tmp_restart
 # Run the Solid Queue supervisor inside of Puma for single-server deployments.
 plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
 
+# Collect Puma's own metrics, which the plugin reads from the control app, and serve them with those of the app.
+# The app's request metrics need a single Puma process, because they live in the memory of each worker.
+activate_control_app
+plugin :yabeda
+after_booted { MetricsServer.start }
+
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]

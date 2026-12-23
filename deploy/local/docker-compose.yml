@@ -29,8 +29,12 @@ services:
     ports:
       - "3001:3000"
       - "4318:4318"
+    environment:
+      METRICS_HOST: ${METRICS_HOST:-host.docker.internal}
     volumes:
       - ./otelcol-config.yaml:/otel-lgtm/otelcol-config.yaml:ro
+      - ./grafana/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/clippy.yaml:ro
+      - ./grafana/dashboards:/var/lib/clippy-dashboards:ro
       - ../../web/log:/var/log/clippy-web:ro
     # The image brings the test but runs it only every 30 seconds.
     healthcheck:
