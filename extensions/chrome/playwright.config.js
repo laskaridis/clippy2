@@ -22,11 +22,11 @@ export default defineConfig({
   testDir: "e2e",
   // *.e2e.js so that Vitest, which picks up *.test.js and *.spec.js, leaves these alone.
   testMatch: "**/*.e2e.js",
-  // Tests share one Rails app and Chrome's extension APIs; running them one at a time keeps them independent.
-  workers: 1,
+  // Each test has its own Chrome profile and user, so tests run in parallel. CI runners have fewer cores.
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 4,
   forbidOnly: !!process.env.CI,
   reporter: "list",
-  globalSetup: "./e2e/users.js",
   webServer: {
     command: "bin/rails db:prepare && bin/rails server -p 3000",
     cwd: WEB_APP_DIR,
