@@ -18,10 +18,9 @@ The plan references its specification, design and context documents. Treat them 
 
 ## Core rules
 
-- Assume a human has approved the specification and the design. Do not question them unless they contradict each other, the plan, the codebase or documented constraints.
 - Leave the plan, its documents and the codebase unchanged. Return findings to the caller.
 - Inspect the codebase as needed using exploration subagents with fresh contexts. Answer questions from the codebase instead of reporting them as gaps.
-- Report only issues that would make an agent stall, ask for clarification, build the wrong thing or break architectural decisions. Exclude wording, style and low-impact gaps with obvious defaults.
+- Report issues that would make an agent stall, ask for clarification, build the wrong thing, build something unnecessary or break architectural decisions. Exclude wording, style and low-impact gaps with obvious defaults.
 - Do not invent requirements or flag potential future functionality as missing.
 
 ## Workflow
@@ -45,6 +44,7 @@ The plan references its specification, design and context documents. Treat them 
 9. **Sound ordering.** Every dependency references a valid task id. There are no circular dependencies. Each task's declared dependencies are enough to implement it. The highest risk tasks come as early as their dependencies allow.
 10. **Architectural alignment.** Tasks follow the implementation boundaries, modules and decisions in the design document, and respect the project's architecture, domain language and conventions.
 11. **Autonomously executable.** An agent with only the task, the referenced documents and the codebase can implement each task without human steering.
+12. **No over-engineering.** Challenge the complexity of every decision and rule in the design. Try removing it entirely or if impossible replacing it with a simpler approach. If every acceptance criterion still holds without any meaningful change in observable behaviour or introduction of significant risk, report to either remove it or replace it with a simpler solution.
 
 ## Verdict and report
 
