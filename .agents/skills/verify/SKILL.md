@@ -20,7 +20,7 @@ Report missing inputs that prevent verification as blockers.
 
 ## Boundaries 
 
-- Derive expected behaviour **independently** from user supplied **VERIFICATION SCOPE**, 
+- Derive expected behaviour **independently** from user-supplied **VERIFICATION SCOPE**, 
   applicable project rules and architectural constraints.
 - Treat the coding agent's output as claims to verify.
 - Verify the outcome against your derived expectations.
@@ -33,6 +33,8 @@ Report missing inputs that prevent verification as blockers.
   changes in the codebase.
 - Run all relevant checks independently. Use targeted probes where existing evidence
   is insufficient using subagents.
+- Do not accept complexity only because a design asks for it. If a simpler solution 
+  meets the same requirements, report it and name the design decision behind it.
 
 ## Verification scope
 
@@ -45,7 +47,7 @@ each dimension proportionately to the assigned task.
    - Does the code do what the spec/task says it should?
    - Are edge cases correctly handled?
 2. **Completeness:**
-   - Trace every requirement, completion criterion and constraint in the user supplied
+   - Trace every requirement, completion criterion and constraint in the user-supplied
      implementation context (assigned task, specification or additional context), to
      verification **evidence**. Do not pass with any unaccounted for.
    - Trace each implemented behavior or restriction back to a requirement or necessary
@@ -73,6 +75,10 @@ each dimension proportionately to the assigned task.
      operational risks introduced by the changes.
 6. **Maintainability & evolvability:**
    - Is the implementation proportionate to the problem scope?
+   - Challenge the complexity of each piece of code this change adds:
+     * Trace it back to enabling a stated requirement. Does any requirement need it?
+     * If we replaced it with a simpler solution or removed it, would all acceptance
+       criteria still be met without meaningful observable consequences? 
    - Is this change easily readable and understandable by another engineer without 
      explanation?
    - Do names used communicate intent and follow the established domain language?
