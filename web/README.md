@@ -4,13 +4,13 @@ The Rails app behind Clippy. See [ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 
 ## Local setup
 
-1. Copy `deploy/local/.env.template` to `deploy/local/.env` and `web/.env.example` to `web/.env`. The database values
-   must match. An existing `web/.env` needs the variables added since it was copied, or the app does not boot.
-2. Start PostgreSQL and Mailpit, from the repository root.
+1. Copy `web/.env.example` to `web/.env`. An existing `web/.env` needs the variables added since it was copied, or the
+   app does not boot.
+2. Start PostgreSQL and Mailpit, from the repository root. This creates `deploy/local/.env` from its template if it is
+   missing. Its database values must match `web/.env`. Stop the services with `make local:env:down`.
 
    ```sh
-   cd deploy/local
-   docker compose up -d
+   make local:env:up
    ```
 
 3. Install gems, prepare the database and start the app, from the repository root.
