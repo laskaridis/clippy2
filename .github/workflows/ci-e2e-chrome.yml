@@ -55,6 +55,6 @@ jobs:
           cache: pnpm
           cache-dependency-path: extensions/chrome/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --no-shell chromium
       # Playwright starts the web app (see webServer in playwright.config.js)
       - run: pnpm test:e2e
