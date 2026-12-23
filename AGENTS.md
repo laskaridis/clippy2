@@ -33,3 +33,11 @@
 - `make chrome:check` runs all pre-commit checks for `extensions/chrome`.
 - `make secrets:check` scans the whole git history for leaked secrets with `gitleaks`. Requires `gitleaks` installed.
 
+## Environment troubleshooting
+
+When you are facing an environment issue, first check this section to find a solution.
+
+- When specs or the web app fail because the database or any other environment dependency is not running (e.g.
+  connection refused):
+  * **DO:** Run `make local:env:up` to start the environment.
+  * **DON'T:** Launch a throwaway container using `docker run` or `docker compose` directly.
