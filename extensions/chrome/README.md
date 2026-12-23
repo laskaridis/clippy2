@@ -144,7 +144,7 @@ Tester:
 | 25 | Panel open, fail a clip, then save one on the same tab. The message comes and goes, `!` becomes ✓. | | |
 | 26 | Panel open, switch tabs, use a link, back, the address bar and an in-page URL change. The list follows. | | |
 | 27 | Panel open in two windows. Browse in one. Only its list follows. Swap and repeat. | | |
-| 28 | Close the panel and browse. The web app's log shows no `GET /api/v1/clippings`. | | |
+| 28 | Close the panel and browse. The web app's log shows no `"GET","path":"/api/v1/clippings"`. | | |
 | 29 | Panel open, clip from the page's context menu. The clip appears at the top without a click in the panel. | | |
 | 30 | Click in the page, then "Show more" in the panel. One click expands the text, and it stays expanded. | | |
 | 31 | Over 20 clippings, click in the page, then "Load more". One click adds the older ones once, and they stay. | | |
