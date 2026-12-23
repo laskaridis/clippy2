@@ -22,9 +22,9 @@ export default defineConfig({
   testDir: "e2e",
   // *.e2e.js so that Vitest, which picks up *.test.js and *.spec.js, leaves these alone.
   testMatch: "**/*.e2e.js",
-  // Each test has its own Chrome profile and user, so tests run in parallel. CI runners have fewer cores.
+  // Each test has its own Chrome profile and user, so tests run in parallel.
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 4,
+  workers: 4,
   forbidOnly: !!process.env.CI,
   reporter: "list",
   webServer: {
