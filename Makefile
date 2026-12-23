@@ -39,6 +39,19 @@ local\:env\:up: deploy/local/.env
 
 .PHONY: local\:env\:down
 
-# Stops the local services and keeps their data. Compose needs the .env file to stop them too.
+# Stops the local services. Keeps the database, but not the telemetry. Compose needs the .env file to stop them too.
 local\:env\:down: deploy/local/.env
 	cd deploy/local && docker compose down
+
+.PHONY: local\:gcx\:env
+
+# Prints the env variables gcx needs, with a new read only token for the local Grafana. See docs/OBSERVABILITY.md.
+# Grafana refuses a name it already has. The blank line keeps the output apart from a last line without a newline.
+local\:gcx\:env:
+	@set -e; \
+	accounts=http://localhost:3001/api/serviceaccounts; \
+	body="{\"name\":\"gcx-$$(date +%s)-$$$$\",\"role\":\"Viewer\"}"; \
+	id=$$(curl -sS --json "$$body" $$accounts | jq -er '.id // error(.message)'); \
+	token=$$(curl -sS --json "$$body" $$accounts/$$id/tokens | jq -er '.key // error(.message)'); \
+	printf '\nGRAFANA_SERVER=http://localhost:3001\nGRAFANA_ORG_ID=1\nGRAFANA_TOKEN=%s\n' "$$token"; \
+	echo GCX_TELEMETRY=disabled
