@@ -39,6 +39,6 @@ local\:env\:up: deploy/local/.env
 
 .PHONY: local\:env\:down
 
-# Stops the local services and keeps their data. Compose needs the .env file to stop them too.
+# Stops the local services. Keeps the database, but not the telemetry. Compose needs the .env file to stop them too.
 local\:env\:down: deploy/local/.env
 	cd deploy/local && docker compose down

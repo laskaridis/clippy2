@@ -21,6 +21,11 @@
 - Use `pre-commit` to manage git hooks. Hooks are defined in `.pre-commit-config.yaml`. Run `pre-commit install`
   once per clone to enable them. The secrets scan hook requires `gitleaks` to be installed.
 
+## Telemetry
+
+- Query the metrics, request logs and traces of `web/` with `gcx` when you investigate failing or slow requests. Read
+  [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) first.
+
 ## Commands
 
 - `make local:env:up` starts the local external services and `make local:env:down` stops them.
@@ -28,3 +33,11 @@
 - `make chrome:check` runs all pre-commit checks for `extensions/chrome`.
 - `make secrets:check` scans the whole git history for leaked secrets with `gitleaks`. Requires `gitleaks` installed.
 
+## Environment troubleshooting
+
+When you are facing an environment issue, first check this section to find a solution.
+
+- When specs or the web app fail because the database or any other environment dependency is not running (e.g.
+  connection refused):
+  * **DO:** Run `make local:env:up` to start the environment.
+  * **DON'T:** Launch a throwaway container using `docker run` or `docker compose` directly.

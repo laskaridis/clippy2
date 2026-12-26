@@ -20,8 +20,15 @@ detectors:
     exclude:
       - "UserFixtures"
       - "GoogleAccountMocks"
+      - "ExportedSpans"
+      - "LoggedOutput"
+      - "RecordedMetrics"
 
 directories:
+  # Cops inspect the syntax nodes that RuboCop hands them.
+  "lib/rubocop":
+    FeatureEnvy:
+      enabled: false
   # Controllers hand data to views through instance variables set in actions.
   "app/controllers":
     InstanceVariableAssumption:

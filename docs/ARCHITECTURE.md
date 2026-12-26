@@ -41,6 +41,8 @@ The application consists of a monorepo with two separate components:
 - **Security:** session cookies plus `Origin` whitelisting in the server side for the API. See [ADR: Extension security](adrs/2026-11-06-extension-security.md).
 - **Testing:** RSpec, plus Capybara system specs run in headless Chrome for the web app. Vitest for unit tests of the
   extension, Playwright for its end-to-end tests, plus a manual checklist in Chrome.
+- **Observability:** OpenTelemetry traces, Lograge request logs and Yabeda metrics, viewed in Grafana. Local
+  development only. See [Observability](#observability).
 - **CI/CD:** GitHub Actions.
 - **Web APIs:** RESTful JSON. See [ADR: REST for web APIs](adrs/2026-11-06-use-rest-web-apis.md).
 - **Methodology:** the web app follows [Twelve-Factor App](https://12factor.net/). See [ADR: Twelve-Factor
@@ -71,7 +73,9 @@ clippy2/
 ├── specs/                      # feature specifications
 ├── deploy/                     # All deployment scripts go here
 │   └── local/                  # Deployment scripts for local environment
-│       └── docker-compose.yml  # Local service dependencies (PostgreSQL and Mailpit)
+│       ├── docker-compose.yml  # Local service dependencies (PostgreSQL, Mailpit and the Grafana stack)
+│       ├── otelcol-config.yaml # Collector that receives the telemetry of web/
+│       └── grafana/            # Grafana dashboards
 ├── web/                        # Monolithic rails app
 │   ├── app/controllers/
 │   ├── app/models/
@@ -129,6 +133,30 @@ extensions/chrome/src/
   an unchanged list keeps expanded texts and clippings added by "Load more". A failed refresh leaves the list alone,
   and shows "Clippy could not be reached." if nothing is listed.
 
+## Observability
+
+In local development the web app's telemetry goes through an OpenTelemetry collector to the stores behind Grafana, all
+in the `otel-lgtm` container. The app also runs without it. Code paths below are in `web/`. See
+[ADR: Grafana stack](adrs/2026-12-23-use-grafana-stack-for-observability.md),
+[ADR: OpenTelemetry for traces only](adrs/2026-12-23-use-opentelemetry-for-traces-only.md) and
+[how to query the telemetry](OBSERVABILITY.md).
+
+- **Traces:** the app pushes them to the collector on port 4318, which stores them in Tempo. See
+  `config/initializers/tracing.rb`.
+- **Request logs:** the app writes JSON lines to `stdout`, and `bin/dev` copies all output to `log/development.log`. The
+  collector reads that file and stores only the request lines in Loki. See `config/initializers/request_log.rb` and
+  `Procfile.dev`.
+- **Metrics:** the app serves them on port 9394, and the collector scrapes them into Prometheus. See
+  `lib/metrics_server.rb`, and `request_metrics.rb` and `clippy_metrics.rb` in `config/initializers/`.
+- **Requests refused by Devise:** Devise answers them outside the controller, so the controller's event has no status.
+  The middleware in `config/initializers/refused_requests.rb` holds the event until the answer is known, then publishes
+  it again for the request log and the metrics. To skip the first event, `request_metrics.rb` prepends a module to an
+  internal class of `yabeda-rails`, which an upgrade of the gem can break.
+- **Sensitive values:** `tracing.rb` filters sensitive URL parameters and keeps only the type of exceptions before
+  traces leave the app. Request lines have no URL parameters or exception messages. All other output can hold SQL
+  values, emails and tokens, so the filter in `deploy/local/otelcol-config.yaml` must match the shape of the request
+  lines.
+
 ## Security
 
 - **CSRF:** HTML forms use Rails' standard authenticity tokens. Backend API endpoints validate the `Origin` against `Origin: chrome-extension://<EXTENSION_ID>`.
@@ -147,9 +175,9 @@ extensions/chrome/src/
   only the status. HTML pages keep Devise's redirects to the login page.
   Action Cable identifies `current_user` from Warden and rejects other connections.
 - **Page URLs:** `GET /api/v1/clippings` lists the user's clippings of the page in its `url` parameter, 20 at a time.
-  That page is one the user visits, not necessarily one they clipped, so its URL is never stored. The `:url` entry in
-  `filter_parameter_logging.rb` filters it out of the logged path and parameters. Query logs at debug level still hold
-  it. Rails logs a value with invalid UTF-8 in its error, but the extension never sends one.
+  That page is one the user visits, not necessarily one they clipped, so its URL is never stored. Request logs have no
+  URL parameters, and the `:url` entry in `filter_parameter_logging.rb` filters it out of traces. Query logs at debug
+  level still hold it. Rails logs a value with invalid UTF-8 in its error, but the extension never sends one.
 - **XSS:** clip text and titles come from arbitrary web pages and are always HTML-escaped (AC-028 of the [Clippy PoC
   spec](../specs/done/001-clippy-poc/clippy-poc.spec.md)). Source links use `rel="noopener noreferrer"` and only
   `http(s)` URLs are accepted, so no `javascript:` links get through.
@@ -164,15 +192,17 @@ extensions/chrome/src/
   IP address to `LOGIN_RATE_LIMIT` (default 10) within 3 minutes.
 - **Account emails:** confirmation, reset and unlock emails are sent with `deliver_later` through Active Job (`:async`
   in development, Solid Queue in production) over SMTP set by `SMTP_ADDRESS`, `SMTP_PORT` and `MAILER_FROM`. The
-  production link host is still `example.com`, since there is no production deployment yet.
+  production link host is still `example.com`, since there is no production deployment yet. A RuboCop rule in
+  `lib/rubocop/` refuses `deliver_now` and `deliver_now!`, which hold up the request and leave failed emails out of
+  the metrics.
 - **Secrets:** come only from env vars (Twelve-Factor III), so no Rails credentials or `master.key` are used. The extension private key (`*.pem`) and `.env` files are git-ignored. Only `.env.example`, which holds no secrets, is committed.
 
 ## Deployment
 
 ## Local (`deploy/local`)
 
-- Use docker compose to deploy external services the application depends on, PostgreSQL and Mailpit. Mailpit catches
-  account emails on SMTP port 1025 and shows them at http://localhost:8025.
+- Use docker compose to deploy the external services, PostgreSQL, Mailpit and the Grafana stack. Mailpit catches
+  account emails on SMTP port 1025 and shows them at http://localhost:8025. Grafana is at http://localhost:3001.
 - Use `.env` for environment variables used by the web app. Copy `web/.env.example` to `web/.env`. See
   [web/README.md](../web/README.md).
 

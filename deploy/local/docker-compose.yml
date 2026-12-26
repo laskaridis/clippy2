@@ -23,6 +23,26 @@ services:
       - "8025:8025"
     networks:
       - clippy
+  # Grafana at http://localhost:3001 with the stores and the collector behind it, for development only.
+  otel-lgtm:
+    image: grafana/otel-lgtm:0.44.0
+    ports:
+      # This machine only, because the image makes every visitor an admin and accepts telemetry from anyone.
+      - "127.0.0.1:3001:3000"
+      - "127.0.0.1:4318:4318"
+    environment:
+      METRICS_HOST: ${METRICS_HOST:-host.docker.internal}
+    volumes:
+      - ./otelcol-config.yaml:/otel-lgtm/otelcol-config.yaml:ro
+      - ./grafana/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/clippy.yaml:ro
+      - ./grafana/dashboards:/var/lib/clippy-dashboards:ro
+      - ../../web/log:/var/log/clippy-web:ro
+    # The image brings the test but runs it only every 30 seconds.
+    healthcheck:
+      interval: 5s
+      retries: 24
+    networks:
+      - clippy
 
 volumes:
   postgres_data:

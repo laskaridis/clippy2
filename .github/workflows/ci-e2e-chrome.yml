@@ -22,7 +22,7 @@ jobs:
           POSTGRES_PASSWORD: clippy_ci
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U clippy" --health-interval 5s --health-timeout 3s --health-retries 10
+          --health-cmd "pg_isready -U clippy" --health-interval 1s --health-timeout 3s --health-retries 50
     env:
       CI: true
       POSTGRES_USER: clippy
@@ -55,6 +55,6 @@ jobs:
           cache: pnpm
           cache-dependency-path: extensions/chrome/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --no-shell chromium
       # Playwright starts the web app (see webServer in playwright.config.js)
       - run: pnpm test:e2e

@@ -39,6 +39,20 @@ gem "solid_cable"
 # Catches unsafe migrations that would lock Postgres tables [https://github.com/ankane/strong_migrations]
 gem "strong_migrations"
 
+# Traces of requests, jobs and queries, sent with OTLP [https://opentelemetry.io/docs/languages/ruby/]
+gem "opentelemetry-sdk", "~> 1.14"
+gem "opentelemetry-exporter-otlp", "~> 0.37"
+gem "opentelemetry-instrumentation-rails", "~> 0.42"
+gem "opentelemetry-instrumentation-pg", "~> 0.37"
+
+# One JSON log line per request [https://github.com/roidrage/lograge]
+gem "lograge", "~> 0.16"
+
+# Metrics of requests and Puma, served to Prometheus on their own port [https://github.com/yabeda-rb/yabeda]
+gem "yabeda-rails", "~> 0.11"
+gem "yabeda-puma-plugin", "~> 0.9"
+gem "yabeda-prometheus", "~> 0.9"
+
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
 
