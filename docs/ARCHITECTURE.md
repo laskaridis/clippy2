@@ -192,7 +192,9 @@ in the `otel-lgtm` container. The app also runs without it. Code paths below are
   IP address to `LOGIN_RATE_LIMIT` (default 10) within 3 minutes.
 - **Account emails:** confirmation, reset and unlock emails are sent with `deliver_later` through Active Job (`:async`
   in development, Solid Queue in production) over SMTP set by `SMTP_ADDRESS`, `SMTP_PORT` and `MAILER_FROM`. The
-  production link host is still `example.com`, since there is no production deployment yet.
+  production link host is still `example.com`, since there is no production deployment yet. A RuboCop rule in
+  `lib/rubocop/` refuses `deliver_now` and `deliver_now!`, which hold up the request and leave failed emails out of
+  the metrics.
 - **Secrets:** come only from env vars (Twelve-Factor III), so no Rails credentials or `master.key` are used. The extension private key (`*.pem`) and `.env` files are git-ignored. Only `.env.example`, which holds no secrets, is committed.
 
 ## Deployment
