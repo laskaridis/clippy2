@@ -355,7 +355,7 @@
       "id": 9,
       "type": "timeseries",
       "title": "Account emails",
-      "description": "Confirmation, password reset and unlock emails sent, and those given up on, counted since the app started. A count shows a single one, which a rate would miss.",
+      "description": "Confirmation, password reset and unlock emails sent, and those given up on, by kind, counted since the app started. A count shows a single one, which a rate would miss.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -386,14 +386,14 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(clippy_account_emails_sent_total)",
-          "legendFormat": "sent",
+          "expr": "sum by (action) (clippy_emails_sent_total{mailer=\"Devise::Mailer\"})",
+          "legendFormat": "sent: {{action}}",
           "interval": "15s"
         },
         {
           "refId": "B",
-          "expr": "sum(clippy_account_emails_failed_total)",
-          "legendFormat": "failed",
+          "expr": "sum by (action) (clippy_emails_failed_total{mailer=\"Devise::Mailer\"})",
+          "legendFormat": "failed: {{action}}",
           "interval": "15s"
         }
       ]

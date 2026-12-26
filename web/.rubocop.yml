@@ -12,6 +12,9 @@ plugins:
   - rubocop-capybara
   - rubocop-performance
 
+require:
+  - ./lib/rubocop/cop/clippy/deliver_later.rb
+
 AllCops:
   NewCops: enable
 
@@ -29,3 +32,9 @@ Performance:
 Metrics/CyclomaticComplexity:
   Enabled: true
   Max: 7
+
+# Specs may send an email immediately, since no user waits for it and nobody reads their metrics.
+Clippy/DeliverLater:
+  Enabled: true
+  Exclude:
+    - "spec/**/*"
