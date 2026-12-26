@@ -1,13 +1,13 @@
 # Counts what users do with Clippy. MetricsServer serves the results. Labels take only the values listed in this file
-# and in the controllers that count logins, never anything a visitor sends.
+# and in the controllers that count logins, and the names of mailers and their actions, never anything a visitor sends.
 
 Yabeda.configure do
   group :clippy do
     counter :clippings_created_total, comment: "Clippings saved."
     counter :clips_rejected_total, tags: %i[ reason ], comment: "Clips that saved nothing."
     counter :logins_total, tags: %i[ method result ], comment: "Attempts to log in with a password or Google."
-    counter :account_emails_sent_total, comment: "Account emails the mail server accepted."
-    counter :account_emails_failed_total, comment: "Account emails given up on."
+    counter :emails_sent_total, tags: %i[ mailer action ], comment: "Emails the mail server accepted."
+    counter :emails_failed_total, tags: %i[ mailer action ], comment: "Emails given up on."
   end
 end
 
@@ -52,14 +52,19 @@ Warden::Manager.before_failure do |env, options|
   end
 end
 
-# Counts account emails, the only emails Clippy sends.
-ActiveSupport::Notifications.subscribe("deliver.action_mailer") do |event|
-  Yabeda.clippy.account_emails_sent_total.increment unless event.payload[:exception]
+# Does not run for an email the mail server refused, even when its mailer handles the error.
+ActiveSupport.on_load(:action_mailer) do
+  after_deliver { Yabeda.clippy.emails_sent_total.increment({ mailer: self.class.name, action: action_name }) }
 end
 
+# Counts failures by the delivery job, which also sees emails that could not be built and ends without an exception when
+# it will be retried. Failures of deliver_now and deliver_now! are missed, so RuboCop refuses both.
 ActiveSupport::Notifications.subscribe("perform.active_job") do |event|
-  payload = event.payload
-  next unless payload[:exception] && payload[:job].is_a?(ActionMailer::MailDeliveryJob)
+  job, exception = event.payload.values_at(:job, :exception)
+  next unless exception && job.is_a?(ActionMailer::MailDeliveryJob)
 
-  Yabeda.clippy.account_emails_failed_total.increment
+  # The other arguments can hold the recipient and tokens. The serialized ones are there even when the recipient's
+  # account is gone.
+  mailer, action = job.serialize["arguments"]
+  Yabeda.clippy.emails_failed_total.increment({ mailer:, action: })
 end
