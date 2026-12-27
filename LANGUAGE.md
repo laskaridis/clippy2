@@ -102,7 +102,7 @@ The page open in the active tab of the browser window that the side panel belong
 own current page.
 
 - Related terms: [Same page](#same-page), [Browser Extension](#browser-extension).
-- Evidence: [Side panel clippings spec](specs/003-side-panel-clippings/side-panel-clippings.spec.md).
+- Evidence: [Side panel clippings spec](specs/done/003-side-panel-clippings/side-panel-clippings.spec.md).
 
 ### Same page
 
@@ -111,7 +111,7 @@ Any other difference, such as the query, makes them different pages.
 
 - Usage: "`https://example.com/a#intro` and `https://example.com/a` are the same page."
 - Related terms: [Current page](#current-page), [Source](#source).
-- Evidence: [Side panel clippings spec](specs/003-side-panel-clippings/side-panel-clippings.spec.md).
+- Evidence: [Side panel clippings spec](specs/done/003-side-panel-clippings/side-panel-clippings.spec.md).
 
 ### Selection
 
