@@ -6,7 +6,7 @@ the shell. People can use Grafana at http://localhost:3001 instead.
 ## Set up
 
 1. [Install `gcx`](https://github.com/grafana/gcx/blob/main/docs/sources/installation.md). The examples were tested with
-   the version in `.tool-versions`. `asdf` has no plugin for it, so it does not install it.
+   version 1.12.0.
 2. Start the services with `make local:env:up` and the app with `bin/dev` in `web/`. In the background use
    `bin/dev web`, because the Tailwind watcher stops when `stdin` is closed and takes the app with it.
    This does not rebuild the CSS.

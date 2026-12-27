@@ -17,11 +17,11 @@ version() { awk -v tool="$1" '$1 == tool { print $2 }' .tool-versions; }
 RUBY=$(version ruby)
 NODE=$(version nodejs)
 PYTHON=$(version python)
-GCX=$(version gcx)
 PNPM=$(jq -r '.packageManager | ltrimstr("pnpm@") | split("+")[0]' extensions/chrome/package.json)
 GITLEAKS=$(awk '/gitleaks\/gitleaks/ { found = 1 } found && /rev:/ { sub("v", "", $2); print $2; exit }' \
   .pre-commit-config.yaml)
-# Used only in the cloud, so pinned here
+# asdf does not manage these, so they are pinned here
+GCX=1.12.0 # The version that docs/OBSERVABILITY.md was tested with
 DIRENV=2.37.1
 PRE_COMMIT=4.7.0
 
