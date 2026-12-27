@@ -19,8 +19,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       # A push gets a review of its new commits. After a rebase or a merge from main, the range would hold changes that
-      # are not from this PR, so review the whole PR instead. The target always starts with the PR number, because
-      # /code-review ignores --comment for a bare commit range.
+      # are not from this PR, so review the whole PR instead.
       - name: Choose what to review
         id: scope
         env:
@@ -29,23 +28,27 @@ jobs:
           AFTER: ${{ github.event.after }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          target="$PR"
+          prompt="/code-review medium --comment $PR"
           if [ "$ACTION" = synchronize ] && git merge-base --is-ancestor "$BEFORE" "$AFTER" &&
             [ -z "$(git rev-list --merges "$BEFORE..$AFTER")" ]; then
-            target="$PR, only the changes in $BEFORE..$AFTER"
+            # /code-review ignores --comment for a commit range, so ask Claude to post the findings itself.
+            prompt="Run the code-review skill with the arguments: medium $BEFORE..$AFTER"
+            prompt+=" Then post every finding it reports as an inline comment on pull request $PR, one comment each,"
+            prompt+=" with the create_inline_comment tool and confirmed set to true."
+            prompt+=" If it reports no findings, post nothing."
           fi
-          echo "Reviewing $target"
-          echo "target=$target" >> "$GITHUB_OUTPUT"
+          echo "$prompt"
+          echo "prompt=$prompt" >> "$GITHUB_OUTPUT"
       - uses: anthropics/claude-code-action@v1
         id: claude
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          prompt: /code-review medium --comment ${{ steps.scope.outputs.target }}
+          prompt: ${{ steps.scope.outputs.prompt }}
           settings: '{"disableAllHooks": true}'
           display_report: "true"
           claude_args: |
-            --allowedTools "mcp__github_inline_comment__create_inline_comment"
+            --allowedTools "Skill(code-review),mcp__github_inline_comment__create_inline_comment"
             --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*)"
             --allowedTools "Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*)"
       # Test branch only: shows what the review did and what it used.
