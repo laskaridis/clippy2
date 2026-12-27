@@ -10,7 +10,7 @@ class ClippingsController < ApplicationController
 
     # One extra row tells us whether an older page exists without a separate count query.
     clippings = user_clippings.order(clipped_at: :desc, id: :desc)
-      .offset((@page - 1) * PER_PAGE).limit(PER_PAGE + 1).to_a
+      .offset(@page * PER_PAGE).limit(PER_PAGE + 1).to_a
     @older_clippings = clippings.size > PER_PAGE
     @clippings = clippings.first(PER_PAGE)
   end
