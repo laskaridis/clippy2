@@ -36,6 +36,7 @@ jobs:
           echo "Reviewing $target"
           echo "target=$target" >> "$GITHUB_OUTPUT"
       - uses: anthropics/claude-code-action@v1
+        id: claude
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -50,3 +51,11 @@ jobs:
             --append-system-prompt "The review target is GitHub pull request ${{ github.event.pull_request.number }}.
             If the target is a commit range, review only that range, but treat it as this pull request and post every
             finding on it as an inline comment."
+      # Test branch only: shows what the review did and what it used.
+      - if: always() && steps.claude.outputs.execution_file != ''
+        env:
+          FILE: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          jq -c '.[] | select(.type == "result") | {duration_ms, num_turns, total_cost_usd, usage, modelUsage}' "$FILE"
+          jq -c '.[] | select(.type == "assistant") | .message.content[]? | select(.type == "tool_use")
+            | {name, input: (.input | tostring | .[0:300])}' "$FILE"
