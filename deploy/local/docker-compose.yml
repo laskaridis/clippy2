@@ -2,7 +2,8 @@ services:
   postgres:
     image: postgres:16
     ports:
-      - "5432:5432"
+      # This machine only, so nobody else on the network can try to log in.
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-clippy}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -19,8 +20,9 @@ services:
   mailpit:
     image: axllent/mailpit
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      # This machine only, because Mailpit has no login and shows the captured account emails.
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
     networks:
       - clippy
   # Grafana at http://localhost:3001 with the stores and the collector behind it, for development only.
