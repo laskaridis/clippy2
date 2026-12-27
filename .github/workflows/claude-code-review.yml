@@ -9,7 +9,7 @@ concurrency:
   group: claude-code-review-${{ github.event.pull_request.number }}
 
 jobs:
-  review:
+  claude-code-review: # Keep this name unique, it identifies the commits that were reviewed
     if: ${{ !github.event.pull_request.draft && github.event.pull_request.user.login != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
