@@ -20,4 +20,12 @@ RSpec.describe MetricsServer, :aggregate_failures do
 
     expect(logged_output).to include("Metrics are not served", "Address already in use")
   end
+
+  it "lets the app run without metrics when the host name does not resolve" do
+    unresolvable = env.merge("PROMETHEUS_EXPORTER_BIND" => "no-such-host.invalid")
+
+    expect { described_class.start(unresolvable) }.not_to raise_error
+
+    expect(logged_output).to include("Metrics are not served", "getaddrinfo")
+  end
 end

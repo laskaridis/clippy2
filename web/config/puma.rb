@@ -38,10 +38,11 @@ plugin :tmp_restart
 plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
 
 # Collect Puma's own metrics, which the plugin reads from the control app, and serve them with those of the app.
-# The app's request metrics need a single Puma process, because they live in the memory of each worker.
+# The app's metrics live in the memory of each worker, where the master process that would serve them cannot see them.
 activate_control_app
 plugin :yabeda
-after_booted { MetricsServer.start }
+single { after_booted { MetricsServer.start } }
+cluster { warn "Metrics are not served: they need a single Puma process, without WEB_CONCURRENCY." }
 
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.

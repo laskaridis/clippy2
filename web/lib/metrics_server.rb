@@ -6,8 +6,8 @@ module MetricsServer
     server.add_tcp_listener(env.fetch("PROMETHEUS_EXPORTER_BIND", "127.0.0.1"),
       env.fetch("PROMETHEUS_EXPORTER_PORT", 9394))
     server.tap(&:run)
-  rescue SystemCallError => error
-    # The app must also run next to another one that has the port, or without Docker's network.
+  rescue SystemCallError, SocketError => error
+    # The app must also run next to another one that has the port, or without Docker's network or DNS.
     Rails.logger.warn("Metrics are not served: #{error.message}")
   end
 end
