@@ -1,0 +1,30 @@
+name: Test gate
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    outputs:
+      dependabot: ${{ steps.pr.outputs.dependabot }}
+      human: ${{ steps.pr.outputs.human }}
+    steps:
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for pr in dependabot:37 human:55; do
+            data="$(gh api "repos/$GITHUB_REPOSITORY/pulls/${pr#*:}" --jq '{draft, user: {login: .user.login}}')"
+            echo "${pr%%:*}=$data" | tee -a "$GITHUB_OUTPUT"
+          done
+  gate-dependabot:
+    needs: load
+    if: ${{ !fromJSON(needs.load.outputs.dependabot).draft && fromJSON(needs.load.outputs.dependabot).user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    steps: [{run: echo ran}]
+  gate-human:
+    needs: load
+    if: ${{ !fromJSON(needs.load.outputs.human).draft && fromJSON(needs.load.outputs.human).user.login != 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    steps: [{run: echo ran}]
