@@ -1,5 +1,12 @@
 {
   "skills": {
+    "create-adr": {
+      "commit": "3147ad56f4e75a36a899a528893ce5f6a25a22db",
+      "computedHash": "ccd7ec45c1ef000993cdff507af861f9e027be3c813c127eae2c56fce7307624",
+      "skillPath": "skills/create-adr/SKILL.md",
+      "source": "laskaridis/skills",
+      "sourceType": "github"
+    },
     "create-plan": {
       "commit": "7797732dfd716eaa735bfd028a2a49d912d28793",
       "computedHash": "988136ad0a87677e8a6bd13e4de8bc7b4d3b3c25b29dd72faea6690a58ec5691",
