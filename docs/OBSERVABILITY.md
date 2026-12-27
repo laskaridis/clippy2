@@ -107,7 +107,8 @@ Requests that end before a controller, such as unknown paths or an invalid query
 ## What can mislead you
 
 - **No logs.** They reach Loki only when the app is started with `bin/dev` and only while the container runs.
-- **No traces.** They are sent only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set in `web/.env`.
+- **No traces.** They are sent only when `OTEL_EXPORTER_OTLP_ENDPOINT` or
+  `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set in `web/.env`.
 - **Nothing from before.** Logs, traces and metrics are lost when the container is recreated, as `make local:env:down`
   does.
 - **Several checkouts.** Logs come only from the checkout that started the container, and metrics only from the app that

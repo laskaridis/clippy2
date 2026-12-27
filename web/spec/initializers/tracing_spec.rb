@@ -18,6 +18,12 @@ RSpec.describe Tracing do
       end
     end
 
+    it "is on when only the endpoint for traces is set" do
+      env = { "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT" => "http://localhost:4318/v1/traces" }
+
+      expect(described_class.export?(env, "production")).to be(true)
+    end
+
     it "is off in tests even when an endpoint is set" do
       expect(described_class.export?(env, "test")).to be(false)
     end
