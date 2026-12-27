@@ -1,6 +1,7 @@
 # Copy of /otel-lgtm/otelcol-config.yaml in grafana/otel-lgtm:0.44.0.
 # Compare it with the default on every image upgrade.
 # Added to the default: the file_log and prometheus/clippy-web receivers.
+# Removed from the default: cors in the otlp receiver, which let any http page in the browser send fake telemetry.
 receivers:
   otlp:
     protocols:
@@ -8,9 +9,6 @@ receivers:
         endpoint: 0.0.0.0:4317
       http:
         endpoint: 0.0.0.0:4318
-        cors:
-          allowed_origins:
-            - http://*
   prometheus/collector:
     config:
       scrape_configs:
