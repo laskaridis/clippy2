@@ -59,3 +59,4 @@ jobs:
           jq -c '.[] | select(.type == "result") | {duration_ms, num_turns, total_cost_usd, usage, modelUsage}' "$FILE"
           jq -c '.[] | select(.type == "assistant") | .message.content[]? | select(.type == "tool_use")
             | {name, input: (.input | tostring | .[0:300])}' "$FILE"
+          jq -c '.[] | select(.type == "result") | {result}' "$FILE"

@@ -81,7 +81,7 @@ export function createClippyApi(fetch) {
  */
 async function sendRequest(fetch, path, init) {
   try {
-    return await fetch(`${BASE_URL}${path}`, { ...init, credentials: "include" });
+    return await fetch(`${BASE_URL}${path}`, { ...init, credentials: "omit" });
   } catch {
     return undefined;
   }
