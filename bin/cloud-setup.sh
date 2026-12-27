@@ -17,10 +17,10 @@ version() { awk -v tool="$1" '$1 == tool { print $2 }' .tool-versions; }
 RUBY=$(version ruby)
 NODE=$(version nodejs)
 PYTHON=$(version python)
+PNPM=$(version pnpm)
 GITLEAKS=$(awk '/gitleaks\/gitleaks/ { found = 1 } found && /rev:/ { sub("v", "", $2); print $2; exit }' \
   .pre-commit-config.yaml)
 # Not in .tool-versions, so pinned here
-PNPM=9.15.9 # CI uses pnpm 9
 GCX=1.12.0 # The version that docs/OBSERVABILITY.md was tested with
 DIRENV=2.37.1
 PRE_COMMIT=4.7.0
