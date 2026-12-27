@@ -10,7 +10,7 @@ With this change, the side panel lists the user's clippings for the page they ar
 updates when they switch tabs, go to another page or clip more text. Readers can check what they kept from a page
 without leaving it, and they see a new clip appear once it is saved.
 
-**Domain language** (extends [LANGUAGE.md](../../LANGUAGE.md))
+**Domain language** (extends [LANGUAGE.md](../../../LANGUAGE.md))
 
 | Term | Meaning |
 |------|---------|

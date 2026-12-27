@@ -3,12 +3,12 @@
 ## References
 
 * [Side panel clippings spec](side-panel-clippings.spec.md)
-* [Architecture](../../docs/ARCHITECTURE.md) and [testing guide](../../docs/TESTING.md)
-* [Domain context](../../CONTEXT.md) and [ubiquitous language](../../LANGUAGE.md)
-* ADRs: [extension security](../../docs/adrs/2026-11-06-extension-security.md),
-  [REST web APIs](../../docs/adrs/2026-11-06-use-rest-web-apis.md),
-  [plain JavaScript extensions](../../docs/adrs/2026-12-08-use-plain-javascript-for-extensions.md)
-* [Chrome extension README](../../extensions/chrome/README.md)
+* [Architecture](../../../docs/ARCHITECTURE.md) and [testing guide](../../../docs/TESTING.md)
+* [Domain context](../../../CONTEXT.md) and [ubiquitous language](../../../LANGUAGE.md)
+* ADRs: [extension security](../../../docs/adrs/2026-11-06-extension-security.md),
+  [REST web APIs](../../../docs/adrs/2026-11-06-use-rest-web-apis.md),
+  [plain JavaScript extensions](../../../docs/adrs/2026-12-08-use-plain-javascript-for-extensions.md)
+* [Chrome extension README](../../../extensions/chrome/README.md)
 
 ## Key architectural drivers
 
@@ -354,4 +354,4 @@ None.
   Tests must bring a web page's tab to the front and leave the panel in the background of the same window. The check
   above confirmed that `bringToFront()` triggers the tab events.
 
-[extension-security-adr]: ../../docs/adrs/2026-11-06-extension-security.md
+[extension-security-adr]: ../../../docs/adrs/2026-11-06-extension-security.md
