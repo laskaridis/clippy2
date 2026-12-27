@@ -68,7 +68,6 @@ clippy2/
 │       └── ci-e2e-chrome.yml       # End-to-end tests of the extension against web/
 ├── docs/                           # All project documentation goes here
 │   └── adrs/                       # Architecture Decision Records
-│       ├── TEMPLATE.md
 │       └── ...
 ├── specs/                      # feature specifications
 ├── deploy/                     # All deployment scripts go here
