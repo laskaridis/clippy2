@@ -1,9 +1,9 @@
 ---
-name: verify
+name: verify-code
 description: Independently verify a coding agent's output against user intent, architectural constraints and existing project rules. Report evidence-backed findings without implementing fixes.
 ---
 
-# Verify
+# Verify Code
 
 ## User input
 

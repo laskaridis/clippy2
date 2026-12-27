@@ -16,7 +16,7 @@ This workflow needs the following skills:
 
 - `implement-task`
 - `tdd`
-- `verify`
+- `verify-code`
 - `create-pr` 
 
 Look for each one in the project's skills directory. Install any that are missing with

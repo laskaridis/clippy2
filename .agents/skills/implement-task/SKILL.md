@@ -80,7 +80,7 @@ skill (if available). Brief it with:
 Spawn a verification subagent with a fresh context to review the generated code and identify 
 critical problems that need fixing. Ask for:
 
-- Use the `verify` skill if available.
+- Use the `verify-code` skill if available.
 - Evidence-backed findings without file edits. 
 - Run the broadest verification command the project defines, as documented in project 
   instructions or build files.

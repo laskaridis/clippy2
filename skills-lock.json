@@ -43,15 +43,15 @@
       "sourceType": "github"
     },
     "implement-plan": {
-      "commit": "dce4bd3a0eb78bfb416412724b10649e547ef4de",
-      "computedHash": "cf2d6ccf158eac4638c9422a9e1a41ab175e01d1c6c3530ac67a9f3854994592",
+      "commit": "3147ad56f4e75a36a899a528893ce5f6a25a22db",
+      "computedHash": "2fbbb3bec68b831bbc23d7b2d97059d5356c2dc5883e57eb530cd5ac90fe6094",
       "skillPath": "skills/implement-plan/SKILL.md",
       "source": "laskaridis/skills",
       "sourceType": "github"
     },
     "implement-task": {
-      "commit": "dce4bd3a0eb78bfb416412724b10649e547ef4de",
-      "computedHash": "28524c84e78c54e89b1d98291a4959e27f1287193052d9677ecf2982128a477c",
+      "commit": "3147ad56f4e75a36a899a528893ce5f6a25a22db",
+      "computedHash": "bf210082d154024a19e9c1ac7e1d559decea1baf3fcb1784806c09b4e1efce9f",
       "skillPath": "skills/implement-task/SKILL.md",
       "source": "laskaridis/skills",
       "sourceType": "github"
@@ -70,10 +70,10 @@
       "source": "laskaridis/skills",
       "sourceType": "github"
     },
-    "verify": {
-      "commit": "7797732dfd716eaa735bfd028a2a49d912d28793",
-      "computedHash": "1c0a043b1d9da4ff8709798b9d0d15a54d6135d7ae18b367298eb2f315f51891",
-      "skillPath": "skills/verify/SKILL.md",
+    "verify-code": {
+      "commit": "3147ad56f4e75a36a899a528893ce5f6a25a22db",
+      "computedHash": "69fc518960cd1e5718008eb4ceb06eb105d02cea8625aab5645d3f1f6194a713",
+      "skillPath": "skills/verify-code/SKILL.md",
       "source": "laskaridis/skills",
       "sourceType": "github"
     },
