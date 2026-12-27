@@ -10,7 +10,7 @@ class Api::V1::ClippingsController < Api::V1::BaseController
     # One extra row tells whether older clippings exist without a separate count query.
     found = requested_clippings.limit(PER_PAGE + 1).to_a
     listed = found.first(PER_PAGE)
-    next_cursor = listed.last.id.to_s if found.size > PER_PAGE
+    next_cursor = listed.last.id.to_s if found.size >= PER_PAGE
 
     render json: { clippings: listed.as_json(only: CLIPPING_FIELDS), next_cursor: }
   end
