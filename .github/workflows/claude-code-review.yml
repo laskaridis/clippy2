@@ -4,49 +4,103 @@ on:
   pull_request:
     types: [opened, reopened, ready_for_review, synchronize]
 
-# No concurrency group: each push reviews only its own commits, so a cancelled run would leave them unreviewed.
+# One review at a time per PR, so that each one knows which commits the previous one covered.
+concurrency:
+  group: claude-code-review-${{ github.event.pull_request.number }}
+
 jobs:
   review:
     if: ${{ !github.event.pull_request.draft && github.event.pull_request.user.login != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
+      checks: read # Finds the last reviewed commit
       contents: read
       pull-requests: write # Posts the inline comments
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ env.HEAD }}
           fetch-depth: 0
-      # A push gets a review of its new commits. After a rebase or a merge from main, the range would hold changes that
-      # are not from this PR, so review the whole PR instead.
+      # Review the whole PR when it opens, and again after a rebase or a merge from main. On any other push, review the
+      # commits since the last successful review, so that commits whose review failed are not missed.
       - name: Choose what to review
         id: scope
         env:
           ACTION: ${{ github.event.action }}
+          BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.event.after }}
-          PR: ${{ github.event.pull_request.number }}
         run: |
-          prompt="/code-review medium --comment $PR"
-          if [ "$ACTION" = synchronize ] && git merge-base --is-ancestor "$BEFORE" "$AFTER" &&
-            [ -z "$(git rev-list --merges "$BEFORE..$AFTER")" ]; then
-            # /code-review ignores --comment for a commit range, so ask Claude to post the findings itself.
-            prompt="Run the code-review skill with the arguments: medium $BEFORE..$AFTER"
-            prompt+=" Then post every finding it reports as an inline comment on pull request $PR, one comment each,"
-            prompt+=" with the create_inline_comment tool and confirmed set to true."
-            prompt+=" If it reports no findings, post nothing."
+          target="$PR"
+          if [ "$ACTION" = synchronize ] && git merge-base --is-ancestor "$BEFORE" "$HEAD"; then
+            for commit in $(git rev-list "$BASE..$BEFORE"); do
+              reviewed="$(gh api "repos/$REPO/commits/$commit/check-runs?check_name=$GITHUB_JOB" \
+                --jq 'any(.check_runs[]; .app.slug == "github-actions" and .conclusion == "success")')"
+              if [ "$reviewed" = true ]; then
+                [ -n "$(git rev-list --merges "$commit..$HEAD")" ] || target="$commit..$HEAD"
+                break
+              fi
+            done
           fi
-          echo "$prompt"
-          echo "prompt=$prompt" >> "$GITHUB_OUTPUT"
+          echo "Review target: $target" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "target=$target" >> "$GITHUB_OUTPUT"
       - uses: anthropics/claude-code-action@v1
+        id: claude
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          prompt: ${{ steps.scope.outputs.prompt }}
+          github_token: ${{ github.token }}
+          prompt: /code-review medium ${{ steps.scope.outputs.target }}
           settings: '{"disableAllHooks": true}'
           display_report: "true"
+          # The skill runs in a subagent. Its --comment flag ignores commit ranges, so the next step posts the findings.
           claude_args: |
-            --allowedTools "Skill(code-review),mcp__github_inline_comment__create_inline_comment"
             --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*)"
-            --allowedTools "Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*)"
+            --allowedTools "Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*),Bash(git grep:*)"
+            --append-subagent-system-prompt "End your final reply with one fenced json block that a script reads.
+            It holds an object with two keys. reviewed is true only if you read the whole diff.
+            findings is an array with every finding you report, empty if there are none.
+            Each finding has file (path from the repository root), line (a line number in the new version of the file,
+            on a changed line where possible) and body (the finding as Markdown)."
+      # Fails the job if there is no complete review or a finding could not be posted.
+      - name: Post the findings as inline comments
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          if [ ! -s "$EXECUTION_FILE" ]; then
+            echo "::error::Claude did not run, so nothing was reviewed."
+            exit 1
+          fi
+          reply="$(jq -r 'map(select(.type == "result")) | last | .result // ""' "$EXECUTION_FILE")"
+          review="$(sed -n '/^```json$/,/^```$/p' <<< "$reply" | sed '/^```/d' | jq -s 'last')" || review=null
+          if ! jq -e '.reviewed == true and (.findings | type == "array")' <<< "$review" > /dev/null; then
+            echo "::error::Claude did not report a complete review."
+            echo "$reply"
+            exit 1
+          fi
+
+          post() {
+            gh api "repos/$REPO/pulls/$PR/comments" -f commit_id="$HEAD" -f path="$file" "$@" --jq .html_url
+          }
+          failed=0
+          while read -r finding; do
+            file="$(jq -r .file <<< "$finding")"
+            line="$(jq -r .line <<< "$finding")"
+            body="$(jq -r .body <<< "$finding")"
+            # GitHub refuses comments on lines outside the diff. Comment on the file instead.
+            post -f body="$body" -F line="$line" -f side=RIGHT ||
+              post -f body="Line $line: $body" -f subject_type=file || {
+                echo "::error::A finding could not be posted."
+                echo "$finding"
+                failed=1
+              }
+          done < <(jq -c '.findings[]' <<< "$review")
+          echo "Findings: $(jq '.findings | length' <<< "$review")" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
