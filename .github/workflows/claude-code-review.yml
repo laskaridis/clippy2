@@ -19,7 +19,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       # A push gets a review of its new commits. After a rebase or a merge from main, the range would hold changes that
-      # are not from this PR, so review the whole PR instead.
+      # are not from this PR, so review the whole PR instead. The target always starts with the PR number, because
+      # /code-review ignores --comment for a bare commit range.
       - name: Choose what to review
         id: scope
         env:
@@ -31,7 +32,7 @@ jobs:
           target="$PR"
           if [ "$ACTION" = synchronize ] && git merge-base --is-ancestor "$BEFORE" "$AFTER" &&
             [ -z "$(git rev-list --merges "$BEFORE..$AFTER")" ]; then
-            target="$BEFORE..$AFTER"
+            target="$PR, only the changes in $BEFORE..$AFTER"
           fi
           echo "Reviewing $target"
           echo "target=$target" >> "$GITHUB_OUTPUT"
@@ -43,14 +44,10 @@ jobs:
           prompt: /code-review medium --comment ${{ steps.scope.outputs.target }}
           settings: '{"disableAllHooks": true}'
           display_report: "true"
-          # /code-review ignores --comment for a commit range unless it knows the range belongs to a PR.
           claude_args: |
             --allowedTools "mcp__github_inline_comment__create_inline_comment"
             --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*)"
             --allowedTools "Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*)"
-            --append-system-prompt "The review target is GitHub pull request ${{ github.event.pull_request.number }}.
-            If the target is a commit range, review only that range, but treat it as this pull request and post every
-            finding on it as an inline comment."
       # Test branch only: shows what the review did and what it used.
       - if: always() && steps.claude.outputs.execution_file != ''
         env:

@@ -15,7 +15,7 @@ class Clipping < ApplicationRecord
 
   # Ids grow with the clipped-at time, because it is set on creation. An import with older times would break this.
   scope :newest_first, -> { order(id: :desc) }
-  scope :older_than, ->(id) { where(id: ...id) }
+  scope :older_than, ->(id) { where(id: ..id) }
 
   before_validation :derive_host_from_url
   before_create { self.clipped_at = Time.current }
