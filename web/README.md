@@ -37,7 +37,8 @@ The Rails app behind Clippy. See [ARCHITECTURE.md](../docs/ARCHITECTURE.md).
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | No | Login for an SMTP server that needs one. Mailpit does not. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Yes, tests included | OAuth client for logging in with Google. |
 | `LOGIN_RATE_LIMIT` | No | Login attempts allowed per IP address within 3 minutes. Defaults to 10. |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | No | Where to send traces. Without it none are sent. Tests never send any. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | No | Where to send traces. None are sent without this or the next one, or in tests. |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | No | Full URL for traces, used instead of the one above. |
 | `OTEL_SERVICE_NAME` | No | Name of the app in traces. The documented queries expect `clippy-web`. |
 | `PROMETHEUS_EXPORTER_BIND` | No | Address that serves the metrics on port 9394. Defaults to `127.0.0.1`. |
 

@@ -1,7 +1,9 @@
 # Traces requests, jobs and queries with OpenTelemetry (docs/adrs/2026-12-23-use-opentelemetry-for-traces-only.md). The
 # SDK reads its settings from the standard OTEL_* env vars. Spans are always created, but leave the app only when
-# OTEL_EXPORTER_OTLP_ENDPOINT is set, and never in tests.
+# OTEL_EXPORTER_OTLP_ENDPOINT or OTEL_EXPORTER_OTLP_TRACES_ENDPOINT is set, and never in tests.
 module Tracing
+  ENDPOINTS = %w[ OTEL_EXPORTER_OTLP_ENDPOINT OTEL_EXPORTER_OTLP_TRACES_ENDPOINT ].freeze
+
   # Removes sensitive values the instrumentation records.
   module Redaction
     QUERY = "url.query".freeze
@@ -41,7 +43,7 @@ module Tracing
   end
 
   def self.export?(env, rails_env)
-    env["OTEL_EXPORTER_OTLP_ENDPOINT"].present? && rails_env.to_s != "test"
+    env.values_at(*ENDPOINTS).any?(&:present?) && rails_env.to_s != "test"
   end
 
   def self.span_processor
