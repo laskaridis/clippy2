@@ -568,7 +568,7 @@ GEM
       railties (>= 6.0.0)
     strong_migrations (3.0.0)
       activerecord (>= 8)
-    tailwindcss-rails (4.7.0)
+    tailwindcss-rails (4.7.1)
       railties (>= 7.0.0)
       tailwindcss-ruby (~> 4.0)
     tailwindcss-ruby (4.3.5)
