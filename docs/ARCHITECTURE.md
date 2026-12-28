@@ -44,7 +44,9 @@ The application consists of a monorepo with two separate components:
 - **Observability:** OpenTelemetry traces, Lograge request logs and Yabeda metrics, viewed in Grafana. Local
   development only. See [Observability](#observability).
 - **CI/CD:** GitHub Actions.
-- **Web APIs:** RESTful JSON. See [ADR: REST for web APIs](adrs/2026-11-06-use-rest-web-apis.md).
+- **Web APIs:** RESTful JSON. See [ADR: REST for web APIs](adrs/2026-11-06-use-rest-web-apis.md). Described in OpenAPI by
+  `web/openapi/v1/openapi.yaml`, which rswag generates from the specs in `web/spec/requests/api_docs/`. Never edit it by
+  hand. Swagger UI serves it in development only. See [how to regenerate it](../web/README.md#api-docs).
 - **Methodology:** the web app follows [Twelve-Factor App](https://12factor.net/). See [ADR: Twelve-Factor
   App](adrs/2026-11-06-twelve-factor-app.md).
 
@@ -78,6 +80,7 @@ clippy2/
 ├── web/                        # Monolithic rails app
 │   ├── app/controllers/
 │   ├── app/models/
+│   ├── openapi/                # Generated OpenAPI file of the Web API
 │   ├── spec/                              
 │   ├── Procfile.dev                       
 │   └── .env.example                       

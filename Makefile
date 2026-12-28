@@ -9,7 +9,22 @@ web\:check:
 	cd web && bundle exec bin/bundler-audit check --update
 	cd web && bundle exec bin/importmap audit
 	cd web && RAILS_ENV=test bundle exec database_consistency
+	$(MAKE) web:openapi:check
 	cd web && bundle exec rspec
+
+.PHONY: web\:openapi
+
+# Generates the OpenAPI file of the Web API from its specs in web/spec/requests/api_docs.
+web\:openapi:
+	cd web && RAILS_ENV=test bundle exec rake rswag:specs:swaggerize
+
+.PHONY: web\:openapi\:check
+
+# Fails if the committed OpenAPI file differs from a new one, which is generated aside to leave the committed one alone.
+web\:openapi\:check:
+	cd web && RAILS_ENV=test OPENAPI_ROOT=tmp/openapi bundle exec rake rswag:specs:swaggerize
+	@cd web && diff -u openapi/v1/openapi.yaml tmp/openapi/v1/openapi.yaml || \
+		{ echo "web/openapi/v1/openapi.yaml is out of date. Run make web:openapi and commit it."; exit 1; }
 
 .PHONY: chrome\:check
 

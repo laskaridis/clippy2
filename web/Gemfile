@@ -57,6 +57,9 @@ gem "yabeda-prometheus", "~> 0.9"
 gem "bootsnap", require: false
 
 group :development, :test do
+  # Generates the OpenAPI file of the API from request specs [https://github.com/rswag/rswag]
+  gem "rswag-specs", "~> 2.17"
+
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
 
@@ -94,6 +97,10 @@ end
 group :development do
   # Use console on exceptions pages [https://github.com/rails/web-console]
   gem "web-console"
+
+  # Serve the OpenAPI file and Swagger UI [https://github.com/rswag/rswag]
+  gem "rswag-api", "~> 2.17"
+  gem "rswag-ui", "~> 2.17"
 end
 
 group :test do
