@@ -1,5 +1,8 @@
 # Omakase Ruby styling for Rails
-inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+inherit_gem:
+  rubocop-rails-omakase: rubocop.yml
+  # Teaches rubocop-rspec the DSL of the OpenAPI specs, such as `response` and `run_test!`.
+  rswag-specs: .rubocop_rspec_alias_config.yml
 
 # Overwrite or add rules to create your own house style
 #
@@ -32,6 +35,19 @@ Performance:
 Metrics/CyclomaticComplexity:
   Enabled: true
   Max: 7
+
+# rswag reads a request header from a method with the header's name.
+RSpec/VariableName:
+  AllowedPatterns:
+    - ^Origin$
+
+# OpenAPI specs nest a path, its operations and their responses, which rswag requires.
+RSpec/NestedGroups:
+  AllowedGroups:
+    - path
+    - get
+    - post
+    - response
 
 # Specs may send an email immediately, since no user waits for it and nobody reads their metrics.
 Clippy/DeliverLater:

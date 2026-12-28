@@ -12,8 +12,8 @@ module UserFixtures
     User.create!(email:, provider: "google_oauth2", uid:, confirmed_at: Time.current)
   end
 
-  def create_clippings(user, count: 2)
-    Array.new(count) { |index| user.clippings.create!(text: "Clip #{index + 1}", url: "https://example.com/page") }
+  def create_clippings(user, count: 2, url: "https://example.com/page")
+    Array.new(count) { |index| user.clippings.create!(text: "Clip #{index + 1}", url:) }
   end
 end
 
