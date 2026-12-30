@@ -7,16 +7,31 @@ class Clippings::LabelsController < ApplicationController
   before_action :find_clipping
 
   def new
+    @label_list = find_label_list
   end
 
   def create
-    @label = @clipping.add_label(written_name)
-    render :refused, status: :unprocessable_content unless @label.persisted?
+    @chosen_ids = chosen_label_ids
+    @added_labels = @clipping.add_labels(written_name, chosen_ids: @chosen_ids)
+    return if @added_labels.any?
+
+    @label_list = find_label_list
+    render :refused, status: :unprocessable_content
   end
 
   private
     def find_clipping
       @clipping = current_user.clippings.find(params.expect(:clipping_id))
+    end
+
+    def find_label_list
+      current_user.labels.alphabetical.to_a
+    end
+
+    # A forged request can send something other than a list of ids. As text it is refused like the id of a deleted
+    # label, unless it starts with the id of one of the user's own labels, because "11abc" is read as 11.
+    def chosen_label_ids
+      Array.wrap(params[:label_ids]).map(&:to_s)
     end
 
     # A forged request can send something other than text, which counts as nothing written.

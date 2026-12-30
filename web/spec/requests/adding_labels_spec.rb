@@ -10,8 +10,9 @@ RSpec.describe "Adding labels to a clipping", :aggregate_failures, type: :reques
     get new_clipping_label_path(clipping_id), as: :turbo_stream
   end
 
-  def add_label(name, clipping_id: mine.id)
-    post clipping_labels_path(clipping_id), params: { name: }, headers: { "Accept" => "text/vnd.turbo-stream.html" }
+  def add_label(name, clipping_id: mine.id, label_ids: nil)
+    post clipping_labels_path(clipping_id), params: { name:, label_ids: }.compact,
+      headers: { "Accept" => "text/vnd.turbo-stream.html" }
   end
 
   context "when logged in" do
@@ -37,8 +38,42 @@ RSpec.describe "Adding labels to a clipping", :aggregate_failures, type: :reques
       expect(response).to have_http_status(:unprocessable_content)
     end
 
+    describe "with chosen labels" do
+      let(:secret) { theirs.add_labels("Secret").first }
+
+      it "answers another user's label id like the id of a deleted label" do
+        deleted = me.labels.create!(name: "Deleted").destroy!
+
+        answers = [ secret, deleted ].map { |label| add_label("New", label_ids: [ label.id ]) && response.body }
+
+        expect(answers.uniq).to contain_exactly(include("A label you chose no longer exists."))
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+
+      [ "New", "a" * 51, "" ].each do |name|
+        it "saves nothing when one of them is another user's and #{name.inspect} is written" do
+          label_ids = [ secret, me.labels.create!(name: "Ideas") ].map(&:id)
+
+          expect { add_label(name, label_ids:) }.not_to(change { saved_labels })
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(label_names(theirs)).to eq([ "Secret" ])
+        end
+      end
+    end
+
+    {
+      "text" => "abc", "a hash" => { a: "1" }, "a list with text" => [ "abc" ], "a list with nothing" => [ "" ],
+      "a list with a hash" => [ { a: "1" } ], "a number beyond the database's range" => [ "9" * 30 ]
+    }.each do |case_name, label_ids|
+      it "refuses label ids that are #{case_name} and saves nothing" do
+        expect { add_label("New", label_ids:) }.not_to(change { saved_labels })
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+    end
+
     it "gives two users their own label with the same name" do
-      theirs.add_label("Ruby")
+      theirs.add_labels("Ruby")
 
       expect { add_label("Ruby") }.to change(me.labels, :count).by(1)
 
@@ -58,7 +93,7 @@ RSpec.describe "Adding labels to a clipping", :aggregate_failures, type: :reques
       end
 
       it "answers not found and saves nothing when adding to #{case_name}" do
-        theirs.add_label("Theirs")
+        theirs.add_labels("Theirs")
 
         expect { add_label("Ruby", clipping_id: instance_exec(&clipping_id)) }.not_to(change { saved_labels })
 

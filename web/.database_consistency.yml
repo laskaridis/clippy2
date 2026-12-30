@@ -45,7 +45,7 @@ Label:
     NullConstraintChecker:
       enabled: false
 ClippingLabel:
-  # Clipping#add_label locks the clipping and looks the row up first, so the unique index is only the last guard.
+  # Clipping#add_labels locks the clipping and looks the row up first, so the unique index is only the last guard.
   index_clipping_labels_on_clipping_id_and_label_id:
     UniqueIndexChecker:
       enabled: false

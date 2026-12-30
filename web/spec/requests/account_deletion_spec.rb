@@ -6,7 +6,7 @@ RSpec.describe "Deleting an account", :aggregate_failures, type: :request do
 
   # Two clippings, one with a label, and a label on no clipping.
   def create_labels(user)
-    create_clippings(user).first.add_label("Ruby")
+    create_clippings(user).first.add_labels("Ruby")
     user.labels.create!(name: "Ideas")
   end
 

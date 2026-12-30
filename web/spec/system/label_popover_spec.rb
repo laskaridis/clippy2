@@ -38,6 +38,7 @@ RSpec.describe "Label popover", :aggregate_failures, :label_popover, type: :syst
     open_popover_on("Clip 01")
 
     expect(add_labels_button("Clip 01")["aria-expanded"]).to eq("true")
+    expect(card("Clip 01")).to have_field("New label", focused: true)
     expect(card("Clip 01")).to have_button("Add", exact: true).and have_button("Cancel")
   end
 
@@ -136,6 +137,84 @@ RSpec.describe "Label popover", :aggregate_failures, :label_popover, type: :syst
 
     expect(page).to have_field("New label", count: 1, with: "")
     expect([ "Clip 01", "Clip 02" ].map { |text| add_labels_button(text)["aria-expanded"] }).to eq(%w[ false true ])
+  end
+
+  describe "with a label list" do
+    before do
+      %w[ Ideas Ruby Work ].each { |name| me.labels.create!(name:) }
+      me.clippings.find_by!(text: "Clip 01").add_labels("Ideas")
+    end
+
+    def choose_ruby_and_work
+      open_popover_on("Clip 01")
+      %w[ Ruby Work ].each { |name| check name }
+    end
+
+    it "opens with the focus on the first label that can be chosen" do
+      open_popover_on("Clip 01")
+
+      expect(page).to have_unchecked_field("Ruby", focused: true)
+    end
+
+    it "opens with the focus on the text field when every label is on the clipping" do
+      %w[ Ruby Work ].each { |name| me.clippings.find_by!(text: "Clip 01").add_labels(name) }
+
+      open_popover_on("Clip 01")
+
+      expect(page).to have_field("New label", focused: true)
+    end
+
+    it "counts a chosen label on the button, but not one already added" do
+      open_popover_on("Clip 01")
+      expect(page).to have_button("Add", exact: true)
+
+      check "Ruby"
+      expect(page).to have_button("Add 1 label", exact: true)
+    end
+
+    it "counts chosen labels and a written one on the button" do
+      choose_ruby_and_work
+      expect(page).to have_button("Add 2 labels")
+
+      fill_in "New label", with: "New"
+      expect(page).to have_button("Add 3 labels")
+    end
+
+    it "no longer counts a choice that is undone" do
+      choose_ruby_and_work
+
+      uncheck "Ruby"
+
+      expect(page).to have_button("Add 1 label", exact: true)
+    end
+
+    it "stays open with a click outside while a label is chosen" do
+      open_popover_on("Clip 01")
+      check "Ruby"
+
+      click_outside
+
+      expect(page).to have_checked_field("Ruby")
+    end
+
+    it "closes with a click outside once nothing is chosen any more" do
+      open_popover_on("Clip 01")
+      check "Ruby"
+      uncheck "Ruby"
+
+      click_outside
+
+      expect(page).to have_no_field("New label")
+    end
+
+    it "does not keep or add the choices when it is closed" do
+      choose_ruby_and_work
+      click_button "Cancel"
+      open_popover_on("Clip 01")
+
+      expect(label_list).to eq([ "Ideas Added", "Ruby", "Work" ])
+      expect(page).to have_unchecked_field(type: "checkbox", count: 2).and have_button("Add", exact: true)
+    end
   end
 
   it "leaves the rest of the page as it is" do

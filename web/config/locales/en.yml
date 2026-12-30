@@ -32,6 +32,10 @@ en:
   activerecord:
     errors:
       models:
+        clipping:
+          attributes:
+            labels:
+              deleted: "A label you chose no longer exists."
         label:
           attributes:
             name:

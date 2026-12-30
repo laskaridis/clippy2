@@ -28,11 +28,17 @@ module LabelPopover
     find("article", text:)
   end
 
+  # The focus moves into the popover last.
   def open_popover_on(text)
     within(card(text)) do
       click_button ADD_LABELS
-      expect(page).to have_field("New label", focused: true)
+      expect(page).to have_css("form[aria-label='Add labels'] :focus")
     end
+  end
+
+  # The label list in the open popover, with "Added" after the labels that are already on the clipping.
+  def label_list
+    all("form[aria-label='Add labels'] li").map { |row| row.text.squish }
   end
 
   def add_label_to(text, name)
@@ -44,6 +50,10 @@ module LabelPopover
 
   def expect_labels(text, names)
     expect(card(text).all("ul[aria-label='Labels'] li", count: names.size).map(&:text)).to eq(names)
+  end
+
+  def expect_refused(text, error:)
+    expect(card(text)).to have_css("form [role=alert]", text: error, exact_text: true)
   end
 
   def expect_no_labels(text)

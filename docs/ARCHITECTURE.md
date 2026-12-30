@@ -137,8 +137,11 @@ extensions/chrome/src/
 - **One label per spelling:** `Label` stores the name and a case-folded copy, made in Ruby because PostgreSQL's
   `lower()` depends on the locale. The copy is unique per user and sorted with the ICU root collation. Two requests that
   add the same label at once both succeed, because the one refused by a unique index uses the other's row.
-- **Popover:** the server renders it into the clipping each time it opens, and answers changes with Turbo Streams that
-  touch only that clipping. `label_popover_controller.js` closes it and moves the focus.
+- **Popover:** the server renders it with the label list into the clipping each time it opens, so the list is current,
+  and answers changes with Turbo Streams that touch only that clipping. `label_popover_controller.js` closes it, moves
+  the focus and counts the labels to add on the button.
+- **Adding is all or nothing:** `Clipping#add_labels` adds the chosen labels and the written one in one transaction. It
+  locks the chosen labels, so one that is deleted at the same moment is either refused or added before the deletion.
 
 ## Observability
 

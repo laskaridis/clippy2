@@ -62,7 +62,7 @@
     {
       "id": "TASK-002",
       "objective": "A user can choose one or more labels from their label list in the popover, and add them together with a newly written one.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": ["US-002", "US-005"],
       "acceptance_criteria_addressed": [
         "AC-009",

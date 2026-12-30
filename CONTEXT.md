@@ -94,6 +94,8 @@ The extension's side panel also lists the clippings of the [current page](LANGUA
   characters. A label that is refused changes nothing.
 - A user has one label per spelling, whatever its upper and lower case, in every alphabet. Writing "ruby" when "Ruby"
   exists adds "Ruby", and the first spelling is kept. Accents count, so "ιδεα" and "ιδέα" are two labels.
+- Labels chosen from the label list and a newly written one are added together. If one is refused, for example because
+  it was deleted meanwhile, none is added.
 - Adding a label that the clipping already has changes nothing and is not an error. Adding the same new label twice at
   the same moment leaves one label.
 - Labels are listed in alphabetical order, ignoring upper and lower case.

@@ -22,18 +22,43 @@ class Clipping < ApplicationRecord
   before_validation :derive_host_from_url
   before_create { self.clipped_at = Time.current }
 
-  # Returns the added label. When the name is refused, nothing is added and the returned label has the errors.
+  # Adds the labels chosen by id and the one written as name, and returns them. When one is refused, none is added, the
+  # result is empty and the errors tell why.
   # The lock makes adds to the same clipping wait for each other, and raises RecordNotFound if the clipping was deleted.
-  def add_label(name)
+  def add_labels(name, chosen_ids: [])
+    errors.clear
     transaction do
       lock!
-      user.labels.find_or_create_by_name(name).tap do |label|
-        clipping_labels.find_or_create_by!(label:) if label.persisted?
-      end
+      find_labels_to_add(name, chosen_ids).each { |label| clipping_labels.find_or_create_by!(label:) }
     end
   end
 
   private
+    # Empty when one is refused. A deleted label is told before a refused name, because the label list shown again no
+    # longer has it.
+    def find_labels_to_add(name, chosen_ids)
+      labels = find_chosen_labels(chosen_ids)
+      return [] if errors.any?
+
+      labels |= [ find_or_create_written_label(name) ] if name.present? || labels.empty?
+      errors.empty? ? labels : []
+    end
+
+    def find_chosen_labels(ids)
+      chosen = labels_locked_against_deletion.alphabetical.where(id: ids).to_a
+      errors.add(:labels, :deleted) if chosen.size < ids.uniq.size
+      chosen
+    end
+
+    def find_or_create_written_label(name)
+      labels_locked_against_deletion.find_or_create_by_name(name).tap { |label| errors.merge!(label.errors) }
+    end
+
+    # A deletion of a label found here waits until the label is added. Adds do not hold up each other with this lock.
+    def labels_locked_against_deletion
+      user.labels.lock("FOR KEY SHARE")
+    end
+
     def derive_host_from_url
       self.host = parsed_url&.host
     end

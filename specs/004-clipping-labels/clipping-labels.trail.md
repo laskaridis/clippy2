@@ -78,3 +78,71 @@ Paths are relative to `web/` unless they start with a document name.
 - Screenshots at 1200 and 360 pixels match prototype D. Touch screen sizes were only checked in the CSS classes.
 - Taking the conflict handling out of the label makes two of the three simultaneous add specs fail, and taking out the
   lock makes the deleted clipping spec fail.
+
+## TASK-002 A user can choose labels from their label list in the popover, and add them with a newly written one
+
+- **Outcome:** completed
+- **Date:** 2026-12-30
+- **Branch:** feature/clipping-labels
+
+### Test scenarios
+
+Paths are relative to `web/spec/`.
+
+| Scenario | Traces to | Test location | Result |
+| --- | --- | --- | --- |
+| The whole list in order, with labels on the clipping checked, disabled and marked "Added" | AC-009, AC-013, AC-026 | `system/adding_labels_spec.rb`, "the label list" | pass |
+| A label written on one clipping is in the list of another without a reload | AC-014 | same group | pass |
+| Chosen labels are added alone or with a written one | AC-010, AC-011 | `system/adding_labels_spec.rb`, "choosing labels" | pass |
+| A refusal adds nothing and keeps the choices and the text | AC-011, AC-012, AC-015 | `system/adding_labels_spec.rb`, "refused choices" | pass |
+| Focus, the number on the button and clicks outside follow the choices | Prototype D | `system/label_popover_spec.rb`, "with a label list" | pass |
+| Another user's label id answers like a deleted one, and malformed ids are refused | AC-027 | `requests/adding_labels_spec.rb`, "with chosen labels" | pass |
+| The page does not carry the label list | Constraint | `requests/clippings_spec.rb` | pass |
+| A chosen or written label is deleted at the same moment | AC-015, AC-024 | `models/adding_labels_at_once_spec.rb` | pass |
+
+### Files changed
+
+Paths are relative to `web/` unless they start with a document name.
+
+| Path | Reason |
+| --- | --- |
+| `app/models/clipping.rb` | `add_label` became `add_labels`, which adds chosen and written labels all or nothing. |
+| `app/controllers/clippings/labels_controller.rb` | Loads the label list and accepts chosen ids. |
+| `app/views/clippings/labels/` | Show the list, keep the choices after an error and announce every added label. |
+| `app/javascript/controllers/label_popover_controller.js` | Focus, the number and clicks outside consider choices. |
+| `config/locales/en.yml` | The error text for a deleted label. |
+| `.database_consistency.yml` | A comment names the renamed method. |
+| `spec/` | The specs above and their helper. |
+| `CONTEXT.md`, `docs/ARCHITECTURE.md` | Describe the list and the all or nothing rule. |
+
+### Assumptions made
+
+- When a chosen label was deleted and the written one is refused too, the error is about the deleted one. Rationale:
+  that choice disappears from the list, so the user needs to know why.
+- Labels are locked with `FOR KEY SHARE` while they are added. Rationale: a deletion at the same moment then waits or
+  comes first, and cannot make the add fail.
+- The status message names chosen labels alphabetically and then the written one. Rationale: the server does not know
+  the order of choosing.
+- A malformed label id is refused like a deleted one, but "11abc" is read as 11. Rationale: only a forged request sends
+  it, and it can only match the user's own labels.
+
+### Issues found
+
+- **exploration, code review:** writing the name of a label deleted at the same moment answered `500`. Resolution: fixed
+  with the lock, with a spec.
+- **security review, code review:** a comment on malformed ids was wrong. Resolution: fixed.
+- **code review:** a line in `CONTEXT.md` was too long. Resolution: fixed.
+- **exploration:** an add can answer `404` when three requests of one user create, refuse and delete the same label at
+  once. Resolution: left open. Nothing is saved, and it needs several adds of the same new label at the same moment.
+- **exploration, code review:** deleting a clipping, deleting a label and adding labels, all at once by one user, can
+  deadlock. PostgreSQL then ends one deletion. Resolution: left open, because it never happened with only two of them.
+- **exploration:** the label list scrolls back to the top after an error. Resolution: left open, the prototype does too.
+- **code review:** deleting the account and one of its labels at the same moment might deadlock. It was read from the
+  code and not reproduced. Resolution: passed on to TASK-004, which adds deleting labels.
+
+### Verification
+
+- All steps of `make web:check`, run in parallel with the specs in 4 shards: all pass, 908 examples, 0 failures.
+- The product reviewer broke the code in 7 ways, and each one made a spec fail.
+- Without the lock on the written label, its new spec fails with the foreign key error.
+- Same keyboard steps in the app and in prototype D, with the same results. Touch devices were not checked.
