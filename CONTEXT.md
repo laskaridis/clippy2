@@ -4,15 +4,15 @@
 
 Lets a reader keep the exact passages of web text they care about, together with where each passage came from, and
 come back to them later. The context owns saving text from a web page as a [clipping](LANGUAGE.md#clipping) in one
-gesture, and listing and deleting a user's clippings.
+gesture, listing and deleting a user's clippings, and describing them with [labels](LANGUAGE.md#label).
 
 The boundary is **provisional**. The project has one coherent model and no established split. User accounts
 (registration, confirmation, login and logout, password reset, lockout, account editing and deletion) are documented
 here too, because nothing yet shows they form a separate model. The
 Browser Extension and the Web App are channels into this one model, not separate contexts.
 
-- Owns: clippings and their source metadata, the rules for accepting or rejecting a clip, who can see and delete a
-  clipping, and user accounts and sessions.
+- Owns: clippings, their source metadata and their labels, the rules for accepting or rejecting a clip, who can see and
+  delete a clipping, and user accounts and sessions.
 - Participants: the [user](LANGUAGE.md#user), who reads on the web, clips passages and manages their clippings.
 
 ## Model and business rules
@@ -48,7 +48,7 @@ The extension's side panel also lists the clippings of the [current page](LANGUA
   logged in only until they close or the session times out. Changing or resetting the password logs out every other
   browser.
 - Changing account details needs the current password, except for a Google-only user. Deleting the account needs the
-  password too, except for a Google-only user, and permanently deletes all the user's clippings.
+  password too, except for a Google-only user, and permanently deletes all the user's clippings and labels.
 - Being logged in to the Web App is the only way to be allowed to clip. The Browser Extension has no login of its own,
   so logging out also stops clipping.
 
@@ -76,7 +76,7 @@ The extension's side panel also lists the clippings of the [current page](LANGUA
 
 - A clipping belongs to exactly one user. Only that user can see or delete it. To anyone else it does not exist (shown
   as "not found").
-- A clipping cannot be edited after it is created.
+- The text and source of a clipping cannot be edited after it is created. Only its labels can change.
 - Deleting a clipping is permanent and needs the user's confirmation first. There is no soft delete or undo.
 - Clippings are listed newest first by clipped-at time.
 - The side panel lists the newest 20 clippings from the [same page](LANGUAGE.md#same-page) as the current one, and loads
@@ -85,6 +85,22 @@ The extension's side panel also lists the clippings of the [current page](LANGUA
   record of it.
 - Clipping text and titles come from arbitrary pages and are always shown as plain text, never as markup.
 
+**Labels**
+
+- A label belongs to exactly one user, and only that user can see or change it. Two users who both write "Ruby" each
+  have their own.
+- A clipping can have any number of labels, and a label can be on any number of clippings or on none.
+- Whitespace around a label is dropped, and whitespace between its words becomes one space. A label then has 1 to 50
+  characters. A label that is refused changes nothing.
+- A user has one label per spelling, whatever its upper and lower case, in every alphabet. Writing "ruby" when "Ruby"
+  exists adds "Ruby", and the first spelling is kept. Accents count, so "ιδεα" and "ιδέα" are two labels.
+- Adding a label that the clipping already has changes nothing and is not an error. Adding the same new label twice at
+  the same moment leaves one label.
+- Labels are listed in alphabetical order, ignoring upper and lower case.
+- A label that is on no clipping, for example because its only clipping was deleted, stays in the
+  [label list](LANGUAGE.md#label-list).
+- Labels are always shown as plain text, never as markup.
+
 **Lifecycle of a clipping**
 
 Clipped (created by an accepted clip) → deleted (permanently, by its owner). There are no other states.
@@ -92,6 +108,7 @@ Clipped (created by an accepted clip) → deleted (permanently, by its owner). T
 Evidence: [Clippy PoC spec](specs/done/001-clippy-poc/clippy-poc.spec.md),
 [Devise authentication spec](specs/done/002-devise-authentication/devise-authentication.spec.md),
 [Side panel clippings spec](specs/done/003-side-panel-clippings/side-panel-clippings.spec.md),
+[Clipping labels spec](specs/004-clipping-labels/clipping-labels.spec.md),
 [ADR: Extension security](docs/adrs/2026-11-06-extension-security.md),
 [ADR: Devise for authentication](docs/adrs/2026-12-21-use-devise-for-authentication.md).
 
@@ -107,8 +124,8 @@ untrusted plain text, and only the URL, title and host are kept.
 - Is the stored clipping text the selection as given, or trimmed of leading and trailing whitespace? The spec trims only
   for the length check.
 - Does a clipping keep the page title as it was at clip time? The spec implies it does, but doesn't say so.
-- The original product memo plans labels, search and non-text content (images). These are out of the PoC's scope, and
-  their rules (e.g. whether labels are chosen when clipping) are not yet defined.
+- The original product memo plans search and non-text content (images). These are out of the PoC's scope, and their
+  rules are not yet defined.
 
 ## Language
 

@@ -1,0 +1,3 @@
+<%= turbo_stream.replace dom_id(@clipping, :label_popover) do %>
+  <%= render "popover", clipping: @clipping, written_name: params[:name], error: @label.errors[:name].first %>
+<% end %>

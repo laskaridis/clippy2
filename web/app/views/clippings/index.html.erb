@@ -6,6 +6,8 @@
       <%= render @clippings %>
     </div>
 
+    <p id="label_status" class="sr-only" role="status"></p>
+
     <nav class="mt-8 flex justify-between">
       <% if @page > 1 %>
         <%= link_to "Newer clippings", root_path(page: @page - 1), class: "font-medium underline" %>

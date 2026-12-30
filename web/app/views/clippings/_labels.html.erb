@@ -1,0 +1,8 @@
+<ul id="<%= dom_id(clipping, :labels) %>" class="contents" aria-label="Labels">
+  <% clipping.labels.each do |label| %>
+    <li class="flex min-h-6 max-w-full items-center rounded-xl bg-gray-100 px-2 text-gray-600
+               pointer-coarse:min-h-8 pointer-coarse:rounded-2xl">
+      <span class="py-1 wrap-anywhere"><%= label.name %></span>
+    </li>
+  <% end %>
+</ul>

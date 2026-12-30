@@ -73,10 +73,50 @@ nothing.
 ### Clipping
 
 (Noun) A saved piece of text plus metadata about its [source](#source): URL, page title (optional), host and clipped-at
-time. It belongs to exactly one user and cannot be edited.
+time. It belongs to exactly one user. Its text and source cannot be edited. Its [labels](#label) are the only thing
+about it that can change.
 
 - Usage: "Delete the clipping."
-- Related terms: [Clip](#clip), [Source](#source), [Clipped-at time](#clipped-at-time).
+- Related terms: [Clip](#clip), [Source](#source), [Clipped-at time](#clipped-at-time), [Label](#label).
+
+### Label
+
+A short name a user writes to describe clippings. It belongs to one user. A clipping can have many labels, and a label
+can be on many clippings.
+
+- Usage: "The clipping has the labels "Ruby" and "read later"."
+- Related terms: [Label list](#label-list), [Add a label](#add-a-label), [Remove a label](#remove-a-label),
+  [Delete a label](#delete-a-label).
+- Evidence: [Clipping labels spec](specs/004-clipping-labels/clipping-labels.spec.md).
+
+### Label list
+
+All the labels a user has written and not deleted, whether or not any clipping has them.
+
+- Related terms: [Label](#label).
+- Evidence: [Clipping labels spec](specs/004-clipping-labels/clipping-labels.spec.md).
+
+### Add a label
+
+To put a label on a clipping.
+
+- Usage: "Add "Ruby" to this clipping."
+- Related terms: [Label](#label), [Remove a label](#remove-a-label).
+- Evidence: [Clipping labels spec](specs/004-clipping-labels/clipping-labels.spec.md).
+
+### Remove a label
+
+To take a label off one clipping. The label stays in the [label list](#label-list).
+
+- Related terms: [Delete a label](#delete-a-label) takes it off every clipping.
+- Evidence: [Clipping labels spec](specs/004-clipping-labels/clipping-labels.spec.md).
+
+### Delete a label
+
+To take a label out of the [label list](#label-list), and so off every clipping that has it.
+
+- Related terms: [Remove a label](#remove-a-label) takes it off one clipping only.
+- Evidence: [Clipping labels spec](specs/004-clipping-labels/clipping-labels.spec.md).
 
 ### Source
 
@@ -127,7 +167,7 @@ The Clippy Chrome extension, the channel used to clip. It has no login of its ow
 ### Web App
 
 The Clippy website used to register, confirm the email, log in and out, reset a password, manage or delete the
-account, and view or delete clippings.
+account, view or delete clippings, and add [labels](#label) to them.
 
 ### Web API
 

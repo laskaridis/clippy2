@@ -53,8 +53,8 @@ The application consists of a monorepo with two separate components:
 There are two independently built and released deliverables in this monorepo:
 
 - **web/**: a Ruby on Rails app. It serves the web app (register and confirm the email, log in with a password or
-  Google, reset a password, unlock an account, edit or delete the account, list and delete clippings) and a REST-ful
-  API the extension uses to manage clippings.
+  Google, reset a password, unlock an account, edit or delete the account, list and delete clippings, add labels to
+  them) and a REST-ful API the extension uses to manage clippings.
 - **extensions/chrome/**: a Chrome Manifest V3 extension in plain JavaScript that captures selected text and sends it to the Rails app. Chrome is the first target browser. Extensions for other browsers, if added later, will live next to it under `extensions/<browser>/`.
 
 ## Project layout
@@ -132,6 +132,14 @@ extensions/chrome/src/
   an unchanged list keeps expanded texts and clippings added by "Load more". A failed refresh leaves the list alone,
   and shows "Clippy could not be reached." if nothing is listed.
 
+### Labels in the web app
+
+- **One label per spelling:** `Label` stores the name and a case-folded copy, made in Ruby because PostgreSQL's
+  `lower()` depends on the locale. The copy is unique per user and sorted with the ICU root collation. Two requests that
+  add the same label at once both succeed, because the one refused by a unique index uses the other's row.
+- **Popover:** the server renders it into the clipping each time it opens, and answers changes with Turbo Streams that
+  touch only that clipping. `label_popover_controller.js` closes it and moves the focus.
+
 ## Observability
 
 In local development the web app's telemetry goes through an OpenTelemetry collector to the stores behind Grafana, all
@@ -181,7 +189,11 @@ in the `otel-lgtm` container. The app also runs without it. Code paths below are
   spec](../specs/done/001-clippy-poc/clippy-poc.spec.md)). Source links use `rel="noopener noreferrer"` and only
   `http(s)` URLs are accepted, so no `javascript:` links get through.
 - **Authorization:** every clipping query is scoped through `current_user.clippings`
-  (see the [Clippy PoC spec](../specs/done/001-clippy-poc/clippy-poc.spec.md)).
+  (see the [Clippy PoC spec](../specs/done/001-clippy-poc/clippy-poc.spec.md)). Labels are reached only through
+  `current_user.labels` or a clipping found that way, so another user's clipping answers `404`.
+- **Logged out in another tab:** the label routes check the login before the authenticity token, because logging out
+  makes the token of an open page invalid. The user then gets to the login page and not a `422`. The label popover is
+  not a page of its own, so logging in leads to the clippings list and not to the popover's path.
 - **Account enumeration:** Devise runs in paranoid mode, so the login error is generic and the password reset,
   confirmation and unlock forms answer the same whether or not the email exists. Registration still reveals a taken
   email, which is accepted (see the

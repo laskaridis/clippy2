@@ -5,6 +5,8 @@ class Clipping < ApplicationRecord
   SURROUNDING_WHITESPACE = /\A[[:space:]]+|[[:space:]]+\z/
 
   belongs_to :user
+  has_many :clipping_labels, dependent: :delete_all
+  has_many :labels, -> { alphabetical }, through: :clipping_labels
 
   validates :url, presence: true
   validate :url_must_be_http_with_host, if: -> { url.present? }
@@ -19,6 +21,17 @@ class Clipping < ApplicationRecord
 
   before_validation :derive_host_from_url
   before_create { self.clipped_at = Time.current }
+
+  # Returns the added label. When the name is refused, nothing is added and the returned label has the errors.
+  # The lock makes adds to the same clipping wait for each other, and raises RecordNotFound if the clipping was deleted.
+  def add_label(name)
+    transaction do
+      lock!
+      user.labels.find_or_create_by_name(name).tap do |label|
+        clipping_labels.find_or_create_by!(label:) if label.persisted?
+      end
+    end
+  end
 
   private
     def derive_host_from_url

@@ -34,3 +34,18 @@ User:
   index_users_on_provider_and_uid:
     UniqueIndexChecker:
       enabled: false
+Label:
+  # Label.find_or_create_by_name looks the label up first and handles the unique index refusing a second one. A
+  # validation would refuse a name that is meant to find the existing label.
+  index_labels_on_user_id_and_folded_name:
+    UniqueIndexChecker:
+      enabled: false
+  # Derived from the name before validation. A valid label always has a name.
+  folded_name:
+    NullConstraintChecker:
+      enabled: false
+ClippingLabel:
+  # Clipping#add_label locks the clipping and looks the row up first, so the unique index is only the last guard.
+  index_clipping_labels_on_clipping_id_and_label_id:
+    UniqueIndexChecker:
+      enabled: false

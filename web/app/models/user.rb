@@ -6,6 +6,7 @@ class User < ApplicationRecord
   PASSWORD_FIELDS = %i[ password password_confirmation ].freeze
 
   has_many :clippings, dependent: :destroy
+  has_many :labels, dependent: :destroy
 
   def self.find_google_user(uid)
     find_by(provider: GOOGLE, uid:)

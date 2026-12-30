@@ -15,7 +15,7 @@
     {
       "id": "TASK-001",
       "objective": "A user can write a new label on a clipping from a popover in the Web App and see the clipping's labels below it.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": ["US-001", "US-002", "US-005"],
       "acceptance_criteria_addressed": [
         "AC-001",

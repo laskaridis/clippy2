@@ -2,7 +2,13 @@ require "rails_helper"
 
 RSpec.describe "Deleting an account", :aggregate_failures, type: :request do
   let(:deleted) { "Your account and all your clippings have been deleted." }
-  let!(:other_user) { create_confirmed_user(email: "other@example.com").tap { |user| create_clippings(user) } }
+  let!(:other_user) { create_confirmed_user(email: "other@example.com").tap { |user| create_labels(user) } }
+
+  # Two clippings, one with a label, and a label on no clipping.
+  def create_labels(user)
+    create_clippings(user).first.add_label("Ruby")
+    user.labels.create!(name: "Ideas")
+  end
 
   def log_in(browser = self, email: "me@example.com", password: "password")
     browser.post user_session_path, params: { user: { email:, password: } }
@@ -41,7 +47,7 @@ RSpec.describe "Deleting an account", :aggregate_failures, type: :request do
   end
 
   describe "a user with a password" do
-    let!(:user) { create_confirmed_user.tap { |user| create_clippings(user) } }
+    let!(:user) { create_confirmed_user.tap { |user| create_labels(user) } }
 
     before { log_in }
 
@@ -53,10 +59,17 @@ RSpec.describe "Deleting an account", :aggregate_failures, type: :request do
         expect(Clipping.where(user_id: user.id)).not_to exist
       end
 
-      it "leaves other users and their clippings untouched" do
+      it "removes all their labels, on clippings or on none" do
+        expect { delete_account(current_password: "password") }.to change(Label, :count).by(-2)
+        expect(Label.where(user_id: user.id)).not_to exist
+      end
+
+      it "leaves other users, their clippings and their labels untouched" do
         delete_account(current_password: "password")
 
         expect(other_user.reload.clippings.count).to eq(2)
+        expect(other_user.clippings.first.labels.map(&:name)).to eq([ "Ruby" ])
+        expect(other_user.labels.count).to eq(2)
       end
 
       it "logs out and lands on the login page with a message" do
@@ -89,7 +102,8 @@ RSpec.describe "Deleting an account", :aggregate_failures, type: :request do
     }.each do |case_name, (password_fields, message)|
       context "with #{case_name}" do
         it "deletes nothing" do
-          expect { delete_account(**password_fields) }.not_to(change { [ User.count, Clipping.count ] })
+          expect { delete_account(**password_fields) }
+            .not_to(change { [ User, Clipping, Label, ClippingLabel ].map(&:count) })
         end
 
         it "returns to the account page with an error and stays logged in" do
@@ -137,17 +151,19 @@ RSpec.describe "Deleting an account", :aggregate_failures, type: :request do
   end
 
   describe "a Google-only user" do
-    let!(:user) { create_google_user.tap { |user| create_clippings(user) } }
+    let!(:user) { create_google_user.tap { |user| create_labels(user) } }
 
     before do
       log_in_with_google
       delete_account
     end
 
-    it "removes the user and all their clippings without a password" do
+    it "removes the user and all their clippings and labels without a password" do
       expect(User.exists?(user.id)).to be(false)
       expect(Clipping.where(user_id: user.id)).not_to exist
+      expect(Label.where(user_id: user.id)).not_to exist
       expect(other_user.reload.clippings.count).to eq(2)
+      expect(other_user.labels.count).to eq(2)
     end
 
     it("logs out and lands on the login page with a message") { expect_deleted_and_logged_out }

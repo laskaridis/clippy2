@@ -20,4 +20,6 @@
     <%= button_to "Delete", clipping, method: :delete, class: "font-medium underline cursor-pointer",
           form_class: "ml-auto", form: { data: { turbo_confirm: "Delete this clipping? This cannot be undone." } } %>
   </div>
+
+  <%= render "clippings/label_area", clipping: clipping %>
 </article>

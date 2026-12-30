@@ -1,0 +1,5 @@
+<%# The popover closes itself, so that focus goes back to "+ Add labels". %>
+<%= turbo_stream.replace dom_id(@clipping, :labels) do %>
+  <%= render "clippings/labels", clipping: @clipping %>
+<% end %>
+<%= turbo_stream.update "label_status" do %>Added <%= @label.name %>.<% end %>
