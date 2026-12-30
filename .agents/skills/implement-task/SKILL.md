@@ -19,18 +19,21 @@ cannot access, stop and inform the user.
 
 - Assume that the user is AFK. When a decision is needed, pick the option that 
   best fits the requirements or the project's architecture and proceed. Record 
-  each decision and its rationale in the PR under "Decisions for review". Stop 
+  each decision and its rationale in your report under "Assumptions made". Stop 
   only for the following reasons:
   * A gap or ambiguity is critical. It is critical when plausible interpretations
     lead to materially different externally observable behavior, data, or contracts,
     and neither the provided requirements nor the codebase clearly favors one.
   * No option is safe.
   * Your decision leads to a destructive or irreversible action.
+  * Critical findings or verification command failures remain after the last round in step 4.
 - Keep the changes scoped to the TASK provided. Do not add unrequested behavior or 
   unrelated changes.
 - Give subagents a sparse brief. Do not replicate information that readily exists
   in the codebase. Use pointers instead, such as paths to files, commit hashes,
   etc.
+- Do not add requirements to a subagent brief. If you see a risk that the task does
+  not mention, pass it on as a question and say that it is not part of the task.
 - Treat subagent reports as claims. Check key claims before acting on them.
 - Never commit or merge pull requests into the mainline, unless explicitly asked by 
   the user.
@@ -77,16 +80,40 @@ skill (if available). Brief it with:
 
 ### 4. Verify
 
-Spawn a verification subagent with a fresh context to review the generated code and identify 
-critical problems that need fixing. Ask for:
+Before delegating any work to the reviewers, make sure the codebase passes all checks. Run the
+broadest verification command the project defines, as documented in project instructions or build
+files. Have the coding subagent from step 3 fix any failures, for at most 2 rounds.
 
-- Use the `verify-code` skill if available.
-- Evidence-backed findings without file edits. 
-- Run the broadest verification command the project defines, as documented in project 
-  instructions or build files.
+Once all checks pass, spawn 3 reviewer subagents in parallel, each with a fresh context:
 
-Delegate findings to the previous coding subagent to fix them. Repeat the review if the fixes
-were substantial, re-using the previous verification and coding subagents as needed.
+| Reviewer | Perspective | Skill (if available) |
+| --- | --- | --- |
+| Product | Does the change deliver what the task asks for? | `verify-code` |
+| Code | Is the code correct and free of bugs? | `code-review` |
+| Security | Does the change introduce vulnerabilities? | `security-review` |
+
+Brief each one with pointers to the task and the exact change to review, including uncommitted
+work and excluding earlier tasks on the same branch. Ask for:
+
+- Evidence-backed findings without file edits.
+- Each finding marked as critical (cannot merge unless fixed) or non-critical.
+
+Give each reviewer the verification command and its result, and tell them not to rerun it, even if
+their skill asks for it. They may run targeted tests to confirm a specific finding.
+
+Once all 3 have reported:
+
+1. Delegate every finding to the same coding subagent to fix. Merge duplicates, but keep track of
+   which reviewers raised each one. When it returns, make sure the codebase still passes all
+   checks, with the same cap of 2 rounds.
+2. Have the same reviewer subagent that raised a finding check its fix. If several raised it, each
+   one checks it.
+3. Repeat for findings that are still open or that the fixes introduced, for at most 2 rounds of
+   fix and check per reviewer.
+
+If checks still fail or critical findings remain after their 2 rounds, stop, report the task as
+blocked and escalate to the user. List non-critical findings that remain under "Issues found" and
+proceed.
 
 ## Reporting
 
@@ -117,7 +144,7 @@ When finished, report back using the following format.
 
 ### Issues found
 
-- **<exploration | review | CI | other>:** <issue>. Resolution: <how it was fixed, or why it was skipped or left open>.
+- **<exploration | product review | code review | security review | CI | other>:** <issue>. Resolution: <how it was fixed, or why it was skipped or left open>.
 
 ### Verification
 
