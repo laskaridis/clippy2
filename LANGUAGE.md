@@ -167,7 +167,7 @@ The Clippy Chrome extension, the channel used to clip. It has no login of its ow
 ### Web App
 
 The Clippy website used to register, confirm the email, log in and out, reset a password, manage or delete the
-account, view or delete clippings, and add [labels](#label) to them.
+account, view or delete clippings, and add or remove their [labels](#label).
 
 ### Web API
 

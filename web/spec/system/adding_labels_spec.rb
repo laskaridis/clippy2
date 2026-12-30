@@ -66,13 +66,14 @@ RSpec.describe "Adding labels", :aggregate_failures, :label_popover, type: :syst
       expect(page).to have_no_text("Secret")
     end
 
-    it "shows no way to remove or delete a label" do
+    it "shows no way to delete a label from the label list" do
       first.add_labels("Ruby")
 
       log_in
       open_popover_on("Clip 01")
 
-      expect(card("Clip 01").all("button").map(&:text)).to contain_exactly("Delete", "+ Add labels", "Add", "Cancel")
+      expect(card("Clip 01").all("form[aria-label='Add labels'] button").map(&:text))
+        .to contain_exactly("Add", "Cancel")
     end
   end
 

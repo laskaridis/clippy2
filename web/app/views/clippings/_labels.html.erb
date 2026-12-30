@@ -1,8 +1,17 @@
 <ul id="<%= dom_id(clipping, :labels) %>" class="contents" aria-label="Labels">
   <% clipping.labels.each do |label| %>
-    <li class="flex min-h-6 max-w-full items-center rounded-xl bg-gray-100 px-2 text-gray-600
+    <%# The focus moves on the click, because the button goes away with its label. Moving it later could take it from a
+        field the user went on to. %>
+    <li id="<%= dom_id(clipping, "label_#{label.id}") %>"
+        class="flex min-h-6 max-w-full items-center rounded-xl bg-gray-100 pl-2 text-gray-600
                pointer-coarse:min-h-8 pointer-coarse:rounded-2xl">
       <span class="py-1 wrap-anywhere"><%= label.name %></span>
+      <%= button_to "×", clipping_label_path(clipping, label), method: :delete, form_class: "flex-none",
+            data: { action: "label-popover#focusOpenButton" },
+            aria: { label: "Remove #{label.name} from this clipping" }, title: "Remove from this clipping",
+            class: "block size-6 cursor-pointer rounded-xl text-sm leading-none hover:bg-gray-300 " \
+              "hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 " \
+              "focus-visible:outline-blue-700 pointer-coarse:size-8 pointer-coarse:rounded-2xl" %>
     </li>
   <% end %>
 </ul>

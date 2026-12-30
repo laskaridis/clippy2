@@ -98,8 +98,9 @@ The extension's side panel also lists the clippings of the [current page](LANGUA
   it was deleted meanwhile, none is added.
 - Adding a label that the clipping already has changes nothing and is not an error. Adding the same new label twice at
   the same moment leaves one label.
+- Removing a label takes it off one clipping, without a confirmation. Removing one that is already gone is not an error.
 - Labels are listed in alphabetical order, ignoring upper and lower case.
-- A label that is on no clipping, for example because its only clipping was deleted, stays in the
+- A label that is on no clipping, for example because it was removed or its only clipping was deleted, stays in the
   [label list](LANGUAGE.md#label-list).
 - Labels are always shown as plain text, never as markup.
 

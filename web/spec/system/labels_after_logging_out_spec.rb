@@ -44,6 +44,36 @@ RSpec.describe "Labels after logging out in another tab", :aggregate_failures, :
     expect_login_to_show_the_clippings
   end
 
+  describe "removing a label" do
+    before do
+      add_label_to("Clip 1", "Ruby")
+    end
+
+    it "works while still logged in" do
+      remove_label_from("Clip 1", "Ruby")
+
+      expect_no_labels("Clip 1")
+      expect(saved_labels).to eq([ 1, 0 ])
+    end
+
+    it "leads to the login page and keeps the label on the clipping" do
+      log_out_in_another_tab
+
+      remove_label_from("Clip 1", "Ruby")
+
+      expect_login_page
+      expect(saved_labels).to eq([ 1, 1 ])
+    end
+
+    it "leads to the login page when the popover is opened before the answer" do
+      log_out_in_another_tab
+
+      in_quick_succession(-> { remove_label_from("Clip 1", "Ruby") }, -> { click_button "+ Add labels" })
+
+      expect_login_page
+    end
+  end
+
   describe "adding a label from an open popover" do
     before do
       open_popover_on("Clip 1")

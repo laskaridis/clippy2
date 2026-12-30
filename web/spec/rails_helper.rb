@@ -41,6 +41,9 @@ Shoulda::Matchers.configure do |config|
   end
 end
 
+# Finds buttons by their accessible name.
+Capybara.enable_aria_label = true
+
 Capybara.register_driver :headless_chrome do |app|
   options = Selenium::WebDriver::Chrome::Options.new
   options.add_argument("--headless=new")

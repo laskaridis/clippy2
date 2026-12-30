@@ -39,7 +39,7 @@ RSpec.describe "Clippings list", type: :request do
     get root_path
 
     expect { others.each { |clipping| clipping.add_labels("Ruby") } }.not_to(change { count_queries { get root_path } })
-    expect(response.body.scan("Ruby").size).to eq(20)
+    expect(response.body.scan(">Ruby<").size).to eq(20)
   end
 
   it "does not carry the label list, which is loaded when the popover opens" do

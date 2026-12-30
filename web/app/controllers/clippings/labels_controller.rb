@@ -6,6 +6,8 @@ class Clippings::LabelsController < ApplicationController
 
   before_action :find_clipping
 
+  helper_method :find_label
+
   def new
     @label_list = find_label_list
   end
@@ -19,9 +21,24 @@ class Clippings::LabelsController < ApplicationController
     render :refused, status: :unprocessable_content
   end
 
+  # Succeeds for every label id. Finding no label means that it was deleted, never existed or is another user's, and the
+  # answer does not tell which.
+  def destroy
+    @clipping.clipping_labels.delete_by(label_id: params.expect(:id))
+
+    respond_to do |format|
+      format.turbo_stream
+      format.html { redirect_to root_path, status: :see_other }
+    end
+  end
+
   private
     def find_clipping
       @clipping = current_user.clippings.find(params.expect(:clipping_id))
+    end
+
+    def find_label
+      current_user.labels.find_by(id: params.expect(:id))
     end
 
     def find_label_list

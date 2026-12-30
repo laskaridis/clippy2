@@ -53,8 +53,8 @@ The application consists of a monorepo with two separate components:
 There are two independently built and released deliverables in this monorepo:
 
 - **web/**: a Ruby on Rails app. It serves the web app (register and confirm the email, log in with a password or
-  Google, reset a password, unlock an account, edit or delete the account, list and delete clippings, add labels to
-  them) and a REST-ful API the extension uses to manage clippings.
+  Google, reset a password, unlock an account, edit or delete the account, list and delete clippings, add and
+  remove their labels) and a REST-ful API the extension uses to manage clippings.
 - **extensions/chrome/**: a Chrome Manifest V3 extension in plain JavaScript that captures selected text and sends it to the Rails app. Chrome is the first target browser. Extensions for other browsers, if added later, will live next to it under `extensions/<browser>/`.
 
 ## Project layout
@@ -140,6 +140,12 @@ extensions/chrome/src/
 - **Popover:** the server renders it with the label list into the clipping each time it opens, so the list is current,
   and answers changes with Turbo Streams that touch only that clipping. `label_popover_controller.js` closes it, moves
   the focus and counts the labels to add on the button.
+- **Removing a label:** the answer replaces only that label's row in an open popover, because the server does not know
+  the unsent choices. It succeeds for a label id that is not one of the user's, without telling why there is no label.
+- **Quick changes:** Turbo aborts a form submission when the next one or a page visit starts, and its answer is lost.
+  In the clippings list, `application.js` lets a change survive the next submission from the list, and aborts it only
+  when the user leaves. Two answers can arrive in the reverse order, and the page may then show something outdated
+  until it is reloaded.
 - **Adding is all or nothing:** `Clipping#add_labels` adds the chosen labels and the written one in one transaction. It
   locks the chosen labels, so one that is deleted at the same moment is either refused or added before the deletion.
 

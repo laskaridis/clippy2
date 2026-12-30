@@ -6,7 +6,7 @@ Rails.application.routes.draw do
   }
 
   resources :clippings, only: :destroy do
-    resources :labels, only: %i[ new create ], module: :clippings
+    resources :labels, only: %i[ new create destroy ], module: :clippings
   end
 
   # The API speaks only JSON, whatever the Accept header or path suffix. In any other format Devise would redirect a

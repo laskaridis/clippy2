@@ -1,0 +1,14 @@
+<% added = clipping.label_ids.include?(label.id) %>
+<li id="<%= dom_id(clipping, "label_#{label.id}_row") %>">
+  <label class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1 hover:bg-gray-100
+                has-disabled:cursor-default has-disabled:text-gray-600 pointer-coarse:min-h-11">
+    <%= check_box_tag "label_ids[]", label.id, added || chosen, id: nil, disabled: added,
+          class: "size-4.5 flex-none accent-gray-900 focus-visible:outline-2 " \
+            "focus-visible:outline-offset-2 focus-visible:outline-blue-700",
+          data: ({ label_popover_target: "choice", action: "label-popover#updateSubmit" } unless added) %>
+    <span class="min-w-0 wrap-anywhere"><%= label.name %></span>
+    <% if added %>
+      <small class="ml-auto flex-none text-[13px]">Added</small>
+    <% end %>
+  </label>
+</li>

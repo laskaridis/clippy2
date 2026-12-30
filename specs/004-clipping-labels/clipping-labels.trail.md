@@ -146,3 +146,72 @@ Paths are relative to `web/` unless they start with a document name.
 - The product reviewer broke the code in 7 ways, and each one made a spec fail.
 - Without the lock on the written label, its new spec fails with the foreign key error.
 - Same keyboard steps in the app and in prototype D, with the same results. Touch devices were not checked.
+
+## TASK-003 A user can remove a single label from a clipping in place, while the label stays in their label list
+
+- **Outcome:** completed
+- **Date:** 2026-12-30
+- **Branch:** feature/clipping-labels
+
+### Test scenarios
+
+Paths are relative to `web/spec/`.
+
+| Scenario | Traces to | Test location | Result |
+| --- | --- | --- | --- |
+| Removes one of two labels in place, without a confirmation, also after a reload | AC-016, AC-017 | `system/removing_labels_spec.rb`, "one of two labels" | pass |
+| A label stays in the label list after it was removed or its only clipping was deleted | AC-018 | same file, "a label that is on no clipping any more" | pass |
+| A label that is already gone elsewhere goes away without an error | AC-019 | same file, "a label that is already gone elsewhere" | pass |
+| An open popover keeps its choice and text, and offers the removed label again | Completion criterion | same file, "with an open popover that has a choice and a text" | pass |
+| Accessible name, focus and status message | Prototype D | same file | pass |
+| `404` for another user's clipping, one answer for every missing label, token required | AC-027 | `requests/removing_labels_spec.rb` | pass |
+| Logged out in another tab, with forgery protection on | AC-028 | `system/labels_after_logging_out_spec.rb` | pass |
+| Quick changes in a row are all shown, and logging out is final | AC-016, AC-028 | `system/quick_label_changes_spec.rb` | pass |
+| A late refused login does not replace the sign-up page | Review finding | `system/session_spec.rb` | pass |
+
+### Files changed
+
+Paths are relative to `web/` unless they start with a document name.
+
+| Path | Reason |
+| --- | --- |
+| `config/routes.rb`, `app/controllers/clippings/labels_controller.rb` | Remove a label from a clipping. |
+| `app/views/clippings/_labels.html.erb` | The remove button. |
+| `app/views/clippings/labels/` | One row of the list on its own, and the answer that touches only what changed. |
+| `app/javascript/controllers/label_popover_controller.js` | Focus, the number and keyboard clicks. |
+| `app/javascript/application.js` | A change in the list survives the next one, and is aborted when the user leaves. |
+| `spec/` | The specs above and a helper that holds answers back. |
+| `LANGUAGE.md`, `CONTEXT.md`, `docs/ARCHITECTURE.md` | Say that labels can be removed, and how quick changes work. |
+
+### Assumptions made
+
+- When the label is not one of the user's, the status message is "Removed the label from this clipping." Rationale: the
+  answer must not tell a deleted label from another user's.
+- The row of a label deleted elsewhere goes away from an open popover. Rationale: it is no longer in the label list.
+- Two answers that arrive in the reverse order can show something outdated until a reload. Rationale: preventing it
+  needs a queue, which was built, and removed because it was too complex and could lose a change.
+
+### Issues found
+
+- **code review:** critical. Turbo dropped the answer of a change when the next one started, so a removed label stayed
+  on screen. Adding a label had the same defect since TASK-001. Resolution: fixed in `application.js`, with specs that hold
+  the answer back.
+- **code review:** critical, caused by the first version of that fix. A late answer logged the user in again after "Log
+  out". Resolution: fixed by aborting changes when the user leaves the list, with a spec.
+- **code review, product review:** from the same version, a late refused login replaced the page the user went on to.
+  Resolution: fixed, all forms outside the list have Turbo's default again, with a spec.
+- **code review:** removing a label before the JavaScript has loaded ended in an error. Resolution: fixed with a
+  redirect.
+- **product review:** "×" pressed with the keyboard closed an empty popover. Resolution: fixed, as in the prototype.
+- **code review:** removing from a clipping deleted in another tab answers `404`, and the user sees the error page.
+  Resolution: left open, because the design decides the `404` and no document says what to show.
+- **security review:** no findings. It read the change before the fixes above, which the code reviewer checked.
+
+### Verification
+
+- All steps of `make web:check`, run in parallel with the specs in 4 shards: all pass, 946 examples, 0 failures.
+- Taking the fix out of `application.js` makes four of the quick change specs fail. With its first version, the logout
+  and the login spec fail.
+- The code reviewer held answers back for removing, adding and deleting, and the user stayed logged out each time.
+- The remove button has the prototype's size at 1200 and 360 pixels and with emulated touch. No real touch device was
+  used.

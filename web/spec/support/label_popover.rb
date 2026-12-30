@@ -48,8 +48,12 @@ module LabelPopover
     expect(page).to have_no_field("New label")
   end
 
+  def remove_label_from(text, name)
+    card(text).click_button("Remove #{name} from this clipping")
+  end
+
   def expect_labels(text, names)
-    expect(card(text).all("ul[aria-label='Labels'] li", count: names.size).map(&:text)).to eq(names)
+    expect(card(text).all("ul[aria-label='Labels'] li > span", count: names.size).map(&:text)).to eq(names)
   end
 
   def expect_refused(text, error:)

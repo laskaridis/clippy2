@@ -6,27 +6,13 @@
               action: "keydown.esc@window->label-popover#closeWithEscape " \
                 "click@window->label-popover#closeUnlessFilledIn " \
                 "turbo:submit-end->label-popover#closeWhenAdded" } do %>
-  <% if label_list.any? %>
-    <ul class="max-h-66 overflow-y-auto border-b border-gray-200 p-2">
-      <% label_list.each do |label| %>
-        <% added = clipping.label_ids.include?(label.id) %>
-        <li>
-          <label class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1 hover:bg-gray-100
-                        has-disabled:cursor-default has-disabled:text-gray-600 pointer-coarse:min-h-11">
-            <%= check_box_tag "label_ids[]", label.id, added || chosen_ids.include?(label.id.to_s), id: nil,
-                  disabled: added,
-                  class: "size-4.5 flex-none accent-gray-900 focus-visible:outline-2 " \
-                    "focus-visible:outline-offset-2 focus-visible:outline-blue-700",
-                  data: ({ label_popover_target: "choice", action: "label-popover#updateSubmit" } unless added) %>
-            <span class="min-w-0 wrap-anywhere"><%= label.name %></span>
-            <% if added %>
-              <small class="ml-auto flex-none text-[13px]">Added</small>
-            <% end %>
-          </label>
-        </li>
-      <% end %>
-    </ul>
-  <% end %>
+  <%# Hidden when empty, also after its last row was taken away. %>
+  <ul class="max-h-66 overflow-y-auto border-b border-gray-200 p-2 not-has-[li]:hidden">
+    <% label_list.each do |label| %>
+      <%= render "clippings/labels/row", clipping: clipping, label: label,
+            chosen: chosen_ids.include?(label.id.to_s) %>
+    <% end %>
+  </ul>
 
   <div class="grid gap-3 px-4 pt-3 pb-4">
     <div>

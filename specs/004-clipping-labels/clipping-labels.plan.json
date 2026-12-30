@@ -95,7 +95,7 @@
     {
       "id": "TASK-003",
       "objective": "A user can remove a single label from a clipping in place, while the label stays in their label list.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": ["US-003", "US-005"],
       "acceptance_criteria_addressed": ["AC-016", "AC-017", "AC-018", "AC-019", "AC-027", "AC-028"],
       "completion_criteria": [

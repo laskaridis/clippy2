@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Closes the popover that adds labels to a clipping, and keeps focus and its buttons right. The server opens it and
-// shows it again when a label is refused.
+// Closes the popover that adds labels to a clipping, and keeps focus and its buttons right, also when a label is
+// removed from the clipping. The server opens it and shows it again when a label is refused.
 export default class extends Controller {
   static targets = [ "openButton", "popover", "choice", "name", "submit" ]
 
@@ -14,6 +14,11 @@ export default class extends Controller {
 
   popoverTargetDisconnected() {
     this.updateExpanded()
+  }
+
+  // Removing a label can take away or reset a choice while the popover is open.
+  choiceTargetDisconnected() {
+    if (this.hasPopoverTarget) this.updateSubmit()
   }
 
   // The first label that can be chosen when the popover opens. After an error, or without such a label, the text field.
@@ -47,6 +52,10 @@ export default class extends Controller {
 
   close() {
     this.popoverTarget.remove()
+    this.focusOpenButton()
+  }
+
+  focusOpenButton() {
     this.openButtonTarget.focus()
   }
 
@@ -59,9 +68,11 @@ export default class extends Controller {
     if (detail.success) this.close()
   }
 
-  // A click outside must not lose what the user chose or wrote.
-  closeUnlessFilledIn({ target }) {
-    if (!this.hasPopoverTarget || this.popoverTarget.contains(target) || this.labelCount > 0) return
+  // A click outside must not lose what the user chose or wrote. Pressing a button with the keyboard is also a click,
+  // with a detail of 0, and does not close the popover.
+  closeUnlessFilledIn({ target, detail }) {
+    if (!this.hasPopoverTarget || detail === 0) return
+    if (this.popoverTarget.contains(target) || this.labelCount > 0) return
 
     this.popoverTarget.remove()
   }
