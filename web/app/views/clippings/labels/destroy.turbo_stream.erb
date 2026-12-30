@@ -1,10 +1,12 @@
-<%# The row of the label is only on the page while the popover of this clipping is open. %>
+<%# The row is only on the page while the popover of this clipping is open. While that of another clipping is open, only
+    the number in the label's confirmation is out of date. %>
 <% row_id = dom_id(@clipping, "label_#{params[:id]}_row") %>
 <%= turbo_stream.remove dom_id(@clipping, "label_#{params[:id]}") %>
 <% if (label = find_label) %>
   <%= turbo_stream.replace row_id do %>
     <%= render "row", clipping: @clipping, label: label, chosen: false %>
   <% end %>
+  <%= turbo_stream.replace dom_id(label, :delete), partial: "labels/delete_button", locals: { label: } %>
   <%= turbo_stream.update "label_status" do %>Removed <%= label.name %> from this clipping.<% end %>
 <% else %>
   <%= turbo_stream.remove row_id %>

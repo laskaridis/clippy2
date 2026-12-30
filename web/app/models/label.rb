@@ -12,6 +12,11 @@ class Label < ApplicationRecord
 
   scope :alphabetical, -> { order(:folded_name) }
 
+  # Gives each label a clipping_count, all in one query.
+  scope :with_clipping_count, -> do
+    select("labels.*", "(SELECT COUNT(*) FROM clipping_labels WHERE label_id = labels.id) AS clipping_count")
+  end
+
   # Returns the label the name was written for before, in upper or lower case, or a new one. A refused name gives a
   # label that is not saved and has errors. When two requests create the same label at once, both get the same one.
   def self.find_or_create_by_name(name)

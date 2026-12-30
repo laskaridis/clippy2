@@ -52,6 +52,15 @@ module LabelPopover
     card(text).click_button("Remove #{name} from this clipping")
   end
 
+  # Both return the text of the confirmation.
+  def accept_deleting_label(name)
+    accept_confirm { click_button "Delete the label #{name}" }
+  end
+
+  def cancel_deleting_label(name)
+    dismiss_confirm { click_button "Delete the label #{name}" }
+  end
+
   def expect_labels(text, names)
     expect(card(text).all("ul[aria-label='Labels'] li > span", count: names.size).map(&:text)).to eq(names)
   end

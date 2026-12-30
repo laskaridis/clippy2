@@ -8,6 +8,7 @@ Rails.application.routes.draw do
   resources :clippings, only: :destroy do
     resources :labels, only: %i[ new create destroy ], module: :clippings
   end
+  resources :labels, only: :destroy
 
   # The API speaks only JSON, whatever the Accept header or path suffix. In any other format Devise would redirect a
   # refused request to the login and store its path, which may hold a page URL, in the session.

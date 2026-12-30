@@ -194,8 +194,8 @@ Paths are relative to `web/` unless they start with a document name.
 ### Issues found
 
 - **code review:** critical. Turbo dropped the answer of a change when the next one started, so a removed label stayed
-  on screen. Adding a label had the same defect since TASK-001. Resolution: fixed in `application.js`, with specs that hold
-  the answer back.
+  on screen. Adding a label had the same defect since TASK-001. Resolution: fixed in `application.js`, with specs that
+  hold the answer back.
 - **code review:** critical, caused by the first version of that fix. A late answer logged the user in again after "Log
   out". Resolution: fixed by aborting changes when the user leaves the list, with a spec.
 - **code review, product review:** from the same version, a late refused login replaced the page the user went on to.
@@ -215,3 +215,73 @@ Paths are relative to `web/` unless they start with a document name.
 - The code reviewer held answers back for removing, adding and deleting, and the user stayed logged out each time.
 - The remove button has the prototype's size at 1200 and 360 pixels and with emulated touch. No real touch device was
   used.
+
+## TASK-004 A user can delete a label from their label list, after a confirmation with the exact number of clippings
+
+- **Outcome:** completed
+- **Date:** 2026-12-30
+- **Branch:** feature/clipping-labels
+
+### Test scenarios
+
+Paths are relative to `web/spec/`. Unless noted, the specs are in `system/deleting_labels_spec.rb`.
+
+| Scenario | Traces to | Test location | Result |
+| --- | --- | --- | --- |
+| Every label in the list can be deleted, also those on the clipping | AC-020 | "the delete button" | pass |
+| The exact text for no, one and several clippings on two pages | AC-021 | "for labels on clippings of two pages" | pass |
+| The number is right after adding, removing and deleting a clipping, also with an open popover | AC-021 | "for a label on one clipping", "for a label on two clippings", "while a popover with a choice and a text is open" | pass |
+| Deleting updates the list and every clipping in place, and keeps choices and text | AC-022 | "for a label on two clippings on screen", "with other choices and a text" | pass |
+| Page 1 does not show the label after going back | AC-022 | "on the second page" | pass |
+| Cancelling changes nothing | AC-023 | "cancelling the confirmation" | pass |
+| Writing the label again creates a new one on that clipping only | AC-024 | "for a label on two clippings on screen" | pass |
+| Already deleted elsewhere, or by two requests at once | AC-025 | same group, `models/deleting_labels_at_once_spec.rb` | pass |
+| Markup and quotes are shown literally in the confirmation | AC-007 | "for a label with markup and quotes" | pass |
+| Another user's label answers like a deleted one, their "Ruby" stays, token required | AC-026, AC-027 | `requests/deleting_labels_spec.rb` | pass |
+| Logged out in another tab, and without a token | AC-028 | `system/labels_after_logging_out_spec.rb`, `requests/deleting_labels_spec.rb` | pass |
+| Quick deletions, and logging out before the answer | AC-022, AC-028 | `system/quick_label_changes_spec.rb` | pass |
+| The number of queries does not grow with the number of labels | Completion criterion | `requests/deleting_labels_spec.rb` | pass |
+
+### Files changed
+
+Paths are relative to `web/` unless they start with a document name.
+
+| Path | Reason |
+| --- | --- |
+| `app/controllers/labels_controller.rb`, `config/routes.rb` | Delete a label. |
+| `app/views/labels/` | The delete button with its confirmation, and the answer to a deletion. |
+| `app/models/label.rb` | Counts the clippings of all labels in one query. |
+| `app/controllers/clippings/labels_controller.rb`, `app/controllers/clippings_controller.rb` | Load labels with their number. |
+| `app/views/clippings/` | Replace outdated delete buttons, mark labels with their id, and keep the list out of Turbo's cache. |
+| `spec/`, `.reek.yml` | The specs above, their helpers and an exception for one helper. |
+| `LANGUAGE.md`, `CONTEXT.md`, `docs/ARCHITECTURE.md` | Say that labels can be deleted, and how. |
+
+### Assumptions made
+
+- When the label is not one of the user's, the status message is "Deleted the label." Rationale: the answer must not
+  tell a deleted label from another user's.
+- The delete buttons submit a second, empty form in the popover. Rationale: unsent choices are not sent, Enter still
+  adds, and no JavaScript is needed.
+- A request that is not a Turbo Stream is redirected to the list. Rationale: removing a label does the same.
+
+### Issues found
+
+- **code review:** the number stayed too low in a popover opened before an add was answered. Resolution: fixed, with a
+  spec.
+- **product review:** no spec noticed when the login was no longer checked before the token. Resolution: fixed with a
+  request spec, which fails without the check.
+- **exploration:** a newly written label is missing from a popover opened before the add was answered. Resolution: left
+  open, it is there when the popover is opened again.
+- **code review:** deleting the account and one of its labels at the same moment might deadlock. Resolution: left open.
+  The failed request can be repeated, and another lock order would bring the same risk to adding a label.
+- **code review:** two older problems of deleting clippings, read from the code and not reproduced. After logging out in
+  another tab it answers `422`, and the last clipping of page 2 leaves an empty list without a message. Resolution: left
+  open, both are outside this feature.
+- **security review:** no findings.
+
+### Verification
+
+- All steps of `make web:check`, run in parallel with the specs in 4 shards: all pass, 989 examples, 0 failures.
+- The product reviewer broke the code in 5 ways. The specs caught 4, and the fifth led to the new request spec.
+- The code reviewer held a deletion's answer back and acted again in six ways. All ended in the right state.
+- Same texts, keyboard and focus as prototype D, in Chrome. No touch device or other browser was used.

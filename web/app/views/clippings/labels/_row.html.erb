@@ -1,6 +1,7 @@
 <% added = clipping.label_ids.include?(label.id) %>
-<li id="<%= dom_id(clipping, "label_#{label.id}_row") %>">
-  <label class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1 hover:bg-gray-100
+<li id="<%= dom_id(clipping, "label_#{label.id}_row") %>" data-label-id="<%= label.id %>"
+    class="flex items-center rounded-md hover:bg-gray-100">
+  <label class="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-2 py-1
                 has-disabled:cursor-default has-disabled:text-gray-600 pointer-coarse:min-h-11">
     <%= check_box_tag "label_ids[]", label.id, added || chosen, id: nil, disabled: added,
           class: "size-4.5 flex-none accent-gray-900 focus-visible:outline-2 " \
@@ -11,4 +12,5 @@
       <small class="ml-auto flex-none text-[13px]">Added</small>
     <% end %>
   </label>
+  <%= render "labels/delete_button", label: label %>
 </li>

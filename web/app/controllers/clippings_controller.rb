@@ -3,7 +3,7 @@ class ClippingsController < ApplicationController
   # Far beyond any real list, and keeps the query offset within the database's integer range.
   MAXIMUM_PAGE = 1_000_000
 
-  helper_method :any_clippings?
+  helper_method :any_clippings?, :labels_of_deleted_clipping
 
   def index
     @page = requested_page
@@ -16,7 +16,7 @@ class ClippingsController < ApplicationController
   end
 
   def destroy
-    @clipping = user_clippings.find(params.expect(:id)).destroy!
+    @clipping = find_clipping_with_labels.destroy!
 
     respond_to do |format|
       format.turbo_stream
@@ -31,6 +31,15 @@ class ClippingsController < ApplicationController
 
     def any_clippings?
       user_clippings.exists?
+    end
+
+    # The labels are loaded before the deletion, because the answer needs them after it.
+    def find_clipping_with_labels
+      user_clippings.find(params.expect(:id)).tap { |clipping| clipping.labels.load }
+    end
+
+    def labels_of_deleted_clipping
+      current_user.labels.with_clipping_count.where(id: @clipping.label_ids)
     end
 
     def requested_page

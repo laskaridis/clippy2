@@ -1,4 +1,8 @@
 <%= turbo_stream.remove @clipping %>
+<%# The numbers in the confirmations are only on the page while a popover is open. %>
+<% labels_of_deleted_clipping.each do |label| %>
+  <%= turbo_stream.replace dom_id(label, :delete), partial: "labels/delete_button", locals: { label: } %>
+<% end %>
 <% unless any_clippings? %>
   <%= turbo_stream.replace "clippings", partial: "clippings/empty_state" %>
 <% end %>

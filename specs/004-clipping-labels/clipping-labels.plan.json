@@ -116,7 +116,7 @@
     {
       "id": "TASK-004",
       "objective": "A user can delete a label from their label list in the popover, after a confirmation with the exact number of clippings that have it.",
-      "status": "pending",
+      "status": "completed",
       "stories_enabled": ["US-004", "US-005"],
       "acceptance_criteria_addressed": [
         "AC-020",

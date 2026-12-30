@@ -1,8 +1,11 @@
 # Holds the answers to chosen steps, so that a spec decides when the browser gets each one.
 class HeldAnswers
-  def self.hold
+  AFTER_WORK = "process_action.action_controller".freeze
+  BEFORE_WORK = "start_processing.action_controller".freeze
+
+  def self.hold(moment = AFTER_WORK)
     held = new
-    ActiveSupport::Notifications.subscribed(held, "process_action.action_controller") { yield held }
+    ActiveSupport::Notifications.subscribed(held, moment) { yield held }
   end
 
   def initialize
@@ -19,8 +22,8 @@ class HeldAnswers
     end
   end
 
-  # Rails calls this in the thread of the request, after the work is done and before the answer is sent. Only the first
-  # request of a step is held.
+  # Rails calls this in the thread of the request, before its work starts, or after it is done and before the answer is
+  # sent. Only the first request of a step is held.
   def call(*)
     return if @steps.empty?
 
@@ -40,6 +43,17 @@ module QuickSteps
       first_answer.close
       yield if block_given?
       second_answer.close
+    end
+  end
+
+  # Takes the second step before the server starts with the first one. The second one is done and answered first, and
+  # the block runs before the first one is done.
+  def with_second_step_overtaking(first_step, second_step)
+    HeldAnswers.hold(HeldAnswers::BEFORE_WORK) do |held|
+      first_answer, second_answer = held.answers_to(first_step, second_step)
+      second_answer.close
+      yield
+      first_answer.close
     end
   end
 

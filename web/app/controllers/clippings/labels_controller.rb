@@ -6,7 +6,7 @@ class Clippings::LabelsController < ApplicationController
 
   before_action :find_clipping
 
-  helper_method :find_label
+  helper_method :find_label, :added_labels_with_clipping_count
 
   def new
     @label_list = find_label_list
@@ -38,11 +38,15 @@ class Clippings::LabelsController < ApplicationController
     end
 
     def find_label
-      current_user.labels.find_by(id: params.expect(:id))
+      current_user.labels.with_clipping_count.find_by(id: params.expect(:id))
+    end
+
+    def added_labels_with_clipping_count
+      current_user.labels.with_clipping_count.where(id: @added_labels)
     end
 
     def find_label_list
-      current_user.labels.alphabetical.to_a
+      current_user.labels.alphabetical.with_clipping_count.to_a
     end
 
     # A forged request can send something other than a list of ids. As text it is refused like the id of a deleted

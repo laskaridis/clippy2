@@ -2,7 +2,7 @@
   <% clipping.labels.each do |label| %>
     <%# The focus moves on the click, because the button goes away with its label. Moving it later could take it from a
         field the user went on to. %>
-    <li id="<%= dom_id(clipping, "label_#{label.id}") %>"
+    <li id="<%= dom_id(clipping, "label_#{label.id}") %>" data-label-id="<%= label.id %>"
         class="flex min-h-6 max-w-full items-center rounded-xl bg-gray-100 pl-2 text-gray-600
                pointer-coarse:min-h-8 pointer-coarse:rounded-2xl">
       <span class="py-1 wrap-anywhere"><%= label.name %></span>

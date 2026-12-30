@@ -2,4 +2,8 @@
 <%= turbo_stream.replace dom_id(@clipping, :labels) do %>
   <%= render "clippings/labels", clipping: @clipping %>
 <% end %>
+<%# A popover opened on another clipping before this answer can have the old numbers in its confirmations. %>
+<% added_labels_with_clipping_count.each do |label| %>
+  <%= turbo_stream.replace dom_id(label, :delete), partial: "labels/delete_button", locals: { label: } %>
+<% end %>
 <%= turbo_stream.update "label_status" do %>Added <%= @added_labels.map(&:name).join(", ") %>.<% end %>

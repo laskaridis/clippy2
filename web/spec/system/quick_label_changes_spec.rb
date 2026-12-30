@@ -19,6 +19,10 @@ RSpec.describe "Changing labels before the last change is answered", :aggregate_
     -> { remove_label_from("Clip 01", name) }
   end
 
+  def deleting(name)
+    -> { accept_deleting_label(name) }
+  end
+
   def adding(name)
     open_popover_on("Clip 01")
     fill_in "New label", with: name
@@ -68,6 +72,35 @@ RSpec.describe "Changing labels before the last change is answered", :aggregate_
     expect(card("Clip 02")).to have_unchecked_field("New", focused: true)
   end
 
+  describe "adding labels that a popover opened meanwhile shows as on no clipping" do
+    before { %w[ Ideas Later ].each { |name| me.labels.create!(name:) } }
+
+    def adding_ideas_and_later
+      open_popover_on("Clip 01")
+      %w[ Ideas Later ].each { |name| check name }
+      -> { click_button "Add 2 labels" }
+    end
+
+    def expect_confirmations(effect)
+      %w[ Ideas Later ].each { |name| expect(cancel_deleting_label(name)).to include(effect) }
+    end
+
+    def add_after_popover_opened_on_other_clipping
+      with_second_step_overtaking(adding_ideas_and_later, opening_popover_on("Clip 02")) do
+        card("Clip 02").check("Ideas")
+        expect_confirmations("No clippings have it.")
+      end
+      expect_announced("Added Ideas, Later.")
+    end
+
+    it "corrects the number in the confirmation of each, and leaves the popover and its choice" do
+      add_after_popover_opened_on_other_clipping
+
+      expect_confirmations("It will also be removed from 1 clipping.")
+      expect(card("Clip 02")).to have_checked_field("Ideas").and have_button("Add 1 label")
+    end
+  end
+
   it "removes a label of the clipping that another one was added to" do
     in_quick_succession(adding("New"), removing("Ruby")) { expect_labels("Clip 01", %w[ New Ruby Work ]) }
 
@@ -75,9 +108,31 @@ RSpec.describe "Changing labels before the last change is answered", :aggregate_
     expect_labels("Clip 01", %w[ New Work ])
   end
 
+  it "takes away both labels when a second one is deleted" do
+    open_popover_on("Clip 01")
+
+    in_quick_succession(deleting("Ruby"), deleting("Work")) { expect_labels("Clip 01", [ "Work" ]) }
+
+    expect_no_labels("Clip 01")
+    expect(Label.count).to eq(0)
+  end
+
+  it "takes a deleted label off the clipping when the popover was closed before the answer" do
+    open_popover_on("Clip 01")
+
+    with_late_answer_to(deleting("Ruby")) { click_button "Cancel" }
+
+    expect_labels("Clip 01", [ "Work" ])
+    expect(page).to have_no_field("New label")
+  end
+
   describe "leaving the list" do
     def remove_label_and_leave_with(button_or_link, to:)
-      with_late_answer_to(removing("Ruby")) do
+      leave_before_answer_to(removing("Ruby"), button_or_link, to:)
+    end
+
+    def leave_before_answer_to(change, button_or_link, to:)
+      with_late_answer_to(change) do
         click_on button_or_link
         expect(page).to have_css("h1", text: to)
       end
@@ -85,6 +140,15 @@ RSpec.describe "Changing labels before the last change is answered", :aggregate_
 
     it "stays logged out after logging out" do
       remove_label_and_leave_with("Log out", to: "Log in")
+
+      visit root_path
+
+      expect(page).to have_css("h1", text: "Log in").and have_current_path(new_user_session_path)
+    end
+
+    it "stays logged out after deleting a label and logging out" do
+      open_popover_on("Clip 01")
+      leave_before_answer_to(deleting("Ruby"), "Log out", to: "Log in")
 
       visit root_path
 
