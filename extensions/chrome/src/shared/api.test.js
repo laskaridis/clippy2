@@ -244,13 +244,13 @@ describe("listClippings", () => {
   });
 
   describe("the result", () => {
-    test("has the id and unchanged text of each clipping in the order received, and the next cursor", async () => {
+    test("has the id, text and labels of each clipping, unchanged and in order, and the next cursor", async () => {
       const source = { url: PAGE_URL, title: "An article", host: "example.com", clipped_at: "2026-12-22T10:00:00Z" };
       const text = "  <b>first</b> & line\nδεύτερη ✓\n";
       const body = JSON.stringify({
         clippings: [
-          { id: 2, text, ...source },
-          { id: 1, text: "older", ...source },
+          { id: 2, text, ...source, labels: ["b", "a", "É"] },
+          { id: 1, text: "older", ...source, labels: [] },
         ],
         next_cursor: "abc--1",
       });
@@ -260,8 +260,8 @@ describe("listClippings", () => {
       expect(result).toEqual({
         ok: true,
         clippings: [
-          { id: 2, text },
-          { id: 1, text: "older" },
+          { id: 2, text, labels: ["b", "a", "É"] },
+          { id: 1, text: "older", labels: [] },
         ],
         nextCursor: "abc--1",
       });
@@ -309,15 +309,37 @@ describe("listClippings", () => {
       ["an empty object", "{}"],
       ["clippings that are not an array", JSON.stringify({ clippings: {}, next_cursor: null })],
       ["a clipping that is null", JSON.stringify({ clippings: [null], next_cursor: null })],
-      ["a clipping without an id", JSON.stringify({ clippings: [{ text: "a" }], next_cursor: null })],
-      ["a clipping without a text", JSON.stringify({ clippings: [{ id: 1 }], next_cursor: null })],
-      ["a text that is not a string", JSON.stringify({ clippings: [{ id: 1, text: 2 }], next_cursor: null })],
+      ["a clipping without an id", JSON.stringify({ clippings: [{ text: "a", labels: [] }], next_cursor: null })],
+      ["a clipping without a text", JSON.stringify({ clippings: [{ id: 1, labels: [] }], next_cursor: null })],
+      [
+        "a text that is not a string",
+        JSON.stringify({ clippings: [{ id: 1, text: 2, labels: [] }], next_cursor: null }),
+      ],
       ["no next cursor", JSON.stringify({ clippings: [] })],
       ["a next cursor that is a number", JSON.stringify({ clippings: [], next_cursor: 1 })],
     ])("reports failed for a 200 with %s", async (_label, body) => {
       const result = await createClippyApi(buildFetchAnswering(200, body)).listClippings({ url: PAGE_URL });
 
       expect(result).toEqual({ ok: false, reason: "failed" });
+    });
+
+    test.each([
+      ["missing", undefined],
+      ["null", null],
+      ["a string", "Ruby"],
+      ["an object", {}],
+      ["an array with a number", [1]],
+      ["an array with null", [null]],
+      ["an array with a string and a number", ["Ruby", 1]],
+      ["an array with an object", [{ name: "Ruby" }]],
+    ])("reports failed when the labels of only one clipping are %s", async (_label, labels) => {
+      const clippings = [
+        { id: 2, text: "a", labels: ["Ruby"] },
+        { id: 1, text: "b", labels },
+      ];
+      const fetch = buildFetchAnswering(200, JSON.stringify({ clippings, next_cursor: null }));
+
+      expect(await createClippyApi(fetch).listClippings({ url: PAGE_URL })).toEqual({ ok: false, reason: "failed" });
     });
 
     test("reports failed when the connection drops while the clippings are read", async () => {

@@ -129,16 +129,19 @@ export class Clippings {
 }
 
 /**
- * A clipping never changes after it is saved, so its id is enough to compare.
  * @param {NewestPage} before
  * @param {NewestPage} after
  */
 function isUnchanged(before, after) {
-  return (
-    before.nextCursor === after.nextCursor &&
-    before.clippings.length === after.clippings.length &&
-    before.clippings.every(({ id }, index) => id === after.clippings[index].id)
-  );
+  return describeChangeable(before) === describeChangeable(after);
+}
+
+/**
+ * Leaves out the texts, because only the labels of a saved clipping can change.
+ * @param {NewestPage} newest
+ */
+function describeChangeable({ clippings, nextCursor }) {
+  return JSON.stringify([nextCursor, clippings.map(({ id, labels }) => [id, labels])]);
 }
 
 /**
@@ -152,12 +155,28 @@ function addOlder(list, { clippings, nextCursor }) {
 }
 
 /** @param {Clipping} clipping */
-function buildListItem({ text }) {
+function buildListItem({ text, labels }) {
   const item = document.createElement("li");
   const preview = findPreview(text);
+  const labelList = labels.length === 0 ? [] : [buildLabelList(labels)];
   item.append(buildMessage(preview ?? text));
-  if (preview !== undefined) item.append(buildButton("Show more", () => item.replaceChildren(buildMessage(text))));
+  if (preview !== undefined) {
+    item.append(buildButton("Show more", () => item.replaceChildren(buildMessage(text), ...labelList)));
+  }
+  item.append(...labelList);
   return item;
+}
+
+/** @param {string[]} labels */
+function buildLabelList(labels) {
+  const list = document.createElement("ul");
+  list.ariaLabel = "Labels";
+  for (const label of labels) {
+    const item = document.createElement("li");
+    item.textContent = label;
+    list.append(item);
+  }
+  return list;
 }
 
 /**

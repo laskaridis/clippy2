@@ -56,12 +56,12 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
       expect(listed_ids).to eq([ newest, middle, oldest ])
     end
 
-    it "lists clippings with the same fields as the answer to creating them" do
+    it "lists clippings with the same fields as the answer to creating them, and their labels" do
       post api_v1_clippings_path, params: { clipping: { text: "Some text", url: page_url, title: "A page" } },
         headers: { "Origin" => Rails.configuration.x.clippy_extension_origin }
       created = json
 
-      expect(list).to eq("clippings" => [ created ], "next_cursor" => nil)
+      expect(list).to eq("clippings" => [ created.merge("labels" => []) ], "next_cursor" => nil)
     end
 
     it "has the URL, text and missing title as stored" do
@@ -221,6 +221,66 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
         Clipping.destroy(ids.last(5))
 
         expect(list_older_than(newest)).to eq([ { "clippings" => [], "next_cursor" => nil } ])
+      end
+    end
+  end
+
+  describe "the labels" do
+    def create_labelled_clipping(*names, **)
+      create_clipping(**).tap { |clipping| names.each { |name| clipping.add_labels(name) } }
+    end
+
+    def listed_labels(answer = json)
+      answer.fetch("clippings").pluck("labels")
+    end
+
+    def listing_queries(**params)
+      count_queries { list(**params) }
+    end
+
+    it "are each clipping's own names as written, in alphabetical order" do
+      create_labelled_clipping("Zebra", "αθήνα", "Ideas")
+      create_labelled_clipping("αθήνα", "Zebra", "Άρθρα", "Ideas", "écru")
+
+      list
+
+      expect(listed_labels).to eq([ %w[ écru Ideas Zebra αθήνα Άρθρα ], %w[ Ideas Zebra αθήνα ] ])
+    end
+
+    it "are an empty list for a clipping without any" do
+      create_clipping
+      create_labelled_clipping("Ruby")
+
+      list
+
+      expect(listed_labels).to eq([ [ "Ruby" ], [] ])
+    end
+
+    it "are there for clippings listed with a cursor" do
+      create_labelled_clipping("Zebra", "écru")
+      create_page_clippings(21)
+
+      expect(list_older_than(list).map { |answer| listed_labels(answer) }).to eq([ [ [], %w[ écru Zebra ] ] ])
+    end
+
+    it "do not include another user's", :aggregate_failures do
+      create_labelled_clipping("Ruby", "Secret", user: create_confirmed_user(email: "other@example.com"))
+      create_labelled_clipping("Ruby")
+
+      list
+
+      expect(listed_labels).to eq([ [ "Ruby" ] ])
+      expect(response.body).not_to include("Secret")
+    end
+
+    { "without a cursor" => {}, "with a cursor" => { cursor: (10**9).to_s } }.each do |case_name, params|
+      it "take the same number of queries for one and for all clippings #{case_name}", :aggregate_failures do
+        newest, *others = Array.new(20) { create_clipping }
+        newest.add_labels("Ruby")
+        list(**params)
+
+        expect { others.each { |clipping| clipping.add_labels("Ruby") } }.not_to(change { listing_queries(**params) })
+        expect(listed_labels).to eq([ [ "Ruby" ] ] * 20)
       end
     end
   end

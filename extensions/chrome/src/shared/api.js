@@ -17,7 +17,7 @@ export const FailureReason = Object.freeze({
 /**
  * @typedef {{ ok: false, reason: FailureReason }} ApiFailure
  * @typedef {{ ok: true } | ApiFailure} ApiResult
- * @typedef {{ id: number, text: string }} Clipping
+ * @typedef {{ id: number, text: string, labels: string[] }} Clipping `labels` are names in alphabetical order
  * @typedef {{ ok: true, clippings: Clipping[], nextCursor: string | null }} ClippingsPage
  * @typedef {{ text: string | undefined, url: string | undefined, title: string | undefined }} NewClipping
  * @typedef {ReturnType<typeof createClippyApi>} ClippyApi
@@ -112,13 +112,13 @@ function findTextErrorReason(body) {
 }
 
 /**
- * @param {any} body a 200 body, `{ clippings: [{ id, text, ... }], next_cursor }` when well formed
+ * @param {any} body a 200 body, `{ clippings: [{ id, text, labels, ... }], next_cursor }` when well formed
  * @returns {ClippingsPage | ApiFailure}
  */
 function parseClippingsPage(body) {
   if (!isClippingsPage(body)) return { ok: false, reason: FailureReason.Failed };
 
-  const clippings = body.clippings.map(({ id, text }) => ({ id, text }));
+  const clippings = body.clippings.map(({ id, text, labels }) => ({ id, text, labels }));
   return { ok: true, clippings, nextCursor: body.next_cursor };
 }
 
@@ -132,7 +132,12 @@ function isClippingsPage(body) {
 
 /** @param {any} clipping */
 function isClipping(clipping) {
-  return typeof clipping?.id === "number" && typeof clipping.text === "string";
+  return typeof clipping?.id === "number" && typeof clipping.text === "string" && isStringArray(clipping.labels);
+}
+
+/** @param {unknown} value */
+function isStringArray(value) {
+  return Array.isArray(value) && value.every((element) => typeof element === "string");
 }
 
 /** @param {unknown} value */

@@ -21,11 +21,16 @@ function buildApiStub() {
 }
 
 let lastId = 0;
-const buildClipping = (text) => ({ id: ++lastId, text });
+const buildClipping = (text) => ({ id: ++lastId, text, labels: [] });
 /** An answer whose oldest clipping is the page's oldest. */
 const listing = (...texts) => ({ ok: true, clippings: texts.map(buildClipping), nextCursor: null });
 /** An answer with clippings older than its own still to load, after `nextCursor`. */
 const listingBefore = (nextCursor, ...texts) => ({ ...listing(...texts), nextCursor });
+/** The same answer, except that its nth clipping has the nth of `labels`, and the ones after those have none. */
+const withLabels = (answer, ...labels) => ({
+  ...answer,
+  clippings: answer.clippings.map((clipping, index) => ({ ...clipping, labels: labels[index] ?? [] })),
+});
 const failure = (reason) => ({ ok: false, reason });
 /** The same answer received again, as a new object. */
 const repeat = (answer) => structuredClone(answer);
@@ -44,6 +49,13 @@ async function showAnswered(result) {
 }
 
 const texts = ({ element }) => [...element.querySelectorAll("li p")].map((text) => text.textContent);
+const findLabelList = (item) => item.querySelector('ul[aria-label="Labels"]');
+/** The labels of each listed clipping, or null for one without a list of labels. */
+const labels = ({ element }) =>
+  [...element.querySelectorAll(":scope > ul > li")].map((item) => {
+    const list = findLabelList(item);
+    return list && [...list.children].map((label) => label.textContent);
+  });
 const buttons = ({ element }) => [...element.querySelectorAll("button")];
 const findButton = (clippings, label) => buttons(clippings).find((button) => button.textContent === label);
 const clickLoadMore = (clippings) => findButton(clippings, "Load more").click();
@@ -143,6 +155,68 @@ test("shows markup as literal text", async () => {
 
   expect(texts(clippings)).toEqual(markup);
   expect(clippings.element.querySelector("script, img, b")).toBeNull();
+});
+
+describe("labels", () => {
+  const LONG_TEXT = "a".repeat(301);
+  const CUT_TEXT = `${"a".repeat(300)}…`;
+
+  test("are listed below their clipping's text, in the order received", async () => {
+    const { clippings } = await showAnswered(withLabels(listing("first", "second"), ["b", "a"], ["c"]));
+
+    expect(labels(clippings)).toEqual([["b", "a"], ["c"]]);
+    expect(clippings.element.textContent).toBe("firstbasecondc");
+  });
+
+  test("leave nothing behind for a clipping without any", async () => {
+    const { clippings } = await showAnswered(withLabels(listing("first", "second"), ["a"], []));
+
+    expect(labels(clippings)).toEqual([["a"], null]);
+    expect(clippings.element.querySelector(":scope > ul").lastChild.children).toHaveLength(1);
+  });
+
+  test("stay below the text after Show more", async () => {
+    const { clippings } = await showAnswered(withLabels(listing(LONG_TEXT), ["b", "a"]));
+    expect(clippings.element.textContent).toBe(`${CUT_TEXT}Show moreba`);
+
+    findButton(clippings, "Show more").click();
+
+    expect(clippings.element.textContent).toBe(`${LONG_TEXT}ba`);
+    expect(labels(clippings)).toEqual([["b", "a"]]);
+  });
+
+  test("are shown for clippings added by Load more too", async () => {
+    const { clippings, api } = await showAnswered(withLabels(listingBefore("cursor", "first"), ["a"]));
+
+    clickLoadMore(clippings);
+    await api.answer(2, withLabels(listing(LONG_TEXT, "last"), ["c", "b"]));
+    expect(labels(clippings)).toEqual([["a"], ["c", "b"], null]);
+
+    findButton(clippings, "Show more").click();
+    expect(clippings.element.textContent).toBe(`firsta${LONG_TEXT}cblast`);
+    expect(labels(clippings)).toEqual([["a"], ["c", "b"], null]);
+  });
+
+  test("are plain text that does nothing when clicked", async () => {
+    const { clippings, api } = await showAnswered(withLabels(listing("first"), ["a"]));
+    const list = findLabelList(clippings.element);
+    const before = clippings.element.innerHTML;
+
+    list.firstChild.click();
+
+    expect(list.querySelector("a, button, input, [tabindex]")).toBeNull();
+    expect(clippings.element.innerHTML).toBe(before);
+    expect(api.listClippings).toHaveBeenCalledOnce();
+  });
+
+  test("show markup literally", async () => {
+    const markup = ["<script>alert(1)</script>", "<img src=x onerror=alert(1)>", "&amp; <b>bold</b>"];
+
+    const { clippings } = await showAnswered(withLabels(listing("first"), markup));
+
+    expect(labels(clippings)).toEqual([markup]);
+    expect(clippings.element.querySelector("script, img, b")).toBeNull();
+  });
 });
 
 describe("loading older clippings", () => {
@@ -352,13 +426,16 @@ describe("refreshing a list the user has worked with", () => {
   const LONG_TEXT = "a".repeat(301);
   const CUT_TEXT = `${"a".repeat(300)}…`;
 
-  /** An expanded text and an older clipping added by "Load more". Refreshes start with request 3. */
-  async function showWorkedWith() {
-    const newest = listingBefore("cursor", LONG_TEXT, "second");
+  /**
+   * An expanded text and an older clipping added by "Load more". Refreshes start with request 3. The labels are those
+   * of the newest clippings.
+   */
+  async function showWorkedWith(...labels) {
+    const newest = withLabels(listingBefore("cursor", LONG_TEXT, "second"), ...labels);
     const shown = await showAnswered(newest);
     findButton(shown.clippings, "Show more").click();
     clickLoadMore(shown.clippings);
-    await shown.api.answer(2, listingBefore("older cursor", "older"));
+    await shown.api.answer(2, withLabels(listingBefore("older cursor", "older"), ["Old"]));
     return { ...shown, newest };
   }
 
@@ -366,13 +443,13 @@ describe("refreshing a list the user has worked with", () => {
     { label: "nothing changed", failures: [], request: 4 },
     { label: "it fails", failures: ["unreachable", "failed"], request: 6 },
   ])("keeps the list and where Load more continues when $label", async ({ failures, request }) => {
-    const { clippings, api, newest } = await showWorkedWith();
+    const { clippings, api, newest } = await showWorkedWith(["Ruby", "Work"], ["Ideas"]);
     const answers = [...failures.map(failure), repeat(newest)];
 
     for (const [index, answer] of answers.entries()) {
       clippings.refresh();
       await api.answer(3 + index, answer);
-      expect(clippings.element.textContent).toBe(`${LONG_TEXT}secondolderLoad more`);
+      expect(clippings.element.textContent).toBe(`${LONG_TEXT}RubyWorksecondIdeasolderOldLoad more`);
     }
 
     clickLoadMore(clippings);
@@ -408,6 +485,27 @@ describe("refreshing a list the user has worked with", () => {
     await api.answer(3, change(newest));
 
     expect(clippings.element.textContent).toBe(shown);
+  });
+
+  test.each([
+    { label: "added to a clipping without any", before: [[], []], after: [[], ["Ruby"]] },
+    { label: "added to a clipping with one", before: [[], ["Ruby"]], after: [[], ["Ruby", "Work"]] },
+    { label: "one of two removed", before: [[], ["Ruby", "Work"]], after: [[], ["Work"]] },
+    { label: "the only one removed", before: [[], ["Ruby"]], after: [[], []] },
+    { label: "replaced by another", before: [[], ["Ruby"]], after: [[], ["Work"]] },
+    { label: "written again in lower case", before: [[], ["Ruby"]], after: [[], ["ruby"]] },
+    { label: "moved to another clipping", before: [["Ruby"], []], after: [[], ["Ruby"]] },
+    { label: "two replaced by one with a comma", before: [[], ["a", "b"]], after: [[], ["a,b"]] },
+  ])("starts again from the newest clippings when labels changed: $label", async ({ before, after }) => {
+    const { clippings, api, newest } = await showWorkedWith(...before);
+
+    clippings.refresh();
+    await api.answer(3, withLabels(newest, ...after));
+
+    expect(texts(clippings)).toEqual([CUT_TEXT, "second"]);
+    expect(labels(clippings)).toEqual(after.map((names) => (names.length === 0 ? null : names)));
+    clickLoadMore(clippings);
+    expect(api.listClippings).toHaveBeenLastCalledWith({ url: PAGE_URL, cursor: "cursor" });
   });
 
   test("keeps the message of a failed Load more when nothing changed", async () => {

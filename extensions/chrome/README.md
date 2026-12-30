@@ -8,13 +8,15 @@ page (`/users/sign_in`) in a new tab. Logged in, it lists the user's newest 20 c
 of its window, and follows that window as the user switches tabs or navigates. "Load more" adds the next 20 older
 clippings below the list, and is there only while older ones exist. If that fails, the list stays, "Clippy could not be
 reached." appears next to the button, and clicking it again retries. Texts over 300 characters are cut until "Show more"
-is clicked.
+is clicked. The labels of a clipping are shown below its text, in the web app's order. They can be changed only in the
+web app.
 
 An open panel asks for the newest 20 clippings again when a clip from its page is saved, also while "Log in" is shown,
-and when the user returns to it. If they changed, it shows only those 20, with long texts cut again. If they did not, or
-if the request fails, the list stays as the user left it, with expanded texts and clippings added by "Load more". If it
-fails with nothing listed, "Clippy could not be reached." is shown. A rejected clip or one from another page causes no
-request. While "Log in" is shown, returning to the panel checks the login instead.
+and when the user returns to it. If they or their labels changed, it shows only those 20, with long texts cut again. If
+not, or if the request fails, the list stays as the user left it, with expanded texts and clippings added by "Load
+more". Those can therefore show outdated labels. If it fails with nothing listed, "Clippy could not be reached." is
+shown. A rejected clip or one from another page causes no request. While "Log in" is shown, returning to the panel
+checks the login instead.
 
 Following tabs needs the `tabs` permission, for which packaged installs show the warning "Read your browsing history".
 While the panel is open and the user is logged in, the web app receives the URL of each `http` or `https` page that is

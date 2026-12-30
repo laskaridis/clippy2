@@ -117,18 +117,73 @@ export function postClipping(serviceWorker, clipping) {
 }
 
 /**
- * Deletes a clipping the way the web app's "Delete" button does, without opening a tab, which would change the page
- * the side panel follows.
+ * Changes something the way the web app's own pages do, without opening a tab, which would change the page the side
+ * panel follows.
  * @param {import("@playwright/test").BrowserContext} context
- * @param {number} id
+ * @param {string} path
+ * @param {{ method: "POST" | "DELETE", form?: Record<string, string> }} request
  */
-export async function deleteClipping(context, id) {
-  const html = await (await context.request.get(BASE_URL)).text();
-  const csrfToken = /<meta name="csrf-token" content="([^"]+)"/.exec(html)?.[1] ?? "";
-  const response = await context.request.delete(`${BASE_URL}/clippings/${id}`, {
+async function sendWebAppChange(context, path, request) {
+  const csrfToken = /<meta name="csrf-token" content="([^"]+)"/.exec(await readClippingsList(context))?.[1] ?? "";
+  const response = await context.request.fetch(`${BASE_URL}${path}`, {
+    ...request,
     headers: { "X-CSRF-Token": csrfToken, Accept: "text/vnd.turbo-stream.html" },
   });
   expect(response.status()).toBe(200);
+}
+
+/** @param {import("@playwright/test").BrowserContext} context */
+async function readClippingsList(context) {
+  return (await context.request.get(BASE_URL)).text();
+}
+
+/**
+ * @param {import("@playwright/test").BrowserContext} context
+ * @param {number} id
+ */
+export function deleteClipping(context, id) {
+  return sendWebAppChange(context, `/clippings/${id}`, { method: "DELETE" });
+}
+
+/**
+ * @param {import("@playwright/test").BrowserContext} context
+ * @param {number} clippingId
+ * @param {string} name
+ */
+export function addLabel(context, clippingId, name) {
+  return sendWebAppChange(context, `/clippings/${clippingId}/labels`, { method: "POST", form: { name } });
+}
+
+/**
+ * Removes a label from one clipping.
+ * @param {import("@playwright/test").BrowserContext} context
+ * @param {number} clippingId
+ * @param {string} name
+ */
+export async function removeLabel(context, clippingId, name) {
+  await sendWebAppChange(context, `/clippings/${clippingId}/labels/${await getLabelId(context, name)}`, {
+    method: "DELETE",
+  });
+}
+
+/**
+ * Deletes a label from the label list, and so from every clipping.
+ * @param {import("@playwright/test").BrowserContext} context
+ * @param {string} name
+ */
+export async function deleteLabel(context, name) {
+  await sendWebAppChange(context, `/labels/${await getLabelId(context, name)}`, { method: "DELETE" });
+}
+
+/**
+ * @param {import("@playwright/test").BrowserContext} context
+ * @param {string} name of a label on one of the newest clippings, made of letters only
+ */
+async function getLabelId(context, name) {
+  const label = new RegExp(`data-label-id="(\\d+)"[^>]*>\\s*<span[^>]*>${name}</span>`);
+  const id = label.exec(await readClippingsList(context))?.[1];
+  if (!id) throw new Error(`No label ${name}`);
+  return id;
 }
 
 /**
@@ -230,4 +285,17 @@ export async function savedTexts(context) {
   const texts = await page.locator("article > p.whitespace-pre-line").allInnerTexts();
   await page.close();
   return texts;
+}
+
+/**
+ * The labels the web app shows for a clipping, in its order.
+ * @param {import("@playwright/test").BrowserContext} context
+ * @param {{ id: number, listPage: number }} clipping `listPage` is the page of the clippings list it is on
+ */
+export async function savedLabels(context, { id, listPage }) {
+  const page = await context.newPage();
+  await page.goto(`${BASE_URL}/?page=${listPage}`);
+  const names = await page.locator(`#clipping_${id} [aria-label="Labels"] span`).allInnerTexts();
+  await page.close();
+  return names;
 }

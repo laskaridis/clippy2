@@ -20,7 +20,7 @@ Browser Extension and the Web App are channels into this one model, not separate
 A [user](LANGUAGE.md#user) owns many [clippings](LANGUAGE.md#clipping). Each clipping holds the selected text and
 metadata about its [source](LANGUAGE.md#source). A user creates clippings by [clipping](LANGUAGE.md#clip) text in the
 [Browser Extension](LANGUAGE.md#browser-extension), and reads and deletes them in the [Web App](LANGUAGE.md#web-app).
-The extension's side panel also lists the clippings of the [current page](LANGUAGE.md#current-page).
+The extension's side panel also lists the clippings of the [current page](LANGUAGE.md#current-page) with their labels.
 
 **Users and sessions**
 
@@ -83,6 +83,9 @@ The extension's side panel also lists the clippings of the [current page](LANGUA
   older ones 20 at a time when the user asks for more. While it is open and the user is logged in, Clippy learns the URL
   of each `http` or `https` page the user views in that window. It uses the URL only to find clippings and keeps no
   record of it.
+- The side panel shows the labels of each clipping, but they can be changed only in the Web App. When the user returns
+  to the panel, or saves a clip from the current page, it checks the newest 20 clippings again. If these, their labels
+  or whether older clippings exist changed, it shows only the newest 20. Otherwise the list stays as the user left it.
 - Clipping text and titles come from arbitrary pages and are always shown as plain text, never as markup.
 
 **Labels**

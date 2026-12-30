@@ -128,9 +128,11 @@ extensions/chrome/src/
   previous page change nothing the user sees. It sends no page URL before the user is known to be logged in, nor while
   "Log in" is shown. A saved clip proves the login, so one from the current page also replaces "Log in".
 - **Refreshing the list:** a saved clip from the current page, which `shared/last-clip.js` reports, and the panel
-  regaining focus both load the newest clippings again. The list is redrawn only if their ids or the cursor changed, so
-  an unchanged list keeps expanded texts and clippings added by "Load more". A failed refresh leaves the list alone,
-  and shows "Clippy could not be reached." if nothing is listed.
+  regaining focus both load the newest clippings again. The list is redrawn only if their ids, their labels or the
+  cursor changed, so an unchanged list keeps expanded texts and clippings added by "Load more". A failed refresh leaves
+  the list alone, and shows "Clippy could not be reached." if nothing is listed.
+- **Labels in the side panel:** `GET /api/v1/clippings` returns the label names of each clipping in alphabetical order,
+  and the panel shows them as plain text in that order. They are changed only in the web app.
 
 ### Labels in the web app
 

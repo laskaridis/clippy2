@@ -285,3 +285,56 @@ Paths are relative to `web/` unless they start with a document name.
 - The product reviewer broke the code in 5 ways. The specs caught 4, and the fifth led to the new request spec.
 - The code reviewer held a deletion's answer back and acted again in six ways. All ended in the right state.
 - Same texts, keyboard and focus as prototype D, in Chrome. No touch device or other browser was used.
+
+## TASK-005 The side panel shows the labels of each clipping, and picks up label changes when it regains focus
+
+- **Outcome:** completed
+- **Date:** 2026-12-30
+- **Branch:** feature/clipping-labels
+
+### Test scenarios
+
+Paths are relative to `extensions/chrome/` unless they start with `web/`.
+
+| Scenario | Traces to | Test location | Result |
+| --- | --- | --- | --- |
+| The API returns label names in order, an empty list without labels, also with a cursor | AC-030, design | `web/spec/requests/api/v1/listing_clippings_spec.rb`, "the labels" | pass |
+| The API never returns another user's labels, and takes the same number of queries for one and all clippings | AC-026, completion criterion | same group | pass |
+| `listClippings` keeps the order, and reports `failed` for missing or invalid labels | Completion criterion | `src/shared/api.test.js` | pass |
+| Labels are plain text below the clipping, stay after "Show more", and show markup literally | AC-031, AC-032, AC-033 | `src/sidepanel/clippings.test.js`, "labels" | pass |
+| A refresh redraws the list when labels changed, and leaves it alone otherwise | AC-034, AC-035 | `src/sidepanel/clippings.test.js` | pass |
+| The panel shows the Web App's order, also after "Load more" | AC-030 | `e2e/sidepanel.e2e.js` | pass |
+| Labels added, removed and deleted in the Web App are shown on focus | AC-034 | `e2e/sidepanel.e2e.js` | pass |
+| A 50 character label breaks inside the panel at 280 and 360 pixels | Completion criterion | `e2e/sidepanel.e2e.js` | pass |
+
+### Files changed
+
+| Path | Reason |
+| --- | --- |
+| `web/app/controllers/api/v1/clippings_controller.rb` | Returns the label names of listed clippings. |
+| `extensions/chrome/src/shared/api.js` | Passes labels on, and refuses an answer without valid ones. |
+| `extensions/chrome/src/sidepanel/clippings.js`, `sidepanel.html` | Show the labels and compare them on a refresh. |
+| `extensions/chrome/e2e/`, `*.test.js`, `web/spec/` | The tests above and their helpers. |
+| `extensions/chrome/pnpm-lock.yaml` | A `minimatch` version without a known vulnerability, in a commit of its own. |
+| `docs/adrs/2026-11-06-extension-security.md` | Amendment, listed clippings include labels. |
+| `docs/ARCHITECTURE.md`, `LANGUAGE.md`, `CONTEXT.md`, `extensions/chrome/README.md` | Describe the labels in the panel. |
+
+### Assumptions made
+
+- A refresh compares ids, labels and the cursor, but not texts. Rationale: a saved text cannot change.
+- `CONTEXT.md` was updated too, although the task does not name it. Rationale: it describes what the panel lists.
+
+### Issues found
+
+- **other:** a new advisory for `minimatch`, which only the linter uses, made `pnpm audit` and so `make chrome:check`
+  fail. Resolution: fixed in the lockfile only.
+- **product review:** the manual checklist for the real side panel has no check for labels. Resolution: left open, the
+  task does not ask for it.
+- **code review, security review:** no findings.
+
+### Verification
+
+- All steps of `make web:check`, run in parallel with the specs in 4 shards: all pass, 995 examples, 0 failures.
+- All steps of `make chrome:check`, run in parallel: all pass, 381 unit tests. `pnpm test:e2e`: 64 tests pass.
+- The product reviewer broke the code in 8 ways, and each one made a test fail.
+- Screenshots at 280 and 360 pixels match prototype B. The panel was opened in a tab, not as the real side panel.

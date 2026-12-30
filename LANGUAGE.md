@@ -162,7 +162,8 @@ whitespace only, or longer than 50,000 characters after trimming, cannot be clip
 
 The Clippy Chrome extension, the channel used to clip. It has no login of its own and relies on the user's
 [session](#session). Its side panel, opened from the toolbar icon, lists the user's clippings of the
-[current page](#current-page), newest first and 20 at a time, or offers to log in when the user is logged out.
+[current page](#current-page), newest first and 20 at a time, or offers to log in when the user is logged out. It shows
+the [labels](#label) of each clipping, which can be changed only in the [Web App](#web-app).
 
 ### Web App
 

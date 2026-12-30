@@ -1,17 +1,21 @@
 // The real side panel cannot be opened from the toolbar by Playwright, so these tests open the panel's page in a tab.
 // Its fetch, cookies and chrome.tabs behave the same there.
 import {
+  addLabel,
   API_URL,
   BASE_URL,
   buildWebPageUrl,
   clip,
   deleteClipping,
+  deleteLabel,
   expect,
   HOST_PAGE_URL,
   logIn,
   openSelection,
   openWebPage,
   postClipping,
+  removeLabel,
+  savedLabels,
   test,
 } from "./fixtures.js";
 
@@ -48,8 +52,14 @@ const logInButton = (panel) => panel.getByRole("button", { name: "Log in" });
 /** @param {import("@playwright/test").Page} panel */
 const content = (panel) => panel.locator("main");
 
-/** @param {import("@playwright/test").Page} panel */
-const listedTexts = (panel) => content(panel).getByRole("listitem");
+/**
+ * The listed clippings. The text of one with labels ends with their names.
+ * @param {import("@playwright/test").Page} panel
+ */
+const listedTexts = (panel) => content(panel).locator("section > ul > li");
+
+/** @param {import("@playwright/test").Locator} parent */
+const listedLabels = (parent) => parent.getByRole("list", { name: "Labels" }).getByRole("listitem");
 
 /**
  * Collects the API requests the panel sends from now on, "session" or the page URL whose clippings it asks for.
@@ -371,10 +381,15 @@ test.describe("the current page's clippings", () => {
     expect(sent).toEqual([pageUrl]);
   });
 
-  test("a text is shown with its line breaks and its markup as literal text", async ({ context, serviceWorker }) => {
+  test("a text with line breaks and a label are shown with their markup as literal text", async ({
+    context,
+    serviceWorker,
+  }) => {
     const pageUrl = buildWebPageUrl("markup");
     const markup = "<script>alert(1)</script>\n<img src=x onerror=alert(1)>";
-    await postClipping(serviceWorker, { text: markup, url: pageUrl });
+    const { body } = await postClipping(serviceWorker, { text: markup, url: pageUrl });
+    const label = "<script>alert(1)</script>";
+    await addLabel(context, body.id, label);
     const problems = [];
     const panel = await openPanel(context, serviceWorker);
     panel.on("console", (message) => problems.push(message.text()));
@@ -387,7 +402,12 @@ test.describe("the current page's clippings", () => {
 
     await expect(listedTexts(panel)).toHaveCount(1);
     // innerText breaks lines only where the browser does, while toHaveText ignores them.
-    expect(await listedTexts(panel).evaluate((item) => item.innerText)).toBe(markup);
+    expect(
+      await listedTexts(panel)
+        .getByRole("paragraph")
+        .evaluate((text) => text.innerText),
+    ).toBe(markup);
+    await expect(listedLabels(panel)).toHaveText([label]);
     // The extension's content security policy would stop inline scripts too, so what matters is that there are none.
     await expect(content(panel).locator("script, img")).toHaveCount(0);
     expect(problems).toEqual([]);
@@ -437,6 +457,8 @@ test.describe("the current page's clippings", () => {
   }
 
   const textsOf = (clippings) => clippings.map(({ text }) => text);
+  /** The texts, each followed by the names in `labels` at the index of its clipping. */
+  const textsWithLabels = (clippings, labels) => clippings.map(({ text }, index) => text + (labels[index] ?? ""));
 
   /** @param {import("@playwright/test").Page} panel */
   const loadMoreButton = (panel) => content(panel).getByRole("button", { name: "Load more" });
@@ -460,6 +482,55 @@ test.describe("the current page's clippings", () => {
     await clickInBackground(loadMoreButton(panel));
     await expect(listedTexts(panel)).toHaveText(texts);
     await expect(loadMoreButton(panel)).toBeHidden();
+  });
+
+  test("labels are listed in the Web App's order, also for clippings added by Load more", async ({
+    context,
+    serviceWorker,
+  }) => {
+    const pageUrl = buildWebPageUrl("labelled");
+    const clippings = await postClippings(serviceWorker, pageUrl, 22);
+    const labelled = [
+      { index: 1, id: clippings[1].id, listPage: 1 },
+      { index: 21, id: clippings[21].id, listPage: 2 },
+    ];
+    const inWebApp = [];
+    for (const clipping of labelled) {
+      for (const name of ["Zebra", "αθήνα", "ideas", "Άρθρα", "écru"]) await addLabel(context, clipping.id, name);
+      inWebApp.push(await savedLabels(context, clipping));
+    }
+    expect(inWebApp.map((names) => names.length)).toEqual([5, 5]);
+    const panel = await openPanel(context, serviceWorker);
+    await openWebPage(context, pageUrl);
+    await expect(listedTexts(panel)).toHaveCount(20);
+
+    await clickInBackground(loadMoreButton(panel));
+
+    const shown = textsWithLabels(clippings, { 1: inWebApp[0].join(""), 21: inWebApp[1].join("") });
+    await expect(listedTexts(panel)).toHaveText(shown);
+    for (const [n, { index }] of labelled.entries()) {
+      await expect(listedLabels(listedTexts(panel).nth(index))).toHaveText(inWebApp[n]);
+    }
+    await expect(content(panel).getByRole("list", { name: "Labels" })).toHaveCount(2);
+  });
+
+  test("a label with 50 wide letters breaks inside the panel's width", async ({ context, serviceWorker }) => {
+    const pageUrl = buildWebPageUrl("wide");
+    const { body } = await postClipping(serviceWorker, { text: "labelled", url: pageUrl });
+    await addLabel(context, body.id, "W".repeat(50));
+    const panel = await openPanel(context, serviceWorker);
+    await openWebPage(context, pageUrl);
+    await expect(listedLabels(panel)).toHaveCount(1);
+
+    for (const width of [280, 360]) {
+      await panel.setViewportSize({ width, height: 600 });
+
+      const overflows = await listedLabels(panel).evaluate((label) =>
+        [document.documentElement, label].map(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth),
+      );
+      expect(overflows).toEqual([0, 0]);
+      expect((await listedLabels(panel).boundingBox()).width).toBeLessThan(width);
+    }
   });
 
   test("a page with exactly 20 clippings has no Load more", async ({ context, serviceWorker }) => {
@@ -611,10 +682,9 @@ test.describe("the current page's clippings", () => {
    * @param {string} url
    */
   async function postLongAndOlder(serviceWorker, url) {
-    const older = textsOf(await postClippings(serviceWorker, url, 20));
-    const longText = "a".repeat(301);
-    await postClipping(serviceWorker, { text: longText, url });
-    return [longText, ...older];
+    const older = await postClippings(serviceWorker, url, 20);
+    const { body } = await postClipping(serviceWorker, { text: "a".repeat(301), url });
+    return [body, ...older];
   }
 
   /**
@@ -634,7 +704,7 @@ test.describe("the current page's clippings", () => {
     serviceWorker,
     extensionPage,
   }) => {
-    const texts = await postLongAndOlder(serviceWorker, HOST_PAGE_URL);
+    const texts = textsOf(await postLongAndOlder(serviceWorker, HOST_PAGE_URL));
     const panel = await openPanel(context, serviceWorker);
     await openSelection(context, "clipped");
     await expandList(panel, texts);
@@ -688,7 +758,10 @@ test.describe("the current page's clippings", () => {
     serviceWorker,
   }) => {
     const pageUrl = buildWebPageUrl("unchanged");
-    const texts = await postLongAndOlder(serviceWorker, pageUrl);
+    const clippings = await postLongAndOlder(serviceWorker, pageUrl);
+    await addLabel(context, clippings[0].id, "Ruby");
+    await addLabel(context, clippings[20].id, "Work");
+    const texts = textsWithLabels(clippings, { 0: "Ruby", 20: "Work" });
     const panel = await openPanel(context, serviceWorker);
     await openWebPage(context, pageUrl);
     await expandList(panel, texts);
@@ -708,10 +781,47 @@ test.describe("the current page's clippings", () => {
     }
   });
 
+  test("on focus the panel shows labels added, removed and deleted in the Web App", async ({
+    context,
+    serviceWorker,
+  }) => {
+    const pageUrl = buildWebPageUrl("relabelled");
+    const clippings = await postLongAndOlder(serviceWorker, pageUrl);
+    const [, first, second] = clippings;
+    for (const [{ id }, name] of [
+      [first, "Ideas"],
+      [first, "Work"],
+      [second, "Work"],
+      [second, "Zebra"],
+    ]) {
+      await addLabel(context, id, name);
+    }
+    const panel = await openPanel(context, serviceWorker);
+    await openWebPage(context, pageUrl);
+
+    let shown = textsWithLabels(clippings, { 1: "IdeasWork", 2: "WorkZebra" });
+    for (const { change, labels } of [
+      { change: () => addLabel(context, first.id, "Ruby"), labels: { 1: "IdeasRubyWork", 2: "WorkZebra" } },
+      { change: () => removeLabel(context, first.id, "Ideas"), labels: { 1: "RubyWork", 2: "WorkZebra" } },
+      { change: () => deleteLabel(context, "Work"), labels: { 1: "Ruby", 2: "Zebra" } },
+    ]) {
+      await expandList(panel, shown);
+      await change();
+      await expect(listedTexts(panel)).toHaveText(shown);
+
+      await returnToPanel(panel);
+
+      shown = textsWithLabels(clippings, labels);
+      await expect(listedTexts(panel)).toHaveText([`${"a".repeat(300)}…Show more`, ...shown.slice(1, 20)]);
+      await expect(loadMoreButton(panel)).toBeVisible();
+    }
+  });
+
   test("Show more clicked together with the focus leaves the text expanded", async ({ context, serviceWorker }) => {
     const pageUrl = buildWebPageUrl("clicked");
     const longText = "a".repeat(301);
-    await postClipping(serviceWorker, { text: longText, url: pageUrl });
+    const { body } = await postClipping(serviceWorker, { text: longText, url: pageUrl });
+    await addLabel(context, body.id, "Ruby");
     const panel = await openPanel(context, serviceWorker);
     await openWebPage(context, pageUrl);
     const showMore = panel.getByRole("button", { name: "Show more" });
@@ -724,7 +834,7 @@ test.describe("the current page's clippings", () => {
       }),
     );
 
-    await expect(content(panel)).toHaveText(longText);
+    await expect(content(panel)).toHaveText(`${longText}Ruby`);
   });
 
   test("on focus the panel shows Log in after a logout, and the current page's clippings after a login", async ({
