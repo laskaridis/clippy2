@@ -166,8 +166,6 @@ without opening the Web App.
   regains focus (its AC-024).
 - If only labels of clippings beyond the newest 20 changed, the side panel may show the old ones until the list next
   reloads.
-- Testing follows `docs/TESTING.md`.
-- `CONTEXT.md`, `LANGUAGE.md`, `docs/ARCHITECTURE.md` and `extensions/chrome/README.md` are updated to describe labels.
 
 ## Out of Scope
 
