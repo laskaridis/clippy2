@@ -7,7 +7,8 @@ it belongs to, so the user has to read the text again to find out.
 
 With this change, users can put labels on the clippings they already have, from the Web App. The labels of a clipping
 are shown below it. A user writes a new label or chooses from the labels they wrote before, removes a label from a
-single clipping, and deletes a label they no longer want.
+single clipping, and deletes a label they no longer want. The side panel of the Browser Extension shows the labels too,
+but they can only be changed in the Web App.
 
 **Domain language** (extends [LANGUAGE.md](../../LANGUAGE.md))
 
@@ -121,10 +122,34 @@ As a user, I want only me to see and change my labels, so that they stay as priv
   nothing changes.
 - **AC-029:** Given I delete my account, Then all my labels are permanently deleted with it.
 
+### US-006: See my labels in the side panel
+
+As a user, I want the side panel to show the labels of each clipping, so that I can tell what a clipping is about
+without opening the Web App.
+
+#### Acceptance criteria
+
+- **AC-030:** Given I am logged in and the side panel lists my clippings of the current page, When a clipping has
+  labels, Then all of them are shown below it, in the same alphabetical order as in the Web App. A clipping without
+  labels shows none. This also holds for clippings added by "Load more".
+- **AC-031:** Given a clipping in the side panel has labels, Then they are plain text. The panel has no way to add,
+  remove or delete a label, and clicking a label does nothing.
+- **AC-032:** Given a clipping in the side panel has a "Show more" button, When I click it, Then the full text replaces
+  the preview and the labels stay below it.
+- **AC-033:** Given a label contains markup such as `<script>alert(1)</script>`, When the side panel shows it, Then it
+  appears as literal text and nothing is executed or rendered as HTML.
+- **AC-034:** Given the labels of any of the newest 20 clippings of the current page changed in the Web App, because I
+  added, removed or deleted a label, When the side panel regains focus, Then the list is redrawn with the newest 20
+  clippings and their current labels. Expanded texts collapse and clippings added by "Load more" go away, as when a
+  clipping was added or deleted.
+- **AC-035:** Given neither the newest 20 clippings, their labels nor whether older clippings exist changed, When the
+  side panel regains focus, Then the list stays as it is, including expanded texts and clippings added by "Load more".
+
 ## Assumptions
 
 - A clipping's text and source still cannot be edited. Labels are the only thing about a clipping that can change.
-- Labels are added, removed and deleted at the clipping, in the existing list. There is no separate page for labels.
+- Labels are added, removed and deleted at the clipping, in the existing list of the Web App. There is no separate page
+  for labels.
 - When a label is written again with other upper or lower case, the first spelling is kept.
 - Alphabetical order ignores upper and lower case.
 - There is no limit on how many labels a user or a clipping can have.
@@ -135,13 +160,20 @@ As a user, I want only me to see and change my labels, so that they stay as priv
   label from every clipping that has it.
 - Adding the same new label twice at the same moment, e.g. from two tabs, still leaves one label.
 - Existing clippings start without labels. No clipping is changed or lost by the release.
+- `GET /api/v1/clippings` also returns the labels of each clipping. Its parameters and other fields stay as they are.
+- US-006 replaces two rules of the [side panel spec](../done/003-side-panel-clippings/side-panel-clippings.spec.md). A
+  listed clipping shows its labels besides its text (its AC-004), and a changed label counts as a change when the panel
+  regains focus (its AC-024).
+- If only labels of clippings beyond the newest 20 changed, the side panel may show the old ones until the list next
+  reloads.
 - Testing follows `docs/TESTING.md`.
-- `CONTEXT.md`, `LANGUAGE.md` and `docs/ARCHITECTURE.md` are updated to describe labels.
+- `CONTEXT.md`, `LANGUAGE.md`, `docs/ARCHITECTURE.md` and `extensions/chrome/README.md` are updated to describe labels.
 
 ## Out of Scope
 
-- Labels in the Browser Extension, both when clipping and in the side panel.
-- Labels in the Web API. Its requests and answers stay as they are.
+- Adding, removing or deleting labels in the Browser Extension, both when clipping and in the side panel.
+- Changes to the Web API other than returning labels with the listed clippings.
+- Updating labels in the side panel while it keeps focus.
 - Filtering or searching clippings by label.
 - Suggestions or autocompletion while writing a label.
 - Renaming or merging labels, and label colors.
