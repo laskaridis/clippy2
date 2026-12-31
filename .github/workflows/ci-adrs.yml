@@ -1,0 +1,15 @@
+name: CI ADRs
+
+on:
+  pull_request:
+    paths: ["docs/adrs/**", "bin/check-adrs.sh", ".github/workflows/ci-adrs.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The check compares the branch with main
+          fetch-depth: 0
+      - run: bin/check-adrs.sh
