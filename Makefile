@@ -1,3 +1,6 @@
+# As many as the cores of the CI runner.
+SPEC_PROCESSES := 4
+
 .PHONY: web\:check
 
 # Runs every verification check for the web app. Expects the test database and Tailwind build to be ready.
@@ -9,7 +12,8 @@ web\:check:
 	cd web && bundle exec bin/bundler-audit check --update
 	cd web && bundle exec bin/importmap audit
 	cd web && RAILS_ENV=test bundle exec database_consistency
-	cd web && bundle exec rspec
+	cd web && RAILS_ENV=test bin/rails "parallel:create[$(SPEC_PROCESSES)]"
+	cd web && bundle exec parallel_rspec -n $(SPEC_PROCESSES)
 
 .PHONY: chrome\:check
 

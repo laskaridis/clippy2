@@ -65,6 +65,9 @@ web app" dashboard. To query from the shell, or if something is missing, see
 Run `make web:check` from the repository root to run the linters, security audits, database consistency check and
 specs. It expects the test database and the Tailwind build to be ready.
 
+The specs run in four processes, each with its own test database. Missing databases are created first. To run them in
+one process, use `bundle exec rspec` in `web/`.
+
 `erb_lint` checks the views in `app/views` for style, accessibility and unsafe interpolation, and runs RuboCop on the
 Ruby inside them. Its rules live in `.erb_lint.yml`. Run `bundle exec erb_lint --lint-all --autocorrect` to fix what it
 can.

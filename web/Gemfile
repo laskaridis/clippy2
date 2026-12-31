@@ -64,6 +64,7 @@ group :development, :test do
   gem "dotenv-rails"
 
   gem "rspec-rails"
+  gem "parallel_tests"
   gem "shoulda-matchers"
 
   # Detects N+1 queries and unused eager loading [https://github.com/flyerhzm/bullet]
