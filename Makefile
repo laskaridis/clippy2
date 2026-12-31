@@ -1,6 +1,18 @@
 # As many as the cores of the CI runner.
 SPEC_PROCESSES := 4
 
+# Created from the example only when missing, so local changes are kept.
+web/.env:
+	cp web/.env.example $@
+
+.PHONY: web\:start
+
+# Starts the web app on port 3000, or on PORT. Creates the database if it is missing and runs pending migrations first.
+# Expects the local services to run.
+web\:start: web/.env
+	cd web && bin/rails db:prepare
+	cd web && bin/dev
+
 .PHONY: web\:check
 
 # Runs every verification check for the web app. Expects the test database and Tailwind build to be ready.
@@ -46,3 +58,8 @@ local\:env\:up: deploy/local/.env
 # Stops the local services. Keeps the database, but not the telemetry. Compose needs the .env file to stop them too.
 local\:env\:down: deploy/local/.env
 	cd deploy/local && docker compose down
+
+.PHONY: local\:env\:kill
+
+local\:env\:kill: deploy/local/.env
+	cd deploy/local && docker compose down -v

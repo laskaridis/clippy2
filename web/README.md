@@ -22,6 +22,9 @@ The Rails app behind Clippy. See [ARCHITECTURE.md](../docs/ARCHITECTURE.md).
    bin/dev
    ```
 
+   Later, `make web:start` from the repository root does the last two steps. It also creates `web/.env` from the example
+   if it is missing.
+
 4. Open http://localhost:3000/users/sign_in. Account emails, such as the confirmation link sent on sign up, show in
    Mailpit at http://localhost:8025.
 
