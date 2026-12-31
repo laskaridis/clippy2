@@ -1,43 +1,47 @@
 # Security
 
-- **CSRF:** HTML forms use Rails' standard authenticity tokens. Backend API endpoints validate the `Origin` against `Origin: chrome-extension://<EXTENSION_ID>`.
-  GET and HEAD may omit it, because Chrome does not send it on the extension's GET requests.
-- **Session cookies:** logins live in the Rails cookie session (`_web_session`) through Warden. There is no
-  `sessions` table. The session cookie is encrypted, `httponly` and `SameSite=Lax`, and `secure` in production
-  through `force_ssl`. "Remember me" adds Devise's remember cookie, signed, `httponly` and `SameSite=Lax`, valid for
-  2 weeks. Google logins are always remembered. Any login ends after 2 weeks of inactivity. Logout clears the
-  current browser's cookies and expires the user's remember cookies, but a session cookie held elsewhere stays valid
-  until it times out. Changing or resetting the password logs out other browsers. Chrome treats extension requests
-  to hosts in `host_permissions` as same-site for cookie purposes, so the cookie is sent.
-- **API authentication:** the `Origin` check in `Api::V1::BaseController` runs first. The `api` routes fix the format to
-  JSON whatever the `Accept` header, so Devise's default failure app answers every refused `/api/v1` request with a
-  JSON `401` instead of a redirect, which would store the requested path, including the page URL, in the session. This
-  includes refusals by Warden hooks such as the session timeout or a locked or unconfirmed account. The extension reads
-  only the status. HTML pages keep Devise's redirects to the login page.
-  Action Cable identifies `current_user` from Warden and rejects other connections.
-- **Page URLs:** `GET /api/v1/clippings` lists the user's clippings of the page in its `url` parameter, 20 at a time.
-  That page is one the user visits, not necessarily one they clipped, so its URL is never stored. Request logs have no
-  URL parameters, and the `:url` entry in `filter_parameter_logging.rb` filters it out of traces. Query logs at debug
-  level still hold it. Rails logs a value with invalid UTF-8 in its error, but the extension never sends one.
-- **XSS:** clip text and titles come from arbitrary web pages and are always HTML-escaped (AC-028 of the [Clippy PoC
-  spec](../specs/done/001-clippy-poc/clippy-poc.spec.md)). Source links use `rel="noopener noreferrer"` and only
-  `http(s)` URLs are accepted, so no `javascript:` links get through.
-- **Authorization:** every clipping query is scoped through `current_user.clippings`
-  (see the [Clippy PoC spec](../specs/done/001-clippy-poc/clippy-poc.spec.md)). Labels are reached only through
-  `current_user.labels` or a clipping found that way, so another user's clipping answers `404`.
-- **Logged out in another tab:** the label routes check the login before the authenticity token, because logging out
-  makes the token of an open page invalid. The user then gets to the login page and not a `422`. The label popover is
-  not a page of its own, so logging in leads to the clippings list and not to the popover's path.
-- **Account enumeration:** Devise runs in paranoid mode, so the login error is generic and the password reset,
-  confirmation and unlock forms answer the same whether or not the email exists. Registration still reveals a taken
-  email, which is accepted (see the
-  [Devise authentication spec](../specs/done/002-devise-authentication/devise-authentication.spec.md)).
-- **Password guessing:** an account locks after 5 wrong passwords and unlocks after 1 hour, through an emailed link
-  or by resetting the password. A locked account cannot log in with Google either. Login attempts are also limited per
-  IP address to `LOGIN_RATE_LIMIT` (default 10) within 3 minutes.
-- **Account emails:** confirmation, reset and unlock emails are sent with `deliver_later` through Active Job (`:async`
-  in development, Solid Queue in production) over SMTP set by `SMTP_ADDRESS`, `SMTP_PORT` and `MAILER_FROM`. The
-  production link host is still `example.com`, since there is no production deployment yet. A RuboCop rule in
-  `lib/rubocop/` refuses `deliver_now` and `deliver_now!`, which hold up the request and leave failed emails out of
-  the metrics.
-- **Secrets:** come only from env vars (Twelve-Factor III), so no Rails credentials or `master.key` are used. The extension private key (`*.pem`) and `.env` files are git-ignored. Only `.env.example`, which holds no secrets, is committed.
+Clippy stores private text taken from any website. The extension has no login of its own and uses the web app's session
+cookie, see [ADR: Extension security](adrs/2026-11-06-extension-security.md).
+
+## Key threats
+
+| Threat | How it is addressed |
+|---|---|
+| Script injection through clip text, titles or URLs | Output is escaped. Only `http(s)` URLs are saved |
+| Forged requests from sites or other extensions | CSRF tokens for HTML. `Origin` check and `SameSite=Lax` for the API |
+| Access to another user's data | Every record is reached through `current_user` |
+| Passwords exposed by a stolen database | Only bcrypt hashes are stored, never the passwords |
+| Password guessing | Accounts lock and logins are rate limited per IP address |
+| Discovering who has an account | Devise paranoid mode. Sign-up is the exception, see below |
+| Takeover through Google linking | Only verified emails link. A password set before confirmation is dropped |
+| Leaking the pages a user visits | Page URLs are not stored and are filtered from request logs and traces |
+| A stolen session taking over an account | The email is fixed. Deleting needs the password, if the account has one |
+| Vulnerable dependencies | CI audits gems and packages and runs `brakeman`. Dependabot sends weekly updates |
+| Leaked secrets | Secrets come only from env vars. `gitleaks` scans commits after `pre-commit install`, not in CI |
+
+## Open threats
+
+| Threat | Status |
+|---|---|
+| No Content Security Policy to limit an injected script | Open |
+| Sign-up and the account email forms are not rate limited, so they can flood an inbox | Open |
+| Clipping titles and URLs have no length limit, and users have no quotas | Open |
+| A stolen session survives logout and lasts while it is used, until the password changes | Open |
+| A stolen session can set a first password on a Google-only account, and the owner is not told | Open |
+| A stolen session can delete a Google-only account and all its clippings | Open |
+| Clippings are stored as plain text, so a stolen database exposes them | Open |
+| Debug level query logs hold page URLs | Open |
+| The extension calls the web app over plain HTTP (`localhost`) | Open until deployment |
+| Anyone who knows an email can lock that account, Google login included | Accepted |
+| Sign-up reveals that an email is taken | Accepted |
+| A same-site page can tell whether the user is logged in, and may guess clipped URLs from timing | Accepted |
+
+## Rules for changes
+
+- Do not add CORS headers to `/api/v1`, or host untrusted content on a sibling subdomain, without revisiting the ADR.
+  Both would weaken what protects the API's `GET` requests.
+- `GET` and `HEAD` under `/api/v1` may arrive without an `Origin`, so they must never change anything.
+- API refusals must stay JSON. A redirect to the login would store the requested page URL in the session.
+- Never store or log the URL of a page the user only visits.
+- Never commit the extension's private key (`*.pem`). It allows building an extension that passes the `Origin` check.
+- Do not use Rails credentials or `master.key`.
