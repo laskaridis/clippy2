@@ -4,6 +4,8 @@
 
 - Use `RSpec` with shoulda matchers for unit testing 
 - Use `Capybara` with headless Chrome for end-to-end testing.
+- `mutineer` used for mutation testing is reserved to be run exclusively by the user, manually.
+  NEVER use it as a quality gate yourself.
 
 ## `extensions/chrome`
 

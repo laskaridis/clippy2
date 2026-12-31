@@ -27,6 +27,17 @@ web\:check:
 	cd web && RAILS_ENV=test bin/rails "parallel:create[$(SPEC_PROCESSES)]"
 	cd web && COVERAGE=true bundle exec parallel_rspec -n $(SPEC_PROCESSES)
 
+# The code to mutate, relative to web/. Set it to check less, e.g. SOURCES=app/models/label.rb.
+SOURCES = $(patsubst web/%,%,$(shell find web/app -name '*.rb') web/lib/metrics_server.rb)
+
+.PHONY: web\:mutate
+
+# Changes the web app's code bit by bit and reports the changes that no spec notices. Leaves out the slow browser specs.
+# Takes more options in ARGS, e.g. ARGS="--since main". Expects the local services to run.
+web\:mutate:
+	cd web && RAILS_ENV=test bundle exec mutineer run $(SOURCES) \
+		--test 'spec/{models,requests,channels,lib}/**/*_spec.rb' $(ARGS)
+
 .PHONY: chrome\:check
 
 # Runs every verification check for the Chrome extension, except the end-to-end tests, which need the web app.

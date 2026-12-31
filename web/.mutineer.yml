@@ -1,0 +1,30 @@
+# Mutation testing, run with make web:mutate.
+framework: rspec
+rails: true
+# Gives each job its own copy of the test database.
+daemon: true
+jobs: 8
+# All of them. The default ones hardly change Rails code.
+operators:
+  - arithmetic
+  - comparison
+  - boolean_connector
+  - boolean_literal
+  - statement_removal
+  - return_nil
+  - literal_mutation
+  - condition_negation
+  - string_literal
+  - regex
+  - collection_method
+  - safe_navigation
+  - range
+  - negation_removal
+  - chain_link
+  - call_to_receiver
+  - operand_removal
+  - array_literal
+  - condition_true
+  - condition_false
+  - operator_assignment
+  - rescue_body

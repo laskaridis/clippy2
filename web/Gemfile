@@ -103,4 +103,7 @@ group :test do
 
   # Fails the specs under 100% coverage [https://github.com/simplecov-ruby/simplecov]
   gem "simplecov", require: false
+
+  # Changes the code to see if the specs notice [https://github.com/davidteren/mutineer]
+  gem "mutineer", require: false
 end
