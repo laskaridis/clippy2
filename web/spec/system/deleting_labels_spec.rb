@@ -51,8 +51,9 @@ RSpec.describe "Deleting labels", :aggregate_failures, :label_popover, type: :sy
     expect_effects(name => effect)
   end
 
+  # The button is disabled until the answer arrives, and Capybara ignores disabled buttons by default.
   def expect_deleted_from_list(name)
-    expect(page).to have_no_button("Delete the label #{name}").and have_field("New label")
+    expect(page).to have_no_button("Delete the label #{name}", disabled: :all).and have_field("New label")
   end
 
   def choose_and_write(*names, written:)
