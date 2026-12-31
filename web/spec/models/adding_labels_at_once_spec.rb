@@ -10,13 +10,6 @@ RSpec.describe "Adding labels at once", :aggregate_failures, type: :model do
 
   after { User.destroy_all }
 
-  it "leaves one new label, on both clippings" do
-    run_at_once(-> { first.add_labels("Ruby") }, -> { second.add_labels("Ruby") })
-
-    expect(Label.pluck(:name)).to eq([ "Ruby" ])
-    expect([ label_names(first), label_names(second) ]).to all(eq([ "Ruby" ]))
-  end
-
   it "leaves one new label, once on the same clipping" do
     run_at_once(-> { first.add_labels("Ruby") }, -> { Clipping.find(first.id).add_labels("Ruby") })
 

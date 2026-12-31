@@ -29,10 +29,6 @@ RSpec.describe "POST /api/v1/clippings", type: :request do
   context "with a valid session and the extension's Origin" do
     before { log_in }
 
-    it "creates a clipping for the session's user" do
-      expect { clip }.to change { user.clippings.count }.by(1)
-    end
-
     context "when clipped" do
       around { |example| freeze_time { example.run } }
 

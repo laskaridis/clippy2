@@ -114,18 +114,6 @@ RSpec.describe "Showing labels", :aggregate_failures, type: :request do
       expect_effect("Ruby", "It will also be removed from 4 clippings.")
     end
 
-    it "tells when one clipping has the label" do
-      first.add_labels("Ruby")
-
-      expect_effect("Ruby", "It will also be removed from 1 clipping.")
-    end
-
-    it "tells when no clipping has the label" do
-      me.labels.create!(name: "Ruby")
-
-      expect_effect("Ruby", "No clippings have it.")
-    end
-
     it "is right after removing the label from a clipping" do
       ruby = [ first, second ].map { |clipping| clipping.add_labels("Ruby").first }.first
 

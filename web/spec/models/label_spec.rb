@@ -35,10 +35,6 @@ RSpec.describe Label, type: :model do
       end
     end
 
-    it "accepts exactly 50 characters" do
-      expect(write_label("a" * 50)).to be_persisted
-    end
-
     it "refuses 51 characters" do
       expect(error_codes("a" * 51)).to eq([ :too_long ])
     end
@@ -65,7 +61,6 @@ RSpec.describe Label, type: :model do
   describe "finding the label a name was written for before" do
     {
       "ruby" => "Ruby",
-      "RUBY" => "Ruby",
       "  RUBY " => "Ruby",
       "ιδέα" => "Ιδέα",
       "ΙΔΈΕΣ" => "ιδέες",

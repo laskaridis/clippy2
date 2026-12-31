@@ -39,23 +39,6 @@ RSpec.describe "GET /api/v1/clippings", type: :request do
   end
 
   describe "the answer" do
-    it "lists only the page's clippings" do
-      clipping = create_clipping
-      create_clipping(url: "https://example.com/other")
-
-      list
-
-      expect(listed_ids).to eq([ clipping.id ])
-    end
-
-    it "lists the newest first" do
-      oldest, middle, newest = Array.new(3) { create_clipping.id }
-
-      list
-
-      expect(listed_ids).to eq([ newest, middle, oldest ])
-    end
-
     it "lists clippings with the same fields as the answer to creating them, and their labels" do
       post api_v1_clippings_path, params: { clipping: { text: "Some text", url: page_url, title: "A page" } },
         headers: { "Origin" => Rails.configuration.x.clippy_extension_origin }

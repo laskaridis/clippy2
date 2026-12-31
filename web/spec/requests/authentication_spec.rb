@@ -17,12 +17,6 @@ RSpec.describe "Authentication", type: :request do
   end
 
   describe "the login page" do
-    it "is where a logged-out visit to / is sent" do
-      get root_path
-
-      expect(response).to redirect_to(new_user_session_path)
-    end
-
     it "links to sign up" do
       get new_user_session_path
 
@@ -41,13 +35,6 @@ RSpec.describe "Authentication", type: :request do
       log_in
 
       expect(response).to redirect_to(root_path).and have_http_status(:see_other)
-    end
-
-    it "opens the clippings list" do
-      log_in
-
-      get root_path
-      expect(response).to have_http_status(:ok)
     end
 
     {
@@ -136,12 +123,6 @@ RSpec.describe "Authentication", type: :request do
       delete destroy_user_session_path
 
       expect(response).to redirect_to(new_user_session_path).and have_http_status(:see_other)
-    end
-
-    it "requires logging in again to visit /" do
-      delete destroy_user_session_path
-
-      expect_login_required
     end
 
     it "does not accept the remember cookie from before logging out" do

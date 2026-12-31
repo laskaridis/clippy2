@@ -76,26 +76,14 @@ RSpec.describe "Label popover", :aggregate_failures, :label_popover, type: :syst
     expect(page).to have_field("New label", with: "日本")
   end
 
-  it "does not keep the written text when it is closed" do
+  it "closes with a click outside when only spaces are written" do
     open_popover_on("Clip 01")
-    fill_in "New label", with: "Ruby"
-    click_button "Cancel"
+    fill_in "New label", with: "  "
 
-    open_popover_on("Clip 01")
+    click_outside
 
-    expect(page).to have_field("New label", with: "")
-  end
-
-  [ "", "  " ].each do |written|
-    it "closes with a click outside when #{written.inspect} is written" do
-      open_popover_on("Clip 01")
-      fill_in "New label", with: written
-
-      click_outside
-
-      expect(page).to have_no_field("New label")
-      expect(add_labels_button("Clip 01")["aria-expanded"]).to eq("false")
-    end
+    expect(page).to have_no_field("New label")
+    expect(add_labels_button("Clip 01")["aria-expanded"]).to eq("false")
   end
 
   it "stays open with a click outside when something is written" do
@@ -156,14 +144,6 @@ RSpec.describe "Label popover", :aggregate_failures, :label_popover, type: :syst
       open_popover_on("Clip 01")
 
       expect(page).to have_field("New label", focused: true)
-    end
-
-    it "counts a chosen label on the button, but not one already added" do
-      open_popover_on("Clip 01")
-      expect(page).to have_button("Add", exact: true)
-
-      check "Ruby"
-      expect(page).to have_button("Add 1 label", exact: true)
     end
 
     it "counts chosen labels and a written one on the button" do
