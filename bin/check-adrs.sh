@@ -9,7 +9,7 @@ if ! base=$(git merge-base origin/main HEAD); then
 fi
 
 failed=0
-# A rename counts as a deletion of the old file. In CI nothing is staged, so the index holds the branch's commits.
+# A rename counts as a deletion of the old file.
 while IFS= read -r adr; do
   # Older ADRs have the status on its own line, newer ones after "**Status:**".
   if git show "$base:$adr" | grep -E '^(\*\*Status:\*\* *)?Accepted' > /dev/null; then
