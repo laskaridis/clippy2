@@ -1,8 +1,3 @@
----
-paths:
-  - "docs/adrs/**/*.md"
----
-
 # Accepted ADRs are immutable
 
 - NEVER edit, rename or delete an ADR under `docs/adrs` whose status is `Accepted`. This includes its status, small

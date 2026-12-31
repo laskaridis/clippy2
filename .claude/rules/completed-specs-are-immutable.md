@@ -1,8 +1,3 @@
----
-paths:
-  - "specs/done/**/*"
----
-
 # Completed specs are historical records
 
 - NEVER edit, rename or delete anything under `specs/done`. This includes small corrections, formatting and references
