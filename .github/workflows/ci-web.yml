@@ -41,5 +41,5 @@ jobs:
           working-directory: web
       - run: bin/rails db:create db:schema:load
       - run: bin/rails tailwindcss:build
-      - run: make web:check
+      - run: make web:check SPEC_PROCESSES=2
         working-directory: .
