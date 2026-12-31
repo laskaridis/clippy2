@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Labels prototype B: Inline panel</title>
+    <style>
+      * { box-sizing: border-box; }
+      :root { --ink: #101828; --muted: #4a5565; --line: #e5e7eb; --soft: #f3f4f6; --field: #6a7282; --red: #b42318; }
+      body { margin: 0; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+      button, input { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      a { color: inherit; }
+      :focus-visible { outline: 2px solid #1447e6; outline-offset: 2px; }
+      .proto { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; padding: 8px 20px;
+        background: #101828;
+        color: #fff; font-size: 14px; }
+      .proto [aria-current] { font-weight: 700; text-decoration: none; }
+      .proto label { margin-left: auto; }
+      .top { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 16px;
+        padding: 12px 20px; border-bottom: 1px solid var(--line); }
+      main { max-width: 860px; margin: 56px auto 0; padding: 0 20px 360px; }
+      h1 { margin: 0 0 32px; font-size: 36px; line-height: 1.1; }
+      .card { margin-bottom: 16px; padding: 20px; border: 1px solid var(--line); border-radius: 8px; }
+      .card > p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+      .link { padding: 0; border: 0; background: none; font-weight: 500; text-decoration: underline; }
+      .meta { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 12px; color: var(--muted); font-size: 14px; }
+      .meta a { color: var(--ink); font-weight: 500; }
+      .meta .link { margin-left: auto; }
+      .labels { position: relative; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px;
+        font-size: 14px; }
+      .chip { display: inline-flex; align-items: center; max-width: 100%; min-height: 32px; padding-left: 12px;
+        border-radius: 16px; background: var(--soft); }
+      .chip span { overflow-wrap: anywhere; }
+      .chip button { flex: none; width: 32px; height: 32px; border: 0; border-radius: 16px; background: none;
+        color: var(--muted); font-size: 18px; line-height: 1; }
+      .chip button:hover { background: #d1d5dc; color: var(--ink); }
+      .open { min-height: 32px; padding: 0 12px; border: 1px dashed var(--field); border-radius: 16px; background: #fff;
+        font-weight: 500; }
+      .open:hover, .open[aria-expanded="true"] { border-style: solid; background: var(--soft); }
+      .primary, .quiet { min-height: 40px; padding: 0 16px; border: 0; border-radius: 6px; font-weight: 500; }
+      .primary { background: var(--ink); color: #fff; }
+      .primary:hover { background: #364153; }
+      .quiet { background: none; }
+      .quiet:hover { background: var(--soft); }
+      .actions { display: flex; gap: 8px; }
+      .field label { display: block; margin-bottom: 4px; font-weight: 500; }
+      .field input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--field); border-radius: 6px;
+        background: #fff; font-size: 16px; }
+      .field input[aria-invalid="true"] { border-color: var(--red); }
+      .error { margin: 6px 0 0; color: var(--red); font-weight: 500; }
+      .hint { margin: 0; color: var(--muted); }
+      ul { margin: 0; padding: 0; list-style: none; }
+      .row { display: flex; align-items: center; border-radius: 6px; }
+      .row:hover { background: var(--soft); }
+      .row label { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 40px;
+        padding: 4px 8px; cursor: pointer; }
+      .row label span { min-width: 0; overflow-wrap: anywhere; }
+      .row input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+      .row.added label { color: var(--muted); cursor: default; }
+      .row small { flex: none; margin-left: auto; color: var(--muted); font-size: 13px; }
+      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      @media (pointer: coarse) {
+        .chip, .open { min-height: 44px; border-radius: 22px; }
+        .chip button { width: 44px; height: 44px; border-radius: 22px; }
+        .row label { min-height: 44px; }
+      }
+      @media (max-width: 600px) { main { margin-top: 32px; } h1 { font-size: 30px; } }
+
+      /* B: panel inside the clipping */
+      .panel { display: grid; gap: 16px; margin-top: 12px; padding: 16px; border-radius: 8px; background: #f9fafb;
+        font-size: 14px; }
+      .panel .head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+      .panel .head p { margin: 0; font-weight: 500; }
+      .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+      .choice { max-width: 100%; min-height: 36px; padding: 4px 14px; border: 1px solid var(--field);
+        border-radius: 18px; background: #fff; text-align: left; overflow-wrap: anywhere; }
+      .choice:hover { background: var(--soft); }
+      .choice[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+      .choice:disabled { border-color: transparent; background: var(--line); color: var(--muted); cursor: default; }
+      .choice.danger { border-color: var(--red); color: var(--red); }
+      .choice.danger:hover { background: #fee4e2; }
+      .write { display: flex; flex-wrap: wrap; gap: 12px; align-items: start; }
+      .write .field { flex: 1 1 260px; }
+      .write .actions { margin-top: 25px; }
+      @media (pointer: coarse) { .choice { min-height: 44px; border-radius: 22px; } }
+      @media (max-width: 600px) { .write .actions { margin-top: 0; } }
+    </style>
+  </head>
+  <body>
+    <nav class="proto" aria-label="Prototypes">
+      <a href="prototype-a-popover.html" style="color: #fff">A. Popover</a>
+      <a href="prototype-b-inline-panel.html" aria-current="page" style="color: #fff">B. Inline panel</a>
+      <a href="prototype-c-side-sheet.html" style="color: #fff">C. Side sheet</a>
+      <a href="prototype-d-popover-small-labels.html" style="color: #fff">D. Popover, small labels</a>
+      <label><input type="checkbox" id="first-use" /> Show with no labels yet</label>
+    </nav>
+    <header class="top"><span>reader@example.com</span><a href="#">Account</a></header>
+    <main>
+      <h1>Your clippings</h1>
+      <div id="clippings"></div>
+    </main>
+    <p id="status" class="sr" role="status"></p>
+    <script>
+      // Prototype only. Everything lives in memory and resets on reload.
+      const LIMIT = 50;
+      // How many clippings on other pages of the list have each label.
+      let elsewhere = {
+        "Architecture": 4, "Books to buy": 0, "Databases": 7, "Design": 2, "Ideas": 5, "Ιδέες": 1, "Management": 3,
+        "Performance": 1, "read later": 11, "Research for the talk about reading on the web": 0, "Ruby": 10,
+        "Testing": 6, "Work": 8, "Writing": 2,
+      };
+      const clippings = [
+        { text: "Make the change easy, then make the easy change. The first part is where nearly all of the work goes.",
+          title: "Preparatory refactoring", host: "engineering.example.com", age: "about 2 hours", labels: [] },
+        { text: "An index speeds up reads and slows down writes.\nAdd one when a query needs it, not before.",
+          title: "Indexes in practice", host: "db.example.org", age: "1 day", labels: ["Databases", "Ruby", "Work"] },
+        { text: "People don't read web pages. They scan them, and stop at the first thing that looks good enough.",
+          title: "How people read online", host: "www.example.com", age: "3 days",
+          labels: ["Design", "Ideas", "read later", "Research for the talk about reading on the web", "Writing"] },
+        { text: "Η καλή γραφή είναι ξαναγράψιμο. Το πρώτο κείμενο απλώς σου δείχνει τι ήθελες να πεις.",
+          title: "Σημειώσεις για τη γραφή", host: "blog.example.gr", age: "6 days", labels: ["Ιδέες"] },
+      ];
+      clippings.forEach((clipping) => (clipping.labels = new Set(clipping.labels)));
+
+      let editor = null; // { clipping, chosen, text, error, deleting } while the user is adding labels
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const sorted = (names) => [...names].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "accent" }));
+      const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+      const say = (message) => ($("#status").textContent = message);
+
+      function h(tag, props = {}, ...children) {
+        const element = document.createElement(tag);
+        for (const [key, value] of Object.entries(props)) {
+          if (key.startsWith("on")) element.addEventListener(key.slice(2), value);
+          else if (value === true) element.setAttribute(key, "");
+          else if (value !== false && value != null) element.setAttribute(key, value);
+        }
+        element.append(...children.filter((child) => child != null));
+        return element;
+      }
+
+      function countOf(name) {
+        return elsewhere[name] + clippings.filter(({ labels }) => labels.has(name)).length;
+      }
+
+      function countText(name) {
+        const count = countOf(name);
+        return count === 1 ? "1 clipping" : `${count} clippings`;
+      }
+
+      function openEditor(clipping) {
+        editor = { clipping, chosen: new Set(), text: "", error: "", deleting: false };
+        draw();
+        ($("#editor input[type=checkbox]:not(:disabled), #editor .choice:not(:disabled)") ?? $("#new-label")).focus();
+        $("#editor").scrollIntoView({ block: "nearest" });
+      }
+
+      function closeEditor() {
+        if (!editor) return;
+        const { clipping } = editor;
+        editor = null;
+        draw();
+        $(".open", clipping.element).focus();
+      }
+
+      function submit(event) {
+        event.preventDefault();
+        const { clipping, chosen } = editor;
+        const written = editor.text.trim().replace(/\s+/g, " ");
+        if (!written && chosen.size === 0) return fail("Choose a label or write a new one.");
+        if ([...written].length > LIMIT) return fail(`A label can have up to ${LIMIT} characters.`);
+        const names = new Set(chosen);
+        if (written) {
+          const existing = Object.keys(elsewhere).find((name) => same(name, written));
+          if (!existing) elsewhere[written] = 0;
+          names.add(existing ?? written);
+        }
+        names.forEach((name) => clipping.labels.add(name));
+        closeEditor();
+        say(`Added ${[...names].join(", ")}.`);
+      }
+
+      function fail(message) {
+        editor.error = message;
+        draw();
+        $("#new-label").focus({ preventScroll: true });
+        $("#editor").scrollIntoView({ block: "nearest" });
+      }
+
+      function choose(name, isChosen) {
+        if (isChosen) editor.chosen.add(name);
+        else editor.chosen.delete(name);
+        updateSubmit();
+      }
+
+      function removeLabel(clipping, name) {
+        clipping.labels.delete(name);
+        draw();
+        $(".open", clipping.element).focus();
+        say(`Removed ${name} from this clipping.`);
+      }
+
+      function deleteLabel(name) {
+        const effect = countOf(name) === 0 ? "No clippings have it."
+          : `It will also be removed from ${countText(name)}.`;
+        if (!confirm(`Delete the label "${name}"? ${effect} This cannot be undone.`)) return;
+        delete elsewhere[name];
+        clippings.forEach(({ labels }) => labels.delete(name));
+        editor.chosen.delete(name);
+        draw();
+        $("#new-label")?.focus();
+        say(`Deleted the label ${name}.`);
+      }
+
+      function updateSubmit() {
+        const count = editor.chosen.size + (editor.text.trim() ? 1 : 0);
+        const button = $("#submit");
+        if (button) button.textContent = count === 0 ? "Add" : count === 1 ? "Add 1 label" : `Add ${count} labels`;
+      }
+
+      // Building blocks that the three prototypes share.
+      function buildField() {
+        const input = h("input", {
+          id: "new-label", autocomplete: "off", "aria-invalid": String(Boolean(editor.error)),
+          "aria-describedby": editor.error ? "error" : null,
+          oninput: () => { editor.text = input.value; updateSubmit(); },
+        });
+        input.value = editor.text;
+        return h("div", { class: "field" }, h("label", { for: "new-label" }, "New label"), input,
+          editor.error ? h("p", { id: "error", class: "error", role: "alert" }, editor.error) : null);
+      }
+
+      function buildActions() {
+        return h("div", { class: "actions" }, h("button", { id: "submit", class: "primary" }, "Add"),
+          h("button", { type: "button", class: "quiet", onclick: closeEditor }, "Cancel"));
+      }
+
+      function buildCheckbox(name, note) {
+        const isAdded = editor.clipping.labels.has(name);
+        const box = h("input", {
+          type: "checkbox", checked: isAdded || editor.chosen.has(name), disabled: isAdded,
+          onchange: () => choose(name, box.checked),
+        });
+        const small = isAdded ? "Added" : note;
+        return h("label", {}, box, h("span", {}, name), small ? h("small", {}, small) : null);
+      }
+
+      function buildLabels(clipping) {
+        const isOpen = editor?.clipping === clipping;
+        const chips = sorted(clipping.labels).map((name) =>
+          h("span", { class: "chip" }, h("span", {}, name), h("button", {
+            type: "button", "aria-label": `Remove ${name} from this clipping`, title: "Remove from this clipping",
+            onclick: () => removeLabel(clipping, name),
+          }, "×")));
+        const open = h("button", {
+          type: "button", class: "open", "aria-expanded": String(isOpen),
+          onclick: () => (isOpen ? closeEditor() : openEditor(clipping)),
+        }, "+ Add labels");
+        return h("div", { class: "labels" }, ...chips, open);
+      }
+
+      // Only the labels are drawn again, so the rest of each clipping keeps its state.
+      function draw() {
+        clippings.forEach((clipping) => {
+          const area = $(".area", clipping.element);
+          area.replaceChildren(buildLabels(clipping));
+          clipping.element.classList.toggle("active", editor?.clipping === clipping);
+        });
+        drawEditor();
+        if (editor) updateSubmit();
+      }
+
+      clippings.forEach((clipping) => {
+        clipping.element = h("article", { class: "card" }, h("p", {}, clipping.text),
+          h("div", { class: "meta" }, h("a", { href: "#" }, clipping.title), h("span", {}, clipping.host),
+            h("span", {}, `${clipping.age} ago`), h("button", { type: "button", class: "link" }, "Delete")),
+          h("div", { class: "area" }));
+        $("#clippings").append(clipping.element);
+      });
+
+      const allLabels = elsewhere;
+      const allOnClippings = clippings.map(({ labels }) => labels);
+      $("#first-use").checked = false;
+      $("#first-use").addEventListener("change", ({ target }) => {
+        editor = null;
+        elsewhere = target.checked ? {} : allLabels;
+        clippings.forEach((clipping, index) => {
+          clipping.labels = target.checked ? new Set() : allOnClippings[index];
+        });
+        draw();
+      });
+      document.addEventListener("keydown", ({ key }) => { if (key === "Escape") closeEditor(); });
+
+      // B: a panel that opens inside the clipping, with every label on show as a button.
+      function buildChoice(name) {
+        if (editor.deleting) {
+          return h("button", {
+            type: "button", class: "choice danger", "aria-label": `Delete the label ${name}`,
+            onclick: () => deleteLabel(name),
+          }, name);
+        }
+        const isAdded = editor.clipping.labels.has(name);
+        const mark = (isOn) => (isOn ? `✓ ${name}` : name);
+        const button = h("button", {
+          type: "button", class: "choice", disabled: isAdded,
+          "aria-pressed": isAdded ? null : String(editor.chosen.has(name)),
+          "aria-label": isAdded ? `${name}, already added` : name,
+          title: isAdded ? "Already on this clipping" : null,
+          onclick: () => {
+            const isOn = !editor.chosen.has(name);
+            choose(name, isOn);
+            button.setAttribute("aria-pressed", String(isOn));
+            button.textContent = mark(isOn);
+          },
+        }, mark(isAdded || editor.chosen.has(name)));
+        return button;
+      }
+
+      function toggleDeleting() {
+        editor.deleting = !editor.deleting;
+        editor.error = "";
+        draw();
+        $("#mode").focus();
+      }
+
+      function drawEditor() {
+        if (!editor) return;
+        const names = sorted(Object.keys(elsewhere));
+        if (names.length === 0) editor.deleting = false;
+        const { deleting } = editor;
+        const head = h("div", { class: "head" },
+          h("p", {}, deleting ? "Which label do you want to delete everywhere?" : "Choose one or more labels"),
+          h("button", { type: "button", id: "mode", class: "link", onclick: toggleDeleting },
+            deleting ? "Done deleting" : "Delete labels…"));
+        $(".area", editor.clipping.element).append(
+          h("form", { id: "editor", class: "panel", "aria-label": "Add labels", onsubmit: submit },
+            names.length ? head : null,
+            names.length ? h("div", { class: "choices" }, ...names.map(buildChoice)) : null,
+            deleting ? null : h("div", { class: "write" }, buildField(), buildActions())));
+      }
+
+      draw();
+    </script>
+  </body>
+</html>

@@ -4,6 +4,10 @@
 
 - Use `RSpec` with shoulda matchers for unit testing 
 - Use `Capybara` with headless Chrome for end-to-end testing.
+- `mutineer` used for mutation testing is reserved to be run exclusively by the user, manually.
+  NEVER use it as a quality gate yourself.
+- Use Devise's `sign_in` in capybara tests instead of going through the login form. The login
+  form itself is covered by `session_spec.rb`. Example: `spec/support/label_popover.rb`
 
 ## `extensions/chrome`
 

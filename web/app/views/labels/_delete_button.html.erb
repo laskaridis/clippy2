@@ -1,0 +1,15 @@
+<%# Belongs to a form of its own, so it neither adds the choices nor is what Enter in the text field presses. Has the
+    same id in the popover of every clipping, because only one is open. %>
+<% count = label.clipping_count %>
+<% effect = count.zero? ? "No clippings have it." : "It will also be removed from #{pluralize(count, "clipping")}." %>
+<%= tag.button id: dom_id(label, :delete), form: "label_deletion", formaction: label_path(label),
+      aria: { label: "Delete the label #{label.name}" }, title: "Delete label",
+      data: { turbo_confirm: %(Delete the label "#{label.name}"? #{effect} This cannot be undone.) },
+      class: "grid size-10 flex-none cursor-pointer place-items-center rounded-md text-gray-600 hover:bg-red-100 " \
+        "hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 " \
+        "focus-visible:outline-blue-700" do %>
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+       aria-hidden="true">
+    <path d="M2 4h12M6 4V2h4v2M3.5 4l.7 10h7.6l.7-10M6.5 7v4M9.5 7v4" />
+  </svg>
+<% end %>

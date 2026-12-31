@@ -23,6 +23,10 @@ detectors:
       - "ExportedSpans"
       - "LoggedOutput"
       - "RecordedMetrics"
+      - "SavedLabels"
+      - "RequestsAtOnce"
+      - "CountedQueries"
+      - "QuickSteps"
 
 directories:
   # Cops inspect the syntax nodes that RuboCop hands them.

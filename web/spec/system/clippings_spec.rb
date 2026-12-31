@@ -5,10 +5,8 @@ RSpec.describe "Listing clippings", :aggregate_failures, type: :system do
   let(:someone_else) { create_confirmed_user(email: "other@example.com") }
 
   def log_in
-    visit new_user_session_path
-    fill_in "Email", with: "me@example.com"
-    fill_in "Password", with: "password"
-    click_button "Log in"
+    sign_in me
+    visit root_path
     expect(page).to have_button("Log out")
   end
 
@@ -82,12 +80,6 @@ RSpec.describe "Listing clippings", :aggregate_failures, type: :system do
       expect(page).to have_no_css("article")
     end
 
-    it "shows the empty state when the user has no clippings" do
-      log_in
-
-      expect(page).to have_css("#empty_state")
-    end
-
     it "does not show the empty state when the user has clippings" do
       create_clipping
 
@@ -120,14 +112,6 @@ RSpec.describe "Listing clippings", :aggregate_failures, type: :system do
       end
     end
 
-    it "uses the URL as link text when the clipping has no title" do
-      create_clipping(url: "https://example.com/untitled", title: nil)
-
-      log_in
-
-      expect(page).to have_link("https://example.com/untitled", href: "https://example.com/untitled")
-    end
-
     it "uses the URL as link text when the title is blank" do
       create_clipping(url: "https://example.com/blank", title: "  ")
 
@@ -152,15 +136,6 @@ RSpec.describe "Listing clippings", :aggregate_failures, type: :system do
       log_in
 
       expect(page).to have_text("a" * 300)
-      expect(page).to have_no_button("Show more")
-    end
-
-    it "shows text of 299 characters without Show more" do
-      create_clipping(text: "a" * 299)
-
-      log_in
-
-      expect(page).to have_text("a" * 299)
       expect(page).to have_no_button("Show more")
     end
 

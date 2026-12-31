@@ -29,6 +29,18 @@
 
 en:
   hello: "Hello world"
+  activerecord:
+    errors:
+      models:
+        clipping:
+          attributes:
+            labels:
+              deleted: "A label you chose no longer exists."
+        label:
+          attributes:
+            name:
+              blank: "Choose a label or write a new one."
+              too_long: "A label can have up to %{count} characters."
   devise:
     failure:
       invalid: "Invalid email or password."

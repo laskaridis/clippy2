@@ -1,0 +1,5 @@
+<%# At most one popover is open on the page. %>
+<%= turbo_stream.remove_all "[data-label-popover-target=popover]" %>
+<%= turbo_stream.append dom_id(@clipping, :label_area) do %>
+  <%= render "popover", clipping: @clipping, label_list: @label_list, chosen_ids: [], written_name: nil, error: nil %>
+<% end %>

@@ -9,6 +9,10 @@
 !/app/assets/builds/.keep
 /node_modules
 /coverage
+
+# Coverage map and mutated copies of the code, written by mutineer
+/.mutineer/
+.mutineer_mutant*.rb
 .env
 .env.*
 !.env.example

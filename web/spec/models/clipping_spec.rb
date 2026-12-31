@@ -109,4 +109,95 @@ RSpec.describe Clipping, type: :model do
       end
     end
   end
+
+  describe "labels" do
+    let(:clipping) { build_clipping.tap(&:save!) }
+    let(:other_clipping) { build_clipping.tap(&:save!) }
+
+    it "are in alphabetical order in every alphabet, whatever order they were added in" do
+      names = %w[ écru Ideas read\ later Ruby Zebra αθήνα Άρθρα Ωμέγα ]
+
+      names.values_at(4, 7, 0, 5, 2, 6, 1, 3).each { |name| clipping.add_labels(name) }
+
+      expect(label_names(clipping)).to eq(names)
+    end
+
+    it "get a new label on that clipping only", :aggregate_failures do
+      other_clipping
+
+      expect { clipping.add_labels("Ruby") }.to change(Label, :count).by(1)
+
+      expect(label_names(clipping)).to eq([ "Ruby" ])
+      expect(label_names(other_clipping)).to be_empty
+    end
+
+    it "get the label the user already has", :aggregate_failures do
+      clipping.add_labels("Ruby")
+
+      expect { other_clipping.add_labels("ruby") }.not_to change(Label, :count)
+
+      expect([ label_names(clipping), label_names(other_clipping) ]).to all(eq([ "Ruby" ]))
+    end
+
+    it "keep a label once when it is added again", :aggregate_failures do
+      2.times { clipping.add_labels("Ruby") }
+
+      expect(clipping.add_labels("RUBY").map(&:name)).to eq([ "Ruby" ])
+      expect(label_names(clipping)).to eq([ "Ruby" ])
+    end
+
+    it "stay as they are when a name is refused", :aggregate_failures do
+      clipping.add_labels("Ruby")
+
+      expect { expect(clipping.add_labels("a" * 51)).to be_empty }.not_to change(Label, :count)
+      expect(clipping.errors).to be_of_kind(:name, :too_long)
+      expect(label_names(clipping)).to eq([ "Ruby" ])
+    end
+
+    context "when chosen from the label list" do
+      let(:ideas) { user.labels.create!(name: "Ideas") }
+      let(:ruby) { user.labels.find_or_create_by_name("Ruby") }
+
+      it "are added together with a written one" do
+        clipping.add_labels("Work", chosen_ids: [ ruby.id, ideas.id ])
+
+        expect(label_names(clipping)).to eq(%w[ Ideas Ruby Work ])
+      end
+
+      it "get a chosen label once when another spelling of it is written too", :aggregate_failures do
+        added = clipping.add_labels("ruby", chosen_ids: [ ruby.id ])
+
+        expect(added).to eq([ ruby ])
+        expect(label_names(clipping)).to eq([ "Ruby" ])
+        expect(Label.count).to eq(1)
+      end
+
+      it "keep a chosen label once when the clipping got it meanwhile, and get the rest" do
+        clipping.add_labels("Ruby")
+
+        clipping.add_labels("", chosen_ids: [ ruby.id, ideas.id ])
+
+        expect(label_names(clipping)).to eq(%w[ Ideas Ruby ])
+      end
+
+      it "stay as they are when the written name is refused", :aggregate_failures do
+        expect(clipping.add_labels("a" * 51, chosen_ids: [ ruby.id ])).to be_empty
+
+        expect(clipping.errors).to be_of_kind(:name, :too_long)
+        expect(label_names(clipping)).to be_empty
+      end
+
+      { "a valid name" => "New", "a refused name" => "a" * 51 }.each do |case_name, written|
+        it "stay as they are when a chosen label was deleted and #{case_name} is written", :aggregate_failures do
+          ruby.destroy!
+
+          expect(clipping.add_labels(written, chosen_ids: [ ideas.id, ruby.id ])).to be_empty
+
+          expect(clipping.errors.map(&:type)).to eq([ :deleted ])
+          expect(label_names(clipping)).to be_empty
+          expect(Label.all).to contain_exactly(ideas)
+        end
+      end
+    end
+  end
 end

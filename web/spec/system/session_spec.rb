@@ -41,6 +41,16 @@ RSpec.describe "Logging in and out", :aggregate_failures, type: :system do
     expect(page).to have_no_button("Log out")
   end
 
+  it "stays on the sign-up page when a wrong password is answered after going there" do
+    visit new_user_session_path
+    fill_in "Email", with: "me@example.com"
+    fill_in "Password", with: "wrong-password"
+
+    with_late_answer_to(-> { click_button "Log in" }) { click_link("Sign up") && find("h1", text: "Sign up") }
+
+    expect(page).to have_css("h1", text: "Sign up").and have_current_path(new_user_registration_path)
+  end
+
   it "shows the same generic error for an unknown email" do
     log_in(email: "nobody@example.com")
 

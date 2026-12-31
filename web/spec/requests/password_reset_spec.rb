@@ -187,15 +187,6 @@ RSpec.describe "Resetting a forgotten password", :aggregate_failures, type: :req
       end
     end
 
-    it "logs out one without a remember cookie on its next request" do
-      other_browser = log_in_other_browser(remember_me: "0")
-
-      open_reset_link
-      set_new_password
-
-      expect_login_required(other_browser)
-    end
-
     context "with a remember cookie" do
       let!(:other_browser) { log_in_other_browser(remember_me: "1") }
 

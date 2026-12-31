@@ -1,0 +1,189 @@
+{
+  "specification_document": "specs/004-clipping-labels/clipping-labels.spec.md",
+  "design_document": "specs/004-clipping-labels/clipping-labels.design.md",
+  "context_documents": [
+    {
+      "path": "specs/004-clipping-labels/prototypes/prototype-d-popover-small-labels.html",
+      "purpose": "Decides the look, texts, keyboard, focus and status messages of the labels, '+ Add labels' and the popover in the Web App."
+    },
+    {
+      "path": "specs/004-clipping-labels/prototypes/extension-prototype-b-small-chips.html",
+      "purpose": "Decides the look of the read-only labels below each clipping in the side panel."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "objective": "A user can write a new label on a clipping from a popover in the Web App and see the clipping's labels below it.",
+      "status": "completed",
+      "stories_enabled": ["US-001", "US-002", "US-005"],
+      "acceptance_criteria_addressed": [
+        "AC-001",
+        "AC-002",
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-008",
+        "AC-012",
+        "AC-013",
+        "AC-026",
+        "AC-027",
+        "AC-028",
+        "AC-029"
+      ],
+      "completion_criteria": [
+        "Model specs prove that 'ΙΔΈΕΣ' matches an existing 'ιδέες', that 'ιδεα' and 'ιδέα' are two labels, that a composed and a decomposed 'é' are the same letter, and that the first spelling is kept.",
+        "Model specs prove that Unicode whitespace such as a no-break space is trimmed and collapsed, that 50 characters are accepted and 51 refused after that, and that a 50 character name whose folded form is longer is accepted.",
+        "Specs prove the order of labels with mixed case, accents and Greek, for example 'écru', 'Ideas', 'read later', 'Ruby', 'Zebra', 'αθήνα', 'Άρθρα', 'Ωμέγα'.",
+        "A spec with two database connections, or one that forces the unique index to refuse the insert, proves that adding the same new label twice at once leaves one label and that neither request fails.",
+        "Schema specs prove the unique indexes, the foreign keys and the cascades in the design's schema changes section.",
+        "A system spec adds a label and proves that only that clipping shows it, that a text expanded on another clipping stays expanded, that the window was not reloaded, and that the label is there after a reload.",
+        "System specs prove that a refused label shows the design's error text in the popover at that clipping, keeps the written text and saves nothing, for 51 characters and for spaces only.",
+        "A system spec proves that a label with `<script>` markup is shown literally below the clipping and in the status message, and does not run.",
+        "System specs prove that Escape, 'Cancel' and a click on '+ Add labels' close the popover, that a click outside closes it only when nothing is written, and that focus moves as in the prototype.",
+        "System specs with forgery protection turned on prove that, after logging out in another tab, both opening the popover and adding a label from an open one bring the browser to the login page, that nothing is saved, and that logging in again shows the clippings list.",
+        "Request specs prove that opening the popover or adding a label for another user's clipping answers `404` and saves nothing, that a logged-in add without an authenticity token is rejected, and that two users can each have 'Ruby'.",
+        "The account deletion specs prove that the user's labels are deleted and another user's are kept.",
+        "A spec proves that the number of queries for the clippings page does not grow with the number of clippings that have labels.",
+        "`LANGUAGE.md` defines the spec's five label terms, no longer says that a clipping cannot change at all, and `CONTEXT.md` has the label rules and no longer lists labels as an open question. `docs/ARCHITECTURE.md` covers labels where it describes the Web App and its authorization.",
+        "`make web:check` passes."
+      ],
+      "constraints": [
+        "Follow the design's schema, HTML routes, and rules for cleaning, folding and sorting names.",
+        "Query labels only through `current_user.labels` or a clipping found through `current_user.clippings`.",
+        "Take only the labels, '+ Add labels' and the popover from the prototype. Leave the rest of the page as it is.",
+        "Do not limit the length of the text field in the browser, because AC-006 asks for an error and not for a cut text.",
+        "Show no label list, remove button or delete button yet. Later tasks add them."
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "TASK-002",
+      "objective": "A user can choose one or more labels from their label list in the popover, and add them together with a newly written one.",
+      "status": "completed",
+      "stories_enabled": ["US-002", "US-005"],
+      "acceptance_criteria_addressed": [
+        "AC-009",
+        "AC-010",
+        "AC-011",
+        "AC-012",
+        "AC-013",
+        "AC-014",
+        "AC-015",
+        "AC-026",
+        "AC-027"
+      ],
+      "completion_criteria": [
+        "A system spec proves that the popover lists every label of the user in alphabetical order, including one that no clipping has, with those on the clipping checked, disabled and marked 'Added'.",
+        "A system spec chooses two labels, writes a third and adds all three at once, with the number on the 'Add' button following each choice as in the prototype.",
+        "System specs prove that a refused written label adds none of the chosen ones, and that the choices and the written text are still there and can be added after correcting the text.",
+        "A system spec proves that a label written on one clipping is in the list of another clipping opened afterwards, without a page reload.",
+        "A system spec proves that adding a label that was deleted meanwhile adds nothing, also not the other choices or the written label, shows 'A label you chose no longer exists.', and keeps the other choices.",
+        "A request spec proves that another user's label id gives the same answer as the id of a deleted label, and that nothing is saved.",
+        "A system spec proves that a click outside the popover does not close it while a label is chosen.",
+        "Specs prove that the list never shows another user's labels, and that a user without labels sees only the text field.",
+        "`make web:check` passes."
+      ],
+      "constraints": [
+        "Load the label list when the popover opens. Do not render it into the page with each clipping.",
+        "Show no delete button in the list yet. TASK-004 adds it."
+      ],
+      "dependencies": ["TASK-001"]
+    },
+    {
+      "id": "TASK-003",
+      "objective": "A user can remove a single label from a clipping in place, while the label stays in their label list.",
+      "status": "completed",
+      "stories_enabled": ["US-003", "US-005"],
+      "acceptance_criteria_addressed": ["AC-016", "AC-017", "AC-018", "AC-019", "AC-027", "AC-028"],
+      "completion_criteria": [
+        "A system spec removes one of two labels and proves that it goes away without a confirmation or a page reload, that the other label and the same label on another clipping stay, and that this is still so after a reload.",
+        "System specs prove that a label is still in the label list after it was removed from its only clipping, and after its only clipping was deleted.",
+        "A system spec proves that removing a label that was already removed or deleted elsewhere makes it go away without an error.",
+        "A system spec removes a label from a clipping while its popover is open with another label chosen and a text written, and proves that the removed label can be chosen again and that the choice and the text are kept.",
+        "Request specs prove that removing from another user's clipping answers `404` and changes nothing, that another user's label id gives the same answer as a deleted label's, and that a logged-in request without an authenticity token is rejected.",
+        "A system spec with forgery protection turned on proves that removing a label after logging out in another tab brings the browser to the login page, and the label is still on the clipping.",
+        "The remove button has the accessible name, focus behaviour and status message of the prototype.",
+        "`make web:check` passes."
+      ],
+      "constraints": [
+        "Do not redraw an open popover as a whole, because the server does not know its unsent choices."
+      ],
+      "dependencies": ["TASK-002"]
+    },
+    {
+      "id": "TASK-004",
+      "objective": "A user can delete a label from their label list in the popover, after a confirmation with the exact number of clippings that have it.",
+      "status": "completed",
+      "stories_enabled": ["US-004", "US-005"],
+      "acceptance_criteria_addressed": [
+        "AC-020",
+        "AC-021",
+        "AC-022",
+        "AC-023",
+        "AC-024",
+        "AC-025",
+        "AC-026",
+        "AC-027",
+        "AC-028"
+      ],
+      "completion_criteria": [
+        "System specs prove the exact confirmation texts for a label on no clipping, on one, and on several spread over two pages of the list.",
+        "System specs prove that the number is right, without a page reload, after adding the label, after removing it and after deleting a clipping that has it, the last two also while the popover is open with an unsent choice that is kept.",
+        "A system spec accepts the confirmation and proves that the label goes away from the list and from every clipping on screen, that other unsent choices and the written text are kept, that no clipping is deleted, and that the window was not reloaded.",
+        "A system spec deletes a label on page 2 and proves that page 1 does not show it after the browser's Back button.",
+        "A system spec cancels the confirmation and proves that nothing changed.",
+        "A spec proves that writing 'ruby' after deleting 'Ruby' creates 'ruby' on that clipping only.",
+        "A system spec proves that deleting a label that was already deleted elsewhere removes it from the list and the screen without an error.",
+        "Request specs prove that another user's label id gives the same answer as a deleted label's and leaves their label and clippings as they are, that deleting my 'Ruby' keeps theirs, and that a logged-in request without an authenticity token is rejected.",
+        "A system spec with forgery protection turned on proves that deleting a label after logging out in another tab brings the browser to the login page, and the label still exists.",
+        "A spec proves that the number of queries to open the popover does not grow with the number of labels.",
+        "A spec proves that a label with markup and quotes is shown literally in the confirmation.",
+        "`make web:check` passes."
+      ],
+      "constraints": [
+        "Use the same browser dialog as deleting a clipping, through `turbo_confirm`.",
+        "Do not redraw an open popover as a whole, because the server does not know its unsent choices.",
+        "Do not let Turbo show a cached copy of the clippings list."
+      ],
+      "dependencies": ["TASK-003"]
+    },
+    {
+      "id": "TASK-005",
+      "objective": "The side panel shows the labels of each clipping as plain text, and picks up label changes made in the Web App when it regains focus.",
+      "status": "completed",
+      "stories_enabled": ["US-005", "US-006"],
+      "acceptance_criteria_addressed": [
+        "AC-026",
+        "AC-030",
+        "AC-031",
+        "AC-032",
+        "AC-033",
+        "AC-034",
+        "AC-035"
+      ],
+      "completion_criteria": [
+        "Request specs prove that `GET /api/v1/clippings` answers as in the design's API changes section, with the names in alphabetical order and an empty array for a clipping without labels, on the first page and with a cursor, and that the answer to `POST /api/v1/clippings` is unchanged.",
+        "A request spec proves that the number of queries does not grow with the number of clippings that have labels.",
+        "Unit tests of `shared/api.js` prove that `listClippings` returns the names in the order received, and `failed` when `labels` is missing or holds something other than strings.",
+        "Unit tests of `sidepanel/clippings.js` prove that labels stay below the text after 'Show more', and that a refresh redraws the list when a label was added to or removed from one of the newest clippings, and leaves it alone when nothing changed.",
+        "An e2e test against the real web app proves that the panel shows the labels in the Web App's order, also for clippings added by 'Load more', and nothing for a clipping without labels.",
+        "An e2e test adds, removes and deletes a label in the Web App, and proves after each that the panel shows the current labels once it regains focus, with the newest 20 clippings and expanded texts collapsed.",
+        "Tests prove that a label with `<script>` markup is shown literally and does not run, and that a label holds no button or link.",
+        "The existing e2e tests for an unchanged list on focus pass with labels on the listed clippings.",
+        "The labels look like the prototype's at panel widths of 280 and 360 pixels, checked with screenshots, and a 50 character label without spaces does not make the panel scroll sideways.",
+        "`docs/adrs/2026-11-06-extension-security.md` has a dated amendment saying that the listed clippings now include labels. `docs/ARCHITECTURE.md`, `LANGUAGE.md` and `extensions/chrome/README.md` describe the labels in the side panel and that a label change redraws the list.",
+        "`make web:check`, `make chrome:check` and `pnpm test:e2e` in `extensions/chrome` pass."
+      ],
+      "constraints": [
+        "Follow the API contract in the design exactly.",
+        "Do not sort labels in the extension.",
+        "Call the Web API only through `shared/api.js`, and add no permission or request.",
+        "Take only the labels from the prototype. Leave the rest of the panel as it is."
+      ],
+      "dependencies": ["TASK-001", "TASK-003", "TASK-004"]
+    }
+  ]
+}

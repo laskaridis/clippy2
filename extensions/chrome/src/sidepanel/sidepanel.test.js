@@ -30,7 +30,7 @@ function buildWebAppStub() {
   let lastId = 0;
   async function respond(n, status, { texts, nextCursor = null }) {
     const { resolve, reject } = requests[n - 1];
-    const clippings = texts.map((text) => ({ id: ++lastId, text }));
+    const clippings = texts.map((text) => ({ id: ++lastId, text, labels: [] }));
     const body = status === 204 ? null : JSON.stringify({ clippings, next_cursor: nextCursor });
     if (status) resolve(new Response(body, { status }));
     else reject(new TypeError("Failed to fetch"));

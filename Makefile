@@ -1,3 +1,18 @@
+# As many as the cores of the CI runner.
+SPEC_PROCESSES := 4
+
+# Created from the example only when missing, so local changes are kept.
+web/.env:
+	cp web/.env.example $@
+
+.PHONY: web\:start
+
+# Starts the web app on port 3000, or on PORT. Creates the database if it is missing and runs pending migrations first.
+# Expects the local services to run.
+web\:start: web/.env
+	cd web && bin/rails db:prepare
+	cd web && bin/dev
+
 .PHONY: web\:check
 
 # Runs every verification check for the web app. Expects the test database and Tailwind build to be ready.
@@ -9,7 +24,19 @@ web\:check:
 	cd web && bundle exec bin/bundler-audit check --update
 	cd web && bundle exec bin/importmap audit
 	cd web && RAILS_ENV=test bundle exec database_consistency
-	cd web && bundle exec rspec
+	cd web && RAILS_ENV=test bin/rails "parallel:create[$(SPEC_PROCESSES)]"
+	cd web && COVERAGE=true bundle exec parallel_rspec -n $(SPEC_PROCESSES)
+
+# The code to mutate, relative to web/. Set it to check less, e.g. SOURCES=app/models/label.rb.
+SOURCES = $(patsubst web/%,%,$(shell find web/app -name '*.rb') web/lib/metrics_server.rb)
+
+.PHONY: web\:mutate
+
+# Changes the web app's code bit by bit and reports the changes that no spec notices. Leaves out the slow browser specs.
+# Takes more options in ARGS, e.g. ARGS="--since main". Expects the local services to run.
+web\:mutate:
+	cd web && RAILS_ENV=test bundle exec mutineer run $(SOURCES) \
+		--test 'spec/{models,requests,channels,lib}/**/*_spec.rb' $(ARGS)
 
 .PHONY: chrome\:check
 
@@ -42,3 +69,8 @@ local\:env\:up: deploy/local/.env
 # Stops the local services. Keeps the database, but not the telemetry. Compose needs the .env file to stop them too.
 local\:env\:down: deploy/local/.env
 	cd deploy/local && docker compose down
+
+.PHONY: local\:env\:kill
+
+local\:env\:kill: deploy/local/.env
+	cd deploy/local && docker compose down -v

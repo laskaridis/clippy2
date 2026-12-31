@@ -250,6 +250,8 @@ GEM
     msgpack (1.8.8)
     multi_xml (0.9.1)
       bigdecimal (>= 3.1, < 5)
+    mutineer (1.15.0)
+      prism (>= 1.2.0, < 3)
     net-http (0.11.1)
       net-protocol (>= 0.3.0)
       uri (>= 0.11.1)
@@ -380,6 +382,8 @@ GEM
       opentelemetry-api (~> 1.0)
     orm_adapter (0.5.0)
     parallel (2.3.0)
+    parallel_tests (5.11.0)
+      parallel
     parser (3.3.14.0)
       ast (~> 2.4.1)
       racc
@@ -544,6 +548,8 @@ GEM
       websocket (~> 1.0)
     shoulda-matchers (8.0.1)
       activesupport (>= 7.2)
+    simplecov (1.4.0)
+      prism (>= 1.5, < 3)
     smart_properties (1.17.0)
     snaky_hash (2.0.11)
       hashie (>= 0.1.0, < 7)
@@ -652,12 +658,14 @@ DEPENDENCIES
   importmap-rails
   jbuilder
   lograge (~> 0.16)
+  mutineer
   omniauth-google-oauth2 (~> 1.2)
   omniauth-rails_csrf_protection (~> 2.0)
   opentelemetry-exporter-otlp (~> 0.37)
   opentelemetry-instrumentation-pg (~> 0.37)
   opentelemetry-instrumentation-rails (~> 0.42)
   opentelemetry-sdk (~> 1.14)
+  parallel_tests
   pg (~> 1.1)
   propshaft
   puma (>= 5.0)
@@ -670,6 +678,7 @@ DEPENDENCIES
   rubocop-rspec
   selenium-webdriver
   shoulda-matchers
+  simplecov
   solid_cable
   solid_cache
   solid_queue

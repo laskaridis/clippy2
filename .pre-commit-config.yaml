@@ -5,3 +5,12 @@ repos:
       # Uses the locally installed gitleaks binary, so pre-commit doesn't need to download a Go toolchain.
       - id: gitleaks-system
         pass_filenames: false
+  - repo: local
+    hooks:
+      - id: accepted-adrs
+        name: Check that accepted ADRs are unchanged
+        entry: bin/check-adrs.sh
+        language: script
+        pass_filenames: false
+        # Without it, pre-commit skips the hook when a commit only deletes files.
+        always_run: true

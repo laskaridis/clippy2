@@ -8,11 +8,11 @@ class Api::V1::ClippingsController < Api::V1::BaseController
 
   def index
     # One extra row tells whether older clippings exist without a separate count query.
-    found = requested_clippings.limit(PER_PAGE + 1).to_a
+    found = requested_clippings.preload(:labels).limit(PER_PAGE + 1).to_a
     listed = found.first(PER_PAGE)
     next_cursor = listed.last.id.to_s if found.size > PER_PAGE
 
-    render json: { clippings: listed.as_json(only: CLIPPING_FIELDS), next_cursor: }
+    render json: { clippings: listed.map { |clipping| build_listed_clipping(clipping) }, next_cursor: }
   end
 
   def create
@@ -26,6 +26,10 @@ class Api::V1::ClippingsController < Api::V1::BaseController
   end
 
   private
+    def build_listed_clipping(clipping)
+      { **clipping.as_json(only: CLIPPING_FIELDS), labels: clipping.labels.map(&:name) }
+    end
+
     def requested_clippings
       clippings = current_user.clippings.from_page(require_text(:url)).newest_first
       params.key?(:cursor) ? clippings.older_than(require_text(:cursor)) : clippings

@@ -22,6 +22,9 @@ The Rails app behind Clippy. See [ARCHITECTURE.md](../docs/ARCHITECTURE.md).
    bin/dev
    ```
 
+   Later, `make web:start` from the repository root does the last two steps. It also creates `web/.env` from the example
+   if it is missing.
+
 4. Open http://localhost:3000/users/sign_in. Account emails, such as the confirmation link sent on sign up, show in
    Mailpit at http://localhost:8025.
 
@@ -64,6 +67,13 @@ web app" dashboard. To query from the shell, or if something is missing, see
 
 Run `make web:check` from the repository root to run the linters, security audits, database consistency check and
 specs. It expects the test database and the Tailwind build to be ready.
+
+The specs run in four processes, each with its own test database. Missing databases are created first. To run them in
+one process, use `bundle exec rspec` in `web/`.
+
+`make web:check` fails unless the specs cover every line and branch of the Ruby code in `app/` and `lib/`. The report
+is written to `web/coverage/`. To check coverage without the rest, run `COVERAGE=true bundle exec parallel_rspec -n 4`
+in `web/`.
 
 `erb_lint` checks the views in `app/views` for style, accessibility and unsafe interpolation, and runs RuboCop on the
 Ruby inside them. Its rules live in `.erb_lint.yml`. Run `bundle exec erb_lint --lint-all --autocorrect` to fix what it

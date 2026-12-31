@@ -64,6 +64,7 @@ group :development, :test do
   gem "dotenv-rails"
 
   gem "rspec-rails"
+  gem "parallel_tests"
   gem "shoulda-matchers"
 
   # Detects N+1 queries and unused eager loading [https://github.com/flyerhzm/bullet]
@@ -99,4 +100,10 @@ end
 group :test do
   gem "capybara"
   gem "selenium-webdriver"
+
+  # Fails the specs under 100% coverage [https://github.com/simplecov-ruby/simplecov]
+  gem "simplecov", require: false
+
+  # Changes the code to see if the specs notice [https://github.com/davidteren/mutineer]
+  gem "mutineer", require: false
 end

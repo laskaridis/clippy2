@@ -1,0 +1,13 @@
+<div id="<%= dom_id(clipping, :label_area) %>" data-controller="label-popover"
+     class="relative mt-3 flex flex-wrap items-center gap-1 text-xs pointer-coarse:gap-2">
+  <%= render "clippings/labels", clipping: clipping %>
+  <%# Without labels, the negative margin lines the button's text up with the clipping. %>
+  <%= button_to "+ Add labels", new_clipping_label_path(clipping), method: :get,
+        form: { data: { turbo_stream: true } }, form_class: "[ul:not(:has(li))+&]:-ml-2",
+        aria: { expanded: false },
+        data: { label_popover_target: "openButton", action: "label-popover#closeIfOpen" },
+        class: "min-h-6 cursor-pointer rounded-xl px-2 font-medium text-gray-600 " \
+          "hover:bg-gray-100 hover:text-gray-900 aria-expanded:bg-gray-100 aria-expanded:text-gray-900 " \
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 " \
+          "pointer-coarse:min-h-8 pointer-coarse:rounded-2xl" %>
+</div>

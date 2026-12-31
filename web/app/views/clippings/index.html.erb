@@ -1,3 +1,5 @@
+<%# Turbo would show the copy of a page as it was before a label was deleted on another page. %>
+<% turbo_exempts_page_from_cache %>
 <div class="mx-auto md:w-2/3 w-full">
   <h1 class="font-bold text-4xl">Your clippings</h1>
 
@@ -5,6 +7,8 @@
     <div id="clippings" class="mt-8 space-y-4">
       <%= render @clippings %>
     </div>
+
+    <p id="label_status" class="sr-only" role="status"></p>
 
     <nav class="mt-8 flex justify-between">
       <% if @page > 1 %>

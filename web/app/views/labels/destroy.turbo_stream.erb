@@ -1,0 +1,3 @@
+<%# On every clipping on the page, and in the label list of an open popover. Only a number is safe in the selector. %>
+<%= turbo_stream.remove_all "[data-label-id='#{params[:id].to_i}']" %>
+<%= turbo_stream.update "label_status" do %>Deleted the label<%= " #{@label.name}" if @label %>.<% end %>

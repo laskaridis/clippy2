@@ -32,4 +32,21 @@ RSpec.describe "Clippings list", type: :request do
       it("does not show the empty state") { expect(response.body).not_to include("empty_state") }
     end
   end
+
+  it "takes the same number of queries for one and for all clippings with labels", :aggregate_failures do
+    newest, *others = me.clippings.newest_first.first(20)
+    newest.add_labels("Ruby")
+    get root_path
+
+    expect { others.each { |clipping| clipping.add_labels("Ruby") } }.not_to(change { count_queries { get root_path } })
+    expect(response.body.scan(">Ruby<").size).to eq(20)
+  end
+
+  it "does not carry the label list, which is loaded when the popover opens" do
+    me.labels.create!(name: "On no clipping")
+
+    get root_path
+
+    expect(response.body).not_to include("On no clipping")
+  end
 end

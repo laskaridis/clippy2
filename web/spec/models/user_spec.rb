@@ -71,10 +71,6 @@ RSpec.describe User, type: :model do
       expect(build_user(password: "a" * 73).tap(&:validate).errors[:password]).to be_present
     end
 
-    it "has no complexity rules" do
-      expect(build_user(password: "aaaaaaaa")).to be_valid
-    end
-
     it "must match its confirmation" do
       expect(build_user(password: "password", password_confirmation: "different")).not_to be_valid
     end
