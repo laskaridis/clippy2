@@ -8,11 +8,10 @@ module LabelPopover
     page.execute_script("window.pageMarker = true")
   end
 
+  # Skips the login form, which has its own specs, because filling it in is slow.
   def log_in
-    visit new_user_session_path
-    fill_in "Email", with: "me@example.com"
-    fill_in "Password", with: "password"
-    click_button "Log in"
+    sign_in User.find_by!(email: "me@example.com")
+    visit root_path
     expect(page).to have_css("h1", text: "Your clippings")
   end
 

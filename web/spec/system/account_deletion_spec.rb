@@ -5,10 +5,8 @@ RSpec.describe "Deleting an account", :aggregate_failures, type: :system do
   let(:deleted) { "Your account and all your clippings have been deleted." }
 
   def log_in
-    visit new_user_session_path
-    fill_in "Email", with: "me@example.com"
-    fill_in "Password", with: "password"
-    click_button "Log in"
+    sign_in user
+    visit root_path
     expect(page).to have_button("Log out")
   end
 
