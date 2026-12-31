@@ -1,4 +1,4 @@
-# How many processes run the specs. CI sets its own number.
+# As many as the cores of the CI runner.
 SPEC_PROCESSES := 4
 
 # Created from the example only when missing, so local changes are kept.
