@@ -134,27 +134,6 @@ extensions/chrome/src/
 - **Labels in the side panel:** `GET /api/v1/clippings` returns the label names of each clipping in alphabetical order,
   and the panel shows them as plain text in that order. They are changed only in the web app.
 
-### Labels in the web app
-
-- **One label per spelling:** `Label` stores the name and a case-folded copy, made in Ruby because PostgreSQL's
-  `lower()` depends on the locale. The copy is unique per user and sorted with the ICU root collation. Two requests that
-  add the same label at once both succeed, because the one refused by a unique index uses the other's row.
-- **Popover:** the server renders it with the label list into the clipping each time it opens, so the list is current,
-  and answers changes with Turbo Streams that touch only that clipping. `label_popover_controller.js` closes it, moves
-  the focus and counts the labels to add on the button.
-- **Removing a label:** the answer replaces only that label's row in an open popover, because the server does not know
-  the unsent choices. It succeeds for a label id that is not one of the user's, without telling why there is no label.
-- **Deleting a label:** `LabelsController` answers in the same way, and takes the label off every clipping on the page.
-  The number of clippings in the confirmation is part of the delete button, so adding or removing a label and deleting a
-  clipping also replace the buttons that are out of date. Turbo does not cache the clippings list, because it would show
-  deleted labels when the user goes back to another page.
-- **Quick changes:** Turbo aborts a form submission when the next one or a page visit starts, and its answer is lost.
-  In the clippings list, `application.js` lets a change survive the next submission from the list, and aborts it only
-  when the user leaves. Two answers can arrive in the reverse order, and the page may then show something outdated
-  until it is reloaded.
-- **Adding is all or nothing:** `Clipping#add_labels` adds the chosen labels and the written one in one transaction. It
-  locks the chosen labels, so one that is deleted at the same moment is either refused or added before the deletion.
-
 ## Observability
 
 In local development the web app's telemetry goes through an OpenTelemetry collector to the stores behind Grafana, all
