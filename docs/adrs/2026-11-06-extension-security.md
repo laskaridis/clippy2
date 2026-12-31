@@ -80,11 +80,3 @@ Reusing the session cookie exposes the endpoint to cross-site request forgery. R
   carry a page URL.
 - Hashing the URLs, or filtering all clippings in the extension, would hide more from the Web App. Both were rejected as
   too complex.
-
-## Amendment (2026-12-30)
-
-- The clippings listed by `GET /api/v1/clippings` now include the names of their labels, which are as private as the
-  clippings. The `Origin` and cookie rules and the protection described in the first 2026-12-22 amendment cover them
-  without a change.
-- The answer to `POST /api/v1/clippings` has no labels, and the extension cannot change them. It needs no new
-  permission or request.
