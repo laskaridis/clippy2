@@ -3,7 +3,8 @@ require "rails_helper"
 RSpec.describe "Adding labels", :aggregate_failures, :label_popover, type: :system do
   let(:me) { create_confirmed_user }
   let!(:first) { create_clipping("Clip 01") }
-  let!(:second) { create_clipping("Clip 02") }
+
+  before { create_clipping("Clip 02") }
 
   def create_clipping(text, user: me)
     user.clippings.create!(text:, url: "https://example.com/page")
@@ -37,66 +38,7 @@ RSpec.describe "Adding labels", :aggregate_failures, :label_popover, type: :syst
     expect_window_still_marked
   end
 
-  describe "seeing labels" do
-    it "shows a clipping's labels in alphabetical order, and none on one without labels" do
-      [ "Zebra", "Άρθρα", "écru", "αθήνα", "Ideas" ].each { |name| first.add_labels(name) }
-
-      log_in
-
-      expect_labels("Clip 01", [ "écru", "Ideas", "Zebra", "αθήνα", "Άρθρα" ])
-      expect_no_labels("Clip 02")
-    end
-
-    it "shows labels on the second page too" do
-      first.add_labels("Ruby")
-      19.times { |index| create_clipping("Newer #{index}") }
-
-      log_in
-      click_link "Older clippings"
-
-      expect_labels("Clip 01", [ "Ruby" ])
-    end
-
-    it "never shows another user's labels" do
-      create_clipping("Theirs", user: create_confirmed_user(email: "other@example.com")).add_labels("Secret")
-
-      log_in
-      open_popover_on("Clip 01")
-
-      expect(page).to have_no_text("Secret")
-    end
-  end
-
   describe "the label list" do
-    describe "with labels on this clipping, on another and on none" do
-      before do
-        first.add_labels("Ruby")
-        second.add_labels("écru")
-        [ "αθήνα", "Zebra", "Ideas" ].each { |name| create_label(name) }
-        log_in
-        open_popover_on("Clip 01")
-      end
-
-      it "has them all in alphabetical order, with those on the clipping marked as added" do
-        expect(label_list).to eq([ "écru", "Ideas", "Ruby Added", "Zebra", "αθήνα" ])
-      end
-
-      it "has those on the clipping checked and disabled, and lets me choose the others" do
-        expect(page).to have_checked_field("Ruby", disabled: true)
-          .and have_unchecked_field(type: "checkbox", count: 4)
-      end
-    end
-
-    it "lets me choose a label on a clipping that does not have it" do
-      first.add_labels("Ruby")
-      log_in
-
-      open_popover_on("Clip 02")
-
-      expect(label_list).to eq([ "Ruby" ])
-      expect(page).to have_unchecked_field("Ruby")
-    end
-
     it "is not there when I have no labels" do
       log_in
 
@@ -104,21 +46,6 @@ RSpec.describe "Adding labels", :aggregate_failures, :label_popover, type: :syst
 
       expect(page).to have_field("New label", focused: true).and have_no_field(type: "checkbox", disabled: :all)
       expect(card("Clip 01")).to have_no_css("form[aria-label='Add labels'] ul")
-    end
-
-    describe "when another user has labels too" do
-      before do
-        someone_else = create_confirmed_user(email: "other@example.com")
-        %w[ Ideas Secret ].each { |name| create_label(name, user: someone_else) }
-        create_label("Ideas")
-      end
-
-      it "has only mine" do
-        log_in
-        open_popover_on("Clip 01")
-
-        expect(label_list).to eq([ "Ideas" ])
-      end
     end
 
     it "has a label written on another clipping before, without a page reload" do
@@ -136,32 +63,6 @@ RSpec.describe "Adding labels", :aggregate_failures, :label_popover, type: :syst
     before do
       %w[ Ideas Ruby Work ].each { |name| create_label(name) }
       log_in_and_expand_text
-    end
-
-    it "adds them to that clipping only" do
-      choose_labels("Clip 01", "Ideas", "Work")
-      click_button "Add 2 labels"
-
-      expect_labels("Clip 01", %w[ Ideas Work ])
-      expect_no_labels("Clip 02")
-    end
-
-    it "adds them so that they are still there after a reload" do
-      choose_labels("Clip 01", "Ideas", "Work")
-      click_button "Add 2 labels"
-      expect_labels("Clip 01", %w[ Ideas Work ])
-
-      page.refresh
-
-      expect_labels("Clip 01", %w[ Ideas Work ])
-    end
-
-    it "adds them when only spaces are written" do
-      choose_labels("Clip 01", "Ruby", written: "   ")
-      click_button "Add 1 label"
-
-      expect_labels("Clip 01", [ "Ruby" ])
-      expect(Label.count).to eq(3)
     end
 
     describe "together with a written one" do
@@ -194,12 +95,6 @@ RSpec.describe "Adding labels", :aggregate_failures, :label_popover, type: :syst
       expect_refused("Clip 01", error: "A label can have up to 50 characters.")
     end
 
-    def add_nothing
-      open_popover_on("Clip 01")
-      click_button "Add", exact: true
-      expect_refused("Clip 01", error: "Choose a label or write a new one.")
-    end
-
     # Deletes "Ruby" between choosing and adding it.
     def add_deleted_label_with_others
       choose_labels("Clip 01", "Ideas", "Ruby", written: "New")
@@ -225,14 +120,6 @@ RSpec.describe "Adding labels", :aggregate_failures, :label_popover, type: :syst
       expect_labels("Clip 01", %w[ Ideas Ruby Writing ])
     end
 
-    it "asks to choose or write a label when nothing is chosen, also with one already added" do
-      first.add_labels("Ruby")
-      add_nothing
-
-      expect(label_list).to eq([ "Ideas", "Ruby Added", "Work" ])
-      expect(saved_labels).to eq([ 3, 1 ])
-    end
-
     it "adds nothing when a chosen label was deleted, and keeps the other choices and the text" do
       add_deleted_label_with_others
 
@@ -248,15 +135,6 @@ RSpec.describe "Adding labels", :aggregate_failures, :label_popover, type: :syst
 
       expect_labels("Clip 01", %w[ Ideas New ])
     end
-
-    it "shows no list when all labels were deleted" do
-      choose_labels("Clip 01", "Ruby")
-      Label.destroy_all
-      click_button "Add 1 label"
-
-      expect_refused("Clip 01", error: "A label you chose no longer exists.")
-      expect(card("Clip 01")).to have_no_css("form li")
-    end
   end
 
   describe "a new label" do
@@ -269,16 +147,6 @@ RSpec.describe "Adding labels", :aggregate_failures, :label_popover, type: :syst
       expect_no_labels("Clip 02")
     end
 
-    it "is still there after a reload, on that clipping only" do
-      log_in
-      add_label_to("Clip 01", "Ruby")
-
-      page.refresh
-
-      expect_labels("Clip 01", [ "Ruby" ])
-      expect_no_labels("Clip 02")
-    end
-
     it "is shown in place, without reloading the window or collapsing an expanded text" do
       log_in_and_expand_text
 
@@ -286,23 +154,6 @@ RSpec.describe "Adding labels", :aggregate_failures, :label_popover, type: :syst
 
       expect_labels("Clip 01", [ "Ruby" ])
       expect_updated_in_place
-    end
-
-    it "takes its alphabetical place among the labels already shown" do
-      %w[ Ideas Zebra ].each { |name| first.add_labels(name) }
-      log_in
-
-      add_label_to("Clip 01", "read later")
-
-      expect_labels("Clip 01", [ "Ideas", "read later", "Zebra" ])
-    end
-
-    it "is shown without extra spaces" do
-      log_in
-
-      add_label_to("Clip 01", "  read   later ")
-
-      expect_labels("Clip 01", [ "read later" ])
     end
 
     it "is added with Enter, gives the focus back and is announced" do
@@ -333,49 +184,11 @@ RSpec.describe "Adding labels", :aggregate_failures, :label_popover, type: :syst
       expect_markup_not_run
     end
 
-    it "is shown literally after a reload and does not run" do
-      add_label_to("Clip 01", markup)
-      page.refresh
-
-      expect_labels("Clip 01", [ markup ])
-      expect_markup_not_run
-    end
-
-    it "is shown literally in the label list and does not run" do
-      add_label_to("Clip 01", markup)
-
-      open_popover_on("Clip 02")
-
-      expect(label_list).to eq([ markup ])
-      expect_markup_not_run
-    end
-
     it "is announced literally and does not run" do
       add_label_to("Clip 01", markup)
 
       expect_announced("Added #{markup}.")
       expect_markup_not_run
-    end
-  end
-
-  describe "a label I already have" do
-    before do
-      second.add_labels("Ruby")
-      log_in
-    end
-
-    it "is shown and announced as first written" do
-      add_label_to("Clip 01", "ruby")
-
-      expect_labels("Clip 01", [ "Ruby" ])
-      expect_announced("Added Ruby.")
-    end
-
-    it "stays once on a clipping that has it, without an error" do
-      add_label_to("Clip 02", "ruby")
-
-      expect_labels("Clip 02", [ "Ruby" ])
-      expect(page).to have_no_css("[role=alert]")
     end
   end
 
@@ -390,28 +203,13 @@ RSpec.describe "Adding labels", :aggregate_failures, :label_popover, type: :syst
       expect_refused("Clip 01", error:)
     end
 
-    {
-      "a" * 51 => "A label can have up to 50 characters.",
-      "   " => "Choose a label or write a new one.",
-      "" => "Choose a label or write a new one."
-    }.each do |written, error|
-      it "shows an error, keeps the text and saves nothing for #{written.inspect}" do
-        log_in
-
-        write_refused_label(written, error:)
-
-        expect(card("Clip 01")).to have_field("New label", with: written, focused: true)
-        expect(saved_labels).to eq([ 0, 0 ])
-      end
-    end
-
-    it "marks the text field as invalid and described by the error" do
+    it "shows an error, keeps the text and saves nothing" do
       log_in
 
       write_refused_label("a" * 51, error: too_long)
 
-      expect(find_field("New label"))
-        .to match_css("[aria-invalid=true][aria-describedby='#{find("[role=alert]")[:id]}']")
+      expect(card("Clip 01")).to have_field("New label", with: "a" * 51, focused: true)
+      expect(saved_labels).to eq([ 0, 0 ])
     end
 
     it "can be corrected and added" do

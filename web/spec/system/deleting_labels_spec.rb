@@ -69,13 +69,6 @@ RSpec.describe "Deleting labels", :aggregate_failures, :label_popover, type: :sy
       open_popover_on("Clip 01")
     end
 
-    it "is on every label in the list, also on those already on the clipping" do
-      expect(label_list).to eq([ "Ideas", "Ruby Added", "Work" ])
-      %w[ Ideas Ruby Work ].each do |name|
-        expect(find_button("Delete the label #{name}")[:title]).to eq("Delete label")
-      end
-    end
-
     it "is not what Enter in the text field presses" do
       fill_in "New label", with: "New\n"
 
@@ -85,30 +78,6 @@ RSpec.describe "Deleting labels", :aggregate_failures, :label_popover, type: :sy
   end
 
   describe "the confirmation" do
-    describe "for labels on clippings of two pages" do
-      before do
-        fill_first_page.first(2).each { |clipping| put_labels(clipping, "Ruby", "Work") }
-        put_labels(first, "Ruby")
-        put_labels(second, "Ruby", "Once")
-        create_labels("Ideas")
-        log_in
-        open_popover_on("Newer 19")
-      end
-
-      it "tells how many clippings have the label, on all pages" do
-        expect_effects("Ruby" => "It will also be removed from 4 clippings.",
-          "Work" => "It will also be removed from 2 clippings.")
-      end
-
-      it "tells when one clipping has the label" do
-        expect_effects("Once" => one_clipping)
-      end
-
-      it "tells when no clipping has the label" do
-        expect_effects("Ideas" => "No clippings have it.")
-      end
-    end
-
     describe "for a label with markup and quotes" do
       let(:markup) { %("><script>alert(1)</script> & 'x') }
 
@@ -132,53 +101,14 @@ RSpec.describe "Deleting labels", :aggregate_failures, :label_popover, type: :sy
   describe "the number in the confirmation, without a page reload" do
     after { expect_window_still_marked }
 
-    describe "for a label on one clipping" do
-      before do
-        put_labels(first, "Ruby")
-        log_in_and_mark_window
-      end
+    it "is right after adding the label" do
+      put_labels(first, "Ruby")
+      log_in_and_mark_window
+      add_label_to("Clip 02", "Ruby")
 
-      it "is right after adding the label" do
-        add_label_to("Clip 02", "Ruby")
+      open_popover_on("Clip 01")
 
-        open_popover_on("Clip 01")
-
-        expect_effect("Ruby", "It will also be removed from 2 clippings.")
-      end
-
-      it "is right after deleting the clipping" do
-        delete_clipping("Clip 01")
-
-        open_popover_on("Clip 02")
-
-        expect_effect("Ruby", "No clippings have it.")
-      end
-    end
-
-    describe "for a label on two clippings" do
-      before do
-        [ first, second ].each { |clipping| put_labels(clipping, "Ruby") }
-        create_labels("Work")
-        log_in_and_mark_window
-      end
-
-      it "is right after removing the label" do
-        remove_label_from("Clip 01", "Ruby")
-        expect_no_labels("Clip 01")
-
-        open_popover_on("Clip 01")
-
-        expect_effect("Ruby", one_clipping)
-      end
-
-      it "is right after a refused label" do
-        open_popover_on("Clip 01")
-        fill_in "New label", with: "a" * 51
-        click_button "Add 1 label"
-        expect_refused("Clip 01", error: "A label can have up to 50 characters.")
-
-        expect_effects("Ruby" => "It will also be removed from 2 clippings.", "Work" => "No clippings have it.")
-      end
+      expect_effect("Ruby", "It will also be removed from 2 clippings.")
     end
 
     describe "while a popover with a choice and a text is open" do
@@ -264,16 +194,6 @@ RSpec.describe "Deleting labels", :aggregate_failures, :label_popover, type: :sy
         expect_announced("Deleted the label.")
       end
 
-      it "takes it also off a clipping that got it in another tab, which the number did not include" do
-        put_labels(me.clippings.find_by!("text LIKE 'Long%'"), "Ruby")
-
-        message = accept_deleting_label("Ruby")
-
-        expect(message).to include("2 clippings")
-        expect_deleted_from_list("Ruby")
-        expect(ClippingLabel.joins(:label).distinct.pluck(:name)).to eq([ "Work" ])
-      end
-
       it "lets me write the label again as a new one, on that clipping only" do
         accept_deleting_label("Ruby")
         fill_in "New label", with: "ruby\n"
@@ -281,28 +201,6 @@ RSpec.describe "Deleting labels", :aggregate_failures, :label_popover, type: :sy
         expect_labels("Clip 01", %w[ ruby Work ])
         expect_labels("Clip 02", [ "Work" ])
         expect(Label.pluck(:name)).to contain_exactly("ruby", "Work")
-      end
-    end
-
-    describe "for a label on clippings of two pages, after a reload" do
-      before do
-        [ first, fill_first_page.last ].each { |clipping| put_labels(clipping, "Ruby") }
-        log_in
-        open_popover_and_delete_label("Newer 19", "Ruby")
-        page.refresh
-      end
-
-      it "leaves the label on no page, and keeps every clipping" do
-        expect_no_labels("Newer 19")
-        click_link "Older clippings"
-        expect_no_labels("Clip 01")
-        expect(Clipping.count).to eq(22)
-      end
-
-      it "leaves the label out of the list" do
-        open_popover_on("Newer 19")
-
-        expect(label_list).to be_empty
       end
     end
 

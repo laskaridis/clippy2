@@ -25,6 +25,93 @@ RSpec.describe "Adding labels to a clipping", :aggregate_failures, type: :reques
       end
     end
 
+    it "adds chosen labels to that clipping only, also when only spaces are written" do
+      ids = %w[ Ideas Ruby Work ].map { |name| me.labels.create!(name:).id }
+      other = create_clippings(me, count: 1).first
+
+      expect { add_label("   ", label_ids: ids.first(2)) }.not_to(change(Label, :count))
+
+      expect(labels_on_page(mine)).to eq(%w[ Ideas Ruby ])
+      expect(labels_on_page(other)).to be_empty
+    end
+
+    it "answers with the new label, without extra spaces, in its alphabetical place" do
+      %w[ Ideas Zebra ].each { |name| mine.add_labels(name) }
+
+      add_label("  read   later ")
+
+      expect(answer.all("ul[aria-label='Labels'] li > span").map(&:text)).to eq([ "Ideas", "read later", "Zebra" ])
+    end
+
+    it "adds a new label to that clipping only" do
+      other = create_clippings(me, count: 1).first
+
+      add_label("Ruby")
+
+      expect(labels_on_page(mine)).to eq([ "Ruby" ])
+      expect(labels_on_page(other)).to be_empty
+    end
+
+    it "adds and announces a label I already have as first written" do
+      create_clippings(me, count: 1).first.add_labels("Ruby")
+
+      add_label("ruby")
+
+      expect(answer).to have_text("Added Ruby.")
+      expect(labels_on_page(mine)).to eq([ "Ruby" ])
+    end
+
+    it "keeps a label once on a clipping that has it, without an error" do
+      mine.add_labels("Ruby")
+
+      add_label("ruby")
+
+      expect(response).to have_http_status(:ok)
+      expect(labels_on_page(mine)).to eq([ "Ruby" ])
+    end
+
+    {
+      "a" * 51 => "A label can have up to 50 characters.",
+      "   " => "Choose a label or write a new one.",
+      "" => "Choose a label or write a new one."
+    }.each do |written, error|
+      it "answers #{written.inspect} with an error that describes the text field, and the text" do
+        add_label(written)
+
+        alert = answer.find("[role=alert]", text: error, exact_text: true)
+        field = answer.find_field("New label", with: written)
+        expect([ field["aria-invalid"], field["aria-describedby"] ]).to eq([ "true", alert[:id] ])
+      end
+    end
+
+    it "shows the label list again when nothing is chosen or written" do
+      mine.add_labels("Ruby")
+      me.labels.create!(name: "Ideas")
+
+      add_label("")
+
+      expect(label_list).to eq([ "Ideas", "Ruby Added" ])
+    end
+
+    it "shows the right numbers in the confirmations again after a refused label" do
+      [ mine, *create_clippings(me, count: 1) ].each { |clipping| clipping.add_labels("Ruby") }
+      me.labels.create!(name: "Work")
+
+      add_label("a" * 51)
+
+      expect(confirmation_of_deleting("Ruby")).to include("It will also be removed from 2 clippings.")
+      expect(confirmation_of_deleting("Work")).to include("No clippings have it.")
+    end
+
+    it "shows no labels when the only one was chosen and deleted" do
+      deleted = me.labels.create!(name: "Ruby").destroy!
+
+      add_label("", label_ids: [ deleted.id ])
+
+      expect(answer).to have_css("[role=alert]", text: "A label you chose no longer exists.")
+      expect(label_list).to be_empty
+    end
+
     it "refuses a name that is missing or not text" do
       [ nil, { a: "b" }, [ "Ruby" ] ].each do |name|
         expect { add_label(name) }.not_to(change { saved_labels })

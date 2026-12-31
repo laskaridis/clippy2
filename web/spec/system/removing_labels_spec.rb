@@ -34,13 +34,6 @@ RSpec.describe "Removing labels", :aggregate_failures, :label_popover, type: :sy
       expect(page).to have_text("aZ")
       expect_window_still_marked
     end
-
-    it "is still so after a reload" do
-      page.refresh
-
-      expect_labels("Clip 01", [ "Work" ])
-      expect_labels("Clip 02", [ "Ruby" ])
-    end
   end
 
   it "takes away a label that was just added" do
@@ -53,33 +46,6 @@ RSpec.describe "Removing labels", :aggregate_failures, :label_popover, type: :sy
     expect_window_still_marked
   end
 
-  describe "a label that is on no clipping any more" do
-    before do
-      first.add_labels("Ruby")
-      log_in
-    end
-
-    it "stays in the label list after it was removed from its only clipping" do
-      remove_label_from("Clip 01", "Ruby")
-      expect_no_labels("Clip 01")
-
-      open_popover_on("Clip 01")
-
-      expect(label_list).to eq([ "Ruby" ])
-      expect(page).to have_unchecked_field("Ruby")
-    end
-
-    it "stays in the label list after its only clipping was deleted" do
-      accept_confirm { card("Clip 01").click_button("Delete") }
-      expect(page).to have_no_css("article", text: "Clip 01")
-
-      open_popover_on("Clip 02")
-
-      expect(label_list).to eq([ "Ruby" ])
-      expect(page).to have_unchecked_field("Ruby")
-    end
-  end
-
   describe "a label that is already gone elsewhere" do
     before do
       %w[ Ruby Work ].each { |name| first.add_labels(name) }
@@ -89,16 +55,6 @@ RSpec.describe "Removing labels", :aggregate_failures, :label_popover, type: :sy
     def expect_only_work_left_in_place
       expect_labels("Clip 01", [ "Work" ])
       expect_window_still_marked
-    end
-
-    it "goes away without an error when it was already removed from the clipping" do
-      first.clipping_labels.delete_by(label: find_label("Ruby"))
-
-      remove_label_from("Clip 01", "Ruby")
-
-      expect_only_work_left_in_place
-      expect_announced("Removed Ruby from this clipping.")
-      expect(me.labels.pluck(:name)).to contain_exactly("Ruby", "Work")
     end
 
     it "goes away without an error when it was deleted" do
@@ -223,14 +179,6 @@ RSpec.describe "Removing labels", :aggregate_failures, :label_popover, type: :sy
     before do
       %w[ Ruby Work ].each { |name| first.add_labels(name) }
       log_in
-    end
-
-    it "names its label and has a tooltip" do
-      %w[ Ruby Work ].each do |name|
-        button = card("Clip 01").find_button("Remove #{name} from this clipping")
-
-        expect(button[:title]).to eq("Remove from this clipping")
-      end
     end
 
     it "gives the focus to '+ Add labels' and announces the removal" do

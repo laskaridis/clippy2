@@ -29,6 +29,42 @@ RSpec.describe "Removing a label from a clipping", :aggregate_failures, type: :r
   context "when logged in" do
     before { sign_in me }
 
+    it "takes it off that clipping only" do
+      mine.add_labels("Work")
+      other = create_clippings(me, count: 1).first.tap { |clipping| clipping.add_labels("Ruby") }
+
+      remove_label(ruby.id)
+
+      expect(labels_on_page(mine)).to eq([ "Work" ])
+      expect(labels_on_page(other)).to eq([ "Ruby" ])
+    end
+
+    it "answers the same when it was already removed, and keeps the label" do
+      answers = Array.new(2) { remove_label(ruby.id) && response.body }
+
+      expect(answers.uniq).to contain_exactly(include("Removed Ruby from this clipping."))
+      expect(me.labels.pluck(:name)).to eq([ "Ruby" ])
+    end
+
+    it "leaves a label that is on no clipping any more in the label list" do
+      remove_label(ruby.id)
+
+      open_label_list(mine)
+
+      expect(label_list).to eq([ "Ruby" ])
+      expect(answer).to have_unchecked_field("Ruby")
+    end
+
+    it "leaves the label in the label list when its only clipping is deleted" do
+      other = create_clippings(me, count: 1).first
+      delete clipping_path(mine)
+
+      open_label_list(other)
+
+      expect(label_list).to eq([ "Ruby" ])
+      expect(answer).to have_unchecked_field("Ruby")
+    end
+
     it "leads back to the clippings list when the page has no JavaScript" do
       delete clipping_label_path(mine, ruby)
 

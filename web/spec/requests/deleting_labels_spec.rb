@@ -29,6 +29,16 @@ RSpec.describe "Deleting a label", :aggregate_failures, type: :request do
       expect([ mine, theirs ].map { |clipping| label_names(clipping) }).to eq([ [], %w[ Ruby Secret ] ])
     end
 
+    it "takes it off the clippings of all pages and out of the label list, and keeps every clipping" do
+      newest = create_clippings(me, count: 20).last.tap { |clipping| clipping.add_labels("Ruby") }
+
+      expect { delete_label(ruby.id) }.not_to(change(Clipping, :count))
+
+      expect([ labels_on_page(newest), labels_on_page(mine, page: 2) ]).to eq([ [], [] ])
+      open_label_list(mine)
+      expect(label_list).to be_empty
+    end
+
     it "leads back to the clippings list when the request is not from Turbo" do
       delete label_path(ruby)
 
@@ -56,21 +66,17 @@ RSpec.describe "Deleting a label", :aggregate_failures, type: :request do
   describe "opening the label list" do
     before { sign_in me }
 
-    def open_label_list
-      get new_clipping_label_path(mine), headers: { "Accept" => "text/vnd.turbo-stream.html" }
-    end
-
     # Five labels, each on three clippings.
     def add_many_labels
       create_clippings(me, count: 3).product([ *"A".."E" ]).each { |clipping, name| clipping.add_labels(name) }
     end
 
     it "takes the same number of queries for many labels as for one" do
-      open_label_list
-      queries_for_one = count_queries { open_label_list }
+      open_label_list(mine)
+      queries_for_one = count_queries { open_label_list(mine) }
       add_many_labels
 
-      expect(count_queries { open_label_list }).to eq(queries_for_one)
+      expect(count_queries { open_label_list(mine) }).to eq(queries_for_one)
       expect(response.body).to include("from 1 clipping.").and include("from 3 clippings.").exactly(5).times
     end
   end

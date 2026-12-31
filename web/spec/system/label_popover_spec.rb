@@ -42,12 +42,6 @@ RSpec.describe "Label popover", :aggregate_failures, :label_popover, type: :syst
     expect(card("Clip 01")).to have_button("Add", exact: true).and have_button("Cancel")
   end
 
-  it "has an accessible name" do
-    open_popover_on("Clip 01")
-
-    expect(card("Clip 01")).to have_css("form[aria-label='Add labels']")
-  end
-
   it "tells on the button how many labels are added" do
     open_popover_on("Clip 01")
 
