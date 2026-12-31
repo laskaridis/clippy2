@@ -100,4 +100,7 @@ end
 group :test do
   gem "capybara"
   gem "selenium-webdriver"
+
+  # Fails the specs under 100% coverage [https://github.com/simplecov-ruby/simplecov]
+  gem "simplecov", require: false
 end

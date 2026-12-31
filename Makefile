@@ -25,7 +25,7 @@ web\:check:
 	cd web && bundle exec bin/importmap audit
 	cd web && RAILS_ENV=test bundle exec database_consistency
 	cd web && RAILS_ENV=test bin/rails "parallel:create[$(SPEC_PROCESSES)]"
-	cd web && bundle exec parallel_rspec -n $(SPEC_PROCESSES)
+	cd web && COVERAGE=true bundle exec parallel_rspec -n $(SPEC_PROCESSES)
 
 .PHONY: chrome\:check
 
